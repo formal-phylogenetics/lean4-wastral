@@ -18,6 +18,7 @@ import all Wastral.Algorithm.GeneTreeClusters
 import all Wastral.Algorithm.Hardness
 import all Wastral.Algorithm.NaivePlacement
 import all Wastral.Algorithm.Place
+import all Wastral.Algorithm.Quartets
 import all Wastral.Basic.Algebra.BigOperators.List
 import all Wastral.Basic.Algebra.BigOperators.PowersetCard
 import all Wastral.Basic.Data.List.Foldl

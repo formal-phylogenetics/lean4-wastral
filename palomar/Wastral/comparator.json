@@ -1,0 +1,26 @@
+{
+  "challenge_module": "Wastral.Challenge",
+  "solution_module": "Wastral.Solution",
+  "theorem_names": [
+    "WastralChallenge.prop1_unweighted",
+    "WastralChallenge.prop1_weighted",
+    "WastralChallenge.prop1_weighted_false",
+    "WastralChallenge.theorem1",
+    "WastralChallenge.theorem1_four_taxa",
+    "WastralChallenge.quartet_probabilities",
+    "WastralChallenge.prop2",
+    "WastralChallenge.prop2_printed_false",
+    "WastralChallenge.prop3",
+    "WastralChallenge.prop3_printed_false",
+    "WastralChallenge.theorem2_naive",
+    "WastralChallenge.theorem2_variable",
+    "WastralChallenge.theorem2_printed_false"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
