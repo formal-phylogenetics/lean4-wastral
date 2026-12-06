@@ -142,8 +142,8 @@ when no taxon of `T` is labelled; otherwise it is built, its taxa are the labels
 `T`, its clusters are the nonempty sets of labels of the clusters of `T`, its root is no higher
 than that of `T`, and the most recent common ancestor of a set `D` of its taxa is at the height of
 the most recent common ancestor of `e(D)` in `T`. -/
-theorem TimedTree.Built.induce_spec {e : Y ↪ X} {g : X → Option Y} (hg : ∀ x y, g x = some y ↔ e y = x)
-    {T : TimedTree X} (hT : T.Built) :
+theorem TimedTree.Built.induce_spec {e : Y ↪ X} {g : X → Option Y}
+    (hg : ∀ x y, g x = some y ↔ e y = x) {T : TimedTree X} (hT : T.Built) :
     (T.induce g = none ↔ preimageEmb e T.tree.leafSet = ∅) ∧
       ∀ R, T.induce g = some R → R.Built ∧ R.tree.leafSet = preimageEmb e T.tree.leafSet ∧
         (∀ D, D ∈ R.tree.clusters ↔ D.Nonempty ∧ ∃ C ∈ T.tree.clusters, preimageEmb e C = D) ∧
