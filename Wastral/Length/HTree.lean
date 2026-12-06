@@ -332,6 +332,23 @@ theorem WellTimed.weightLength_scaleLength {T : HTree} (hT : T.WellTimed h) (hl 
   simp only [GeneTreeData.Displays, GeneTreeData.leafSet, hl, subset_univ, true_and] at this ⊢
   simp only [this]
 
+theorem WellTimed.mrca_singleton {T : HTree} (hT : T.WellTimed h) {x : Fin 4} (hx : x ∈ T.leafs) :
+    T.mrca h {x} = h x := by
+  rw [← hT.mrcaHeight_toTimed (singleton_subset_iff.2 hx) (singleton_nonempty x),
+    ← hT.height_singleton hx]
+  refine TimedTree.mrcaHeight_eq_of ⟨{x}, ?_, subset_rfl, rfl⟩ fun C hC hxC => ?_
+  · rw [clusters_toTimed]
+    rw [← clusters_toTimed h]
+    exact TimedTree.singleton_mem_clusters (by rwa [leafSet_toTimed])
+  · exact hT.built.height_mono (TimedTree.singleton_mem_clusters (by rwa [leafSet_toTimed])) hC
+      hxC
+
+/-- The most recent common ancestor of a set of taxa is not below any of them. -/
+theorem WellTimed.le_mrca {T : HTree} (hT : T.WellTimed h) {S : Finset (Fin 4)} {x : Fin 4}
+    (hx : x ∈ S) (hS : S ⊆ T.leafs) : h x ≤ T.mrca h S := by
+  rw [← hT.mrca_singleton (hS hx)]
+  exact hT.mrca_mono (singleton_subset_iff.2 hx) (singleton_nonempty x) hS
+
 /-! ### Terms depending measurably on parameters -/
 
 section Measurable

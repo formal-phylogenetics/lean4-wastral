@@ -1,6 +1,7 @@
 module
 
 public import Wastral.Length.Model
+public import Wastral.Length.Symmetry
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.IdentDistrib
 
@@ -115,7 +116,54 @@ theorem alternatives_identDistrib (S : QuartetSpeciesTree) (hS : S.IsValid) {lam
         (S.naiveGeneTree lam ω).weightLength quartetACBD))
       (fun ω => ((S.naiveGeneTree lam ω).weightLength quartetABCD,
         (S.naiveGeneTree lam ω).weightLength quartetADBC)) sourcesLaw sourcesLaw := by
-  sorry
+  have _ := hlam
+  -- relabelling `a ↔ b` exchanges the gene trees with topologies `ac|bd` and `ad|bc`, with the
+  -- same length weights, and keeps the length weight of `ab|cd`
+  have key : ∀ ω, PosClocks ω →
+      ((S.naiveGeneTree lam (permPicks swapThree swapFour ω)).weightLength quartetABCD,
+        (S.naiveGeneTree lam (permPicks swapThree swapFour ω)).weightLength quartetACBD) =
+      ((S.naiveGeneTree lam ω).weightLength quartetABCD,
+        (S.naiveGeneTree lam ω).weightLength quartetADBC) := by
+    intro ω hω
+    have e1 := naiveW_eq_weight hS (posClocks_permPicks (π₃ := swapThree) (π₄ := swapFour) hω) lam
+    have e2 := weight_acbd_eq_weight hS
+      (posClocks_permPicks (π₃ := swapThree) (π₄ := swapFour) hω) lam
+    have e3 := naiveW_eq_weight hS hω lam
+    have e4 := weight_adbc_eq_weight hS hω lam
+    simp only [naiveW] at e1 e3
+    rw [e1, e2, e3, e4]
+    cases S with
+    | caterpillar f y₀ la lb lc ld =>
+      obtain ⟨hf, hy, hla, hlb, hlc, hld⟩ := hS
+      obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hω
+      obtain ⟨k1, k2⟩ := cat_swap (la := la) (lb := lb) (lc := lc) (ld := ld) hf hy h1 h2 h3 h4 h5 h6
+        (ω.pick3 1) (ω.pick3 2) (ω.pick4 2) lam
+      simp only [term, leafH]
+      rw [catTerm_permPicks, k1, k2]
+      rfl
+    | balanced x₀ y₀ la lb lc ld =>
+      obtain ⟨hx, hy, hla, hlb, hlc, hld⟩ := hS
+      obtain ⟨h1, h2, -, h4, h5, h6⟩ := hω
+      obtain ⟨k1, k2⟩ := bal_swap (la := la) (lb := lb) (lc := lc) (ld := ld) hx hy h1 h2 h4 h5 h6
+        (ω.pick3 2) (ω.pick4 2) lam
+      simp only [term, leafH]
+      rw [balTerm_permPicks, k1, k2]
+      rfl
+  have hX : AEMeasurable (fun ω => ((S.naiveGeneTree lam ω).weightLength quartetABCD,
+      (S.naiveGeneTree lam ω).weightLength quartetACBD)) sourcesLaw :=
+    (aestronglyMeasurable_naiveW hS lam).aemeasurable.prodMk
+      (aestronglyMeasurable_weight_acbd hS lam).aemeasurable
+  have hY : AEMeasurable (fun ω => ((S.naiveGeneTree lam ω).weightLength quartetABCD,
+      (S.naiveGeneTree lam ω).weightLength quartetADBC)) sourcesLaw :=
+    (aestronglyMeasurable_naiveW hS lam).aemeasurable.prodMk
+      (aestronglyMeasurable_weight_adbc hS lam).aemeasurable
+  refine ⟨hX, hY, ?_⟩
+  rw [Measure.map_congr (ae_posClocks.mono fun ω hω => (key ω hω).symm)]
+  have hmp' := measurePreserving_permPicks involutive_swapThree involutive_swapFour
+  have h2 := AEMeasurable.map_map_of_aemeasurable (μ := sourcesLaw)
+    (f := permPicks swapThree swapFour) (hmp'.map_eq.symm ▸ hX) hmp'.measurable.aemeasurable
+  rw [hmp'.map_eq] at h2
+  exact h2
 
 /-- **Symmetry of the deep scenarios, unbalanced case** (`supp:sym`). For the caterpillar, only
 the scenarios `δ₂`, `δ₃` have deep coalescences, and the three topologies are exchangeable under
@@ -128,7 +176,44 @@ theorem supp_sym_caterpillar {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
       ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetACBD ^ 2 ∂sourcesLaw =
         ∫ ω, (S.scenarioIndicator 2 ω + S.scenarioIndicator 3 ω) * S.naiveW lam ω ^ 2
           ∂sourcesLaw := by
-  sorry
+  have _ := hlam
+  subst hcat
+  have hmp : MeasurePreserving (permPicksEquiv involutive_symThree involutive_symFour)
+      sourcesLaw sourcesLaw := measurePreserving_permPicks involutive_symThree involutive_symFour
+  -- relabelling `b ↔ c` maps the gene trees of the deep scenarios with topology `ab|cd` to those
+  -- with topology `ac|bd`, with the same length weights
+  have key : ∀ ω, PosClocks ω →
+      ((caterpillar f y₀ la lb lc ld).naiveGeneTree lam
+          (permPicks symThree symFour ω)).weightLength quartetACBD =
+        ((caterpillar f y₀ la lb lc ld).scenarioIndicator 2 ω +
+          (caterpillar f y₀ la lb lc ld).scenarioIndicator 3 ω) *
+          (caterpillar f y₀ la lb lc ld).naiveW lam ω := by
+    intro ω hω
+    rw [caterpillar_weight_acbd hS (posClocks_permPicks hω), catTerm_permPicks,
+      caterpillar_naiveW hS hω, caterpillar_scenarioIndicator hS hω,
+      caterpillar_scenarioIndicator hS hω]
+    obtain ⟨hf, hy, hla, hlb, hlc, hld⟩ := hS
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hω
+    rw [cat_sym hf hy h1 h2 h3 h4 h5 h6 (ω.pick3 1) (ω.pick3 2) (ω.pick4 2) lam,
+      ite_scenario_two_add_three]
+    simp only [catTerm]
+    by_cases hm : f ≤ (catHTree f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
+      (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)).mrca
+        (catLeafHeight f y₀ la lb lc ld) {0, 1} <;> simp [hm]
+  constructor
+  · rw [← hmp.integral_comp']
+    refine integral_congr_ae (ae_posClocks.mono fun ω hω => ?_)
+    beta_reduce
+    rw [coe_permPicksEquiv, key ω hω]
+  · rw [← hmp.integral_comp']
+    refine integral_congr_ae (ae_posClocks.mono fun ω hω => ?_)
+    beta_reduce
+    rw [coe_permPicksEquiv, key ω hω, mul_pow]
+    congr 1
+    have h22 := (caterpillar f y₀ la lb lc ld).scenarioIndicator_mul_self 2 ω
+    have h33 := (caterpillar f y₀ la lb lc ld).scenarioIndicator_mul_self 3 ω
+    have h23 := (caterpillar f y₀ la lb lc ld).scenarioIndicator_mul_of_ne (by norm_num : 2 ≠ 3) ω
+    linear_combination h22 + h33 + 2 * h23
 
 /-- **Symmetry of the deep scenario, balanced case** (`supp:sym`). For the balanced tree, only the
 scenario `δ₃` has deep coalescences: `E[w_G(ac|bd)] = E[δ₃ w_G(ab|cd)]` and
@@ -139,7 +224,39 @@ theorem supp_sym_balanced {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
         ∫ ω, S.scenarioIndicator 3 ω * S.naiveW lam ω ∂sourcesLaw ∧
       ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetACBD ^ 2 ∂sourcesLaw =
         ∫ ω, S.scenarioIndicator 3 ω * S.naiveW lam ω ^ 2 ∂sourcesLaw := by
-  sorry
+  have _ := hlam
+  subst hbal
+  have hmp : MeasurePreserving (permPicksEquiv involutive_symThree involutive_symFour)
+      sourcesLaw sourcesLaw := measurePreserving_permPicks involutive_symThree involutive_symFour
+  -- relabelling `b ↔ c` maps the gene trees of the deep scenario with topology `ab|cd` to those
+  -- with topology `ac|bd`, with the same length weights
+  have key : ∀ ω, PosClocks ω →
+      ((balanced x₀ y₀ la lb lc ld).naiveGeneTree lam
+          (permPicks symThree symFour ω)).weightLength quartetACBD =
+        (balanced x₀ y₀ la lb lc ld).scenarioIndicator 3 ω *
+          (balanced x₀ y₀ la lb lc ld).naiveW lam ω := by
+    intro ω hω
+    rw [balanced_weight_acbd hS (posClocks_permPicks hω), balTerm_permPicks,
+      balanced_naiveW hS hω, balanced_scenarioIndicator hS hω, ite_scenario_three]
+    obtain ⟨hx, hy, hla, hlb, hlc, hld⟩ := hS
+    obtain ⟨h1, h2, -, h4, h5, h6⟩ := hω
+    rw [bal_sym hx hy h1 h2 h4 h5 h6 (ω.pick3 2) (ω.pick4 2) lam]
+    simp only [balTerm]
+    by_cases hm : x₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+        (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).mrca (balLeafHeight x₀ y₀ la lb lc ld) {0, 1} ∧
+      y₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+        (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).mrca (balLeafHeight x₀ y₀ la lb lc ld) {2, 3} -
+          (x₀ - y₀) <;> simp [hm]
+  constructor
+  · rw [← hmp.integral_comp']
+    refine integral_congr_ae (ae_posClocks.mono fun ω hω => ?_)
+    beta_reduce
+    rw [coe_permPicksEquiv, key ω hω]
+  · rw [← hmp.integral_comp']
+    refine integral_congr_ae (ae_posClocks.mono fun ω hω => ?_)
+    beta_reduce
+    rw [coe_permPicksEquiv, key ω hω, mul_pow, pow_two (scenarioIndicator _ 3 ω),
+      scenarioIndicator_mul_self]
 
 /-- **Equation (11)** (`eq:11`): for the caterpillar, `E[X_G] = E[δ₁ w_G(ab|cd)]` (naive
 model). -/
