@@ -172,7 +172,7 @@ structure PlaceOutput (X : Type*) where
   the dynamic program can examine. -/
   cost : ℕ
 
-/-- `Place(I, S, 𝒢)` (Algorithm S1, lines 1-7) for the tree `R` on the species `L_S`. -/
+/-- **Algorithm S1** (`alg:S1`): `Place(I, S, 𝒢)` (lines 1-7) for the tree `R` on the species `L_S`. -/
 def placeProc (𝒢 : Fin k → GeneTreeData X) (R : Finset (Finset X)) (LS I : Finset X) :
     PlaceOutput X :=
   let σ := placeState 𝒢 R LS I

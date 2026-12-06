@@ -1286,7 +1286,7 @@ def dacRound {k : ℕ} (𝒢 : Fin k → GeneTreeData X) (T Ti : Finset X) (r' :
   let po := placeOrphans 𝒢 mg.tree mg.taxa mg.orphans mg.cost
   ⟨nb.1, gr.1, mg.orphans, mg.tree, mg.taxa, po.1, po.2⟩
 
-/-- `TwoStepPlacement(T, 𝒢, r)` (Algorithm S3), with the subsamples `T_i` and the shuffles
+/-- **Algorithm S3** (`alg:S3`): `TwoStepPlacement(T, 𝒢, r)`, with the subsamples `T_i` and the shuffles
 `π i j` (round `j` of the call to `NaivePlacement` in round `i`) as inputs: the output tree
 `OptimalTreeDP(T, T, W*)` and the running time. -/
 def twoStepPlacement {k : ℕ} (𝒢 : Fin k → GeneTreeData X) (T : Finset X) (r : ℕ)

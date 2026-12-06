@@ -989,7 +989,7 @@ def naiveRound {k : ℕ} (𝒢 : Fin k → GeneTreeData X) (π : List X) : Round
 def collectTables {r : ℕ} (W : Fin r → Table X) : Table X :=
   (List.finRange r).foldl (fun acc i t => (W i t).or (acc t)) fun _ => none
 
-/-- `NaivePlacement(T, 𝒢, r)` (Algorithm S2, lines 1-9), with the shuffles `π i` of line 4 as input:
+/-- **Algorithm S2** (`alg:S2`): `NaivePlacement(T, 𝒢, r)` (lines 1-9), with the shuffles `π i` of line 4 as input:
 the output tree `OptimalTreeDP(T, T, W*)`, and the running time (the calls to `Place`, and the
 entries of `W*` the final dynamic program can examine). -/
 def naivePlacement {k : ℕ} (𝒢 : Fin k → GeneTreeData X) (T : Finset X) (r : ℕ)
