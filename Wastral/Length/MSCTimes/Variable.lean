@@ -25,8 +25,8 @@ field `ρ : MSCRateField X` gives the multiplier `ρ D h` on the branch of `S*` 
 
 The rates along a path of the gene tree are those of the species branches it passes through. On
 a quartet `e 0, …, e 3`, the induced rate field on the induced quartet species tree `S`
-(`inducedRate σ e r`) gives each branch of `S`, at each height, the rate of the branch of `σ`
-that the lineages of its taxa pass through there. The length weight (4) of `e(q)` in the input
+(`inducedRate σ e c r`, with heights measured from `c`) gives each branch of `S`, at each height,
+the rate of the branch of `σ` that the lineages of its taxa pass through there. The length weight (4) of `e(q)` in the input
 gene tree on `X` is the length weight of `q` in the four-taxon input gene tree of the induced
 timed tree with the induced rate field (`weightLength_mscSuGeneTree_restrictQuartet`), when the
 true gene tree fits `σ` and the rates are locally integrable: both are computed from the
