@@ -147,6 +147,7 @@ theorem ae_suCherryLength_nonneg (hS : S.IsValid) (hρ : IsRateLaw ν ρ lam ε)
   exact Finset.sum_nonneg fun x hx =>
     intervalIntegral.integral_nonneg (h1 x hx) fun h _ => h2 _ _
 
+omit [IsProbabilityMeasure ν] in
 /-- Almost surely the length weight of the variable-rate model lies between `0` and `δ`. -/
 theorem ae_variableWeight_bounds (hS : S.IsValid) (hρ : IsRateLaw ν ρ lam ε)
     (q : QuartetTree (Fin 4)) :
