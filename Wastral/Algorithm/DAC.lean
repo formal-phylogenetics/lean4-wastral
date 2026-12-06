@@ -2290,6 +2290,32 @@ theorem twoStepPlacement_cost_rpow {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) (
         1 - δ ≤ roundsProb n r (fun Ti => ∀ π : Fin r → ℕ → List (Fin n),
           (∀ i j, (π i j).Nodup ∧ (π i j).toFinset = Ti i) →
           ((twoStepPlacement 𝒢 univ r Ti π).2 : ℝ) ≤ C * r * (n : ℝ) ^ ((5 : ℝ) / 2 + ε) * k) := by
-  sorry
+  obtain ⟨C, N, hCN⟩ := twoStepPlacement_cost hε hδ r
+  refine ⟨max C 0, max N 1, fun n hn k 𝒢 Sstar hG hS h6 => ?_⟩
+  refine (hCN n (le_of_max_le_left hn) k 𝒢 Sstar hG hS h6).trans (roundsProb_mono n r ?_)
+  intro Ti h π hπ
+  refine (h π hπ).trans ?_
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (le_of_max_le_right hn)
+  have hS : ∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1) ≤ k * n := by
+    have : ∀ g, (treeHeight (𝒢 g).tree : ℝ) + 1 ≤ n := fun g => by
+      have h1 := treeHeight_lt_card_leafSet (hG g)
+      have h2 := card_finset_fin_le (𝒢 g).leafSet
+      exact_mod_cast (by omega : treeHeight (𝒢 g).tree + 1 ≤ n)
+    have := sum_le_sum fun g (_ : g ∈ univ) => this g
+    rwa [sum_const, Finset.card_fin, nsmul_eq_mul] at this
+  have hS0 : 0 ≤ ∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1) := sum_nonneg fun g _ => by positivity
+  have hpow : (n : ℝ) ^ ((5 : ℝ) / 2 + ε) = (n : ℝ) ^ ((3 : ℝ) / 2 + ε) * n := by
+    rw [show (5 : ℝ) / 2 + ε = (3 / 2 + ε) + 1 by ring, Real.rpow_add hn0, Real.rpow_one]
+  rw [hpow]
+  have hr0 : (0 : ℝ) ≤ r := r.cast_nonneg
+  have hp0 : 0 ≤ (n : ℝ) ^ ((3 : ℝ) / 2 + ε) := Real.rpow_nonneg hn0.le _
+  calc C * r * (n : ℝ) ^ ((3 : ℝ) / 2 + ε) * ∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)
+      ≤ max C 0 * r * (n : ℝ) ^ ((3 : ℝ) / 2 + ε) * ∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1) := by
+        gcongr
+        exact le_max_left _ _
+    _ ≤ max C 0 * r * (n : ℝ) ^ ((3 : ℝ) / 2 + ε) * (k * n) := by
+        have : 0 ≤ max C 0 := le_max_right _ _
+        gcongr
+    _ = max C 0 * r * ((n : ℝ) ^ ((3 : ℝ) / 2 + ε) * n) * k := by ring
 
 end Wastral
