@@ -33,7 +33,9 @@ import all Wastral.Basic.Probability.ConcentratedIcc
 import all Wastral.Basic.Probability.Distributions.Beta
 import all Wastral.Basic.Probability.Distributions.Exponential
 import all Wastral.Basic.Probability.ExponentialIntegrals
+import all Wastral.Basic.Probability.ExponentialMixture
 import all Wastral.Basic.Probability.IdentDistrib
+import all Wastral.Basic.Probability.IndepSplit
 import all Wastral.Basic.Probability.LaplaceDerivative
 import all Wastral.Basic.Probability.Moments.ExpNeg
 import all Wastral.Basic.Probability.Moments.IntegralOfField
@@ -55,6 +57,26 @@ import all Wastral.Length.Evaluation
 import all Wastral.Length.GeneTrees
 import all Wastral.Length.HTree
 import all Wastral.Length.Identities
+import all Wastral.Length.MSCTimes.Forest
+import all Wastral.Length.MSCTimes.GeneTree
+import all Wastral.Length.MSCTimes.GoodForest
+import all Wastral.Length.MSCTimes.Induce
+import all Wastral.Length.MSCTimes.InducedForests
+import all Wastral.Length.MSCTimes.Kingman
+import all Wastral.Length.MSCTimes.Lineages
+import all Wastral.Length.MSCTimes.Marginal
+import all Wastral.Length.MSCTimes.Naive
+import all Wastral.Length.MSCTimes.Paths
+import all Wastral.Length.MSCTimes.Population
+import all Wastral.Length.MSCTimes.Quartet
+import all Wastral.Length.MSCTimes.QuartetForests
+import all Wastral.Length.MSCTimes.QuartetSide
+import all Wastral.Length.MSCTimes.Remark1
+import all Wastral.Length.MSCTimes.Restrict
+import all Wastral.Length.MSCTimes.Sources
+import all Wastral.Length.MSCTimes.Valid
+import all Wastral.Length.MSCTimes.Variable
+import all Wastral.Length.MSCTimes.VariableLaw
 import all Wastral.Length.Model
 import all Wastral.Length.Moments
 import all Wastral.Length.Proposition2
@@ -463,6 +485,9 @@ meta def paperResults : List (String × Name) :=
    ("rem:1: remark1_support", ``Wastral.remark1_support),
    ("rem:1: remark1_naive", ``Wastral.remark1_naive),
    ("rem:1: remark1_variable", ``Wastral.remark1_variable),
+   ("msc-times:marginal: marginal_quartet", ``Wastral.marginal_quartet),
+   ("rem:1: remark1_mscNaive", ``Wastral.remark1_mscNaive),
+   ("rem:1: remark1_mscVariable", ``Wastral.remark1_mscVariable),
    ("supp:prop7: colorNode_calls_le_of_laminar", ``Wastral.colorNode_calls_le_of_laminar),
    ("supp:prop7: colorNode_visits_le_of_laminar", ``Wastral.colorNode_visits_le_of_laminar),
    ("supp:prop7: colorNode_calls_le", ``Wastral.colorNode_calls_le),
@@ -487,6 +512,8 @@ meta def paperResults : List (String × Name) :=
    ("rem:2: remark2_support", ``Wastral.remark2_support),
    ("rem:2: remark2_naive", ``Wastral.remark2_naive),
    ("rem:2: remark2_variable", ``Wastral.remark2_variable),
+   ("rem:2: remark2_mscNaive", ``Wastral.remark2_mscNaive),
+   ("rem:2: remark2_mscVariable", ``Wastral.remark2_mscVariable),
    ("disc:nphard: score_unweighted_eq_astral", ``Wastral.score_unweighted_eq_astral),
    ("disc:nphard: npHard", ``Wastral.npHard),
    ("bs:quadripartition: quadripartition_quartet", ``Wastral.quadripartition_quartet),
