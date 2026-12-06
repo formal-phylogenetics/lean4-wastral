@@ -1456,6 +1456,262 @@ theorem pathSpecies_prob_tendsto (g : ℕ → ℝ) (hg : Tendsto g atTop atTop) 
     _ = 4 * Real.exp (-g n) := by rw [← h3]; ring
     _ ≤ ε := by linarith
 
+/-! ### The running time of a round -/
+
+/-- The bound of Corollary 2 for `Place` on `c` species, with `S = Σ_G (H_G + 1)`. -/
+def placeCostBound (S : ℝ) (c : ℕ) : ℝ := S * (11 * c * (Real.log c + 1)) + 8 * c
+
+theorem placeCostBound_mono {S : ℝ} (hS : 0 ≤ S) {c c' : ℕ} (h : c ≤ c') :
+    placeCostBound S c ≤ placeCostBound S c' := by
+  unfold placeCostBound
+  have := natCast_mul_log_add_one_le h
+  have : (c : ℝ) ≤ c' := by exact_mod_cast h
+  have : S * (11 * c * (Real.log c + 1)) ≤ S * (11 * c' * (Real.log c' + 1)) := by
+    apply mul_le_mul_of_nonneg_left _ hS
+    nlinarith
+  linarith
+
+/-- Lines 6-10 cost one call to `Place` on `S_i` per species of `rest`. -/
+theorem groupSpecies_snd_le {k : ℕ} (𝒢 : Fin k → GeneTreeData X) (Si : Finset (Finset X))
+    (Ti : Finset X) (rest : List X) {B : ℝ}
+    (hB : ∀ j ∈ rest, ((placeSpecies 𝒢 Si Ti j).cost : ℝ) ≤ B) :
+    ((groupSpecies 𝒢 Si Ti rest).2 : ℝ) ≤ rest.length * B := by
+  unfold groupSpecies
+  suffices ∀ acc : (Finset (Finset X) → List X) × ℕ, (((rest.foldl (fun acc j =>
+      (Function.update acc.1 (edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node)
+        (acc.1 (edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node) ++ [j]),
+        acc.2 + (placeSpecies 𝒢 Si Ti j).cost)) acc).2 : ℕ) : ℝ) ≤ acc.2 + rest.length * B by
+    simpa using this (fun _ => [], 0)
+  induction rest with
+  | nil => simp
+  | cons j rest ih =>
+    intro acc
+    rw [List.foldl_cons]
+    refine (ih (fun j hj => hB j (List.mem_cons_of_mem _ hj)) _).trans ?_
+    have := hB j (List.mem_cons_self ..)
+    simp only [List.length_cons, Nat.cast_add, Nat.cast_one]
+    linarith
+
+/-- **The running time of `S_e`** under (6): each call to `Place` on a tree with at most `c`
+species costs at most the bound of Corollary 2. -/
+theorem growEdge_cost_le (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinaryTree Sstar)
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) (hcov : ∀ j, ∃ g, j ∈ (𝒢 g).leafSet)
+    {Si : Finset (Finset X)} {Ti : Finset X} (hSi : IsBinaryClusterTree univ Ti Si)
+    (hSiS : Agrees Si Ti Sstar) (hTi : 4 ≤ Ti.card) (e : Finset (Finset X)) :
+    ∀ (Ce : List X) (ρ : DACState X), IsBinaryClusterTree univ ρ.taxa ρ.tree →
+      Agrees ρ.tree ρ.taxa Sstar → Ti ⊆ ρ.taxa → Ce.Nodup →
+      (∀ j ∈ Ce, j ∉ ρ.taxa ∧ edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e) →
+      ((growEdge 𝒢 Si Ti e Ce ρ).cost : ℝ) ≤ ρ.cost + Ce.length *
+        placeCostBound (∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)) (ρ.taxa.card + Ce.length)
+  | [], ρ, _, _, _, _, _ => by simp [growEdge]
+  | j :: Ce, ρ, hR, hRS, hTiρ, hnd, hCe => by
+    obtain ⟨hjρ, hje⟩ := hCe j (List.mem_cons_self ..)
+    rw [List.nodup_cons] at hnd
+    have hno := not_mem_erase_edgesOf hG hS h6 hcov hSi hSiS hTi hR hRS hTiρ hjρ
+    rw [hje] at hno
+    obtain ⟨-, -, hb, ha⟩ := placeSpecies_spec hG hS h6 hcov hR hjρ hRS
+    have hstep : growEdge 𝒢 Si Ti e (j :: Ce) ρ = growEdge 𝒢 Si Ti e Ce
+        ⟨(placeSpecies 𝒢 ρ.tree ρ.taxa j).tree, insert j ρ.taxa, ρ.orphans,
+          ρ.cost + (placeSpecies 𝒢 ρ.tree ρ.taxa j).cost⟩ := by
+      simp only [growEdge, List.foldl_cons, ite_eq_right hno]
+    rw [hstep]
+    have ih := growEdge_cost_le hG hS h6 hcov hSi hSiS hTi e Ce
+      ⟨(placeSpecies 𝒢 ρ.tree ρ.taxa j).tree, insert j ρ.taxa, ρ.orphans,
+          ρ.cost + (placeSpecies 𝒢 ρ.tree ρ.taxa j).cost⟩ hb ha
+      (hTiρ.trans (subset_insert _ _)) hnd.2 fun x hx => ⟨by
+        rw [mem_insert, not_or]
+        exact ⟨fun h => hnd.1 (h ▸ hx), (hCe x (List.mem_cons_of_mem _ hx)).1⟩,
+        (hCe x (List.mem_cons_of_mem _ hx)).2⟩
+    simp only [card_insert_of_notMem hjρ] at ih
+    have hS0 : (0 : ℝ) ≤ ∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1) :=
+      sum_nonneg fun g _ => by positivity
+    have hc : ((placeSpecies 𝒢 ρ.tree ρ.taxa j).cost : ℝ) ≤
+        placeCostBound (∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)) (ρ.taxa.card + (j :: Ce).length) :=
+      (placeSpecies_cost_le 𝒢 hR j).trans (placeCostBound_mono hS0 (by simp))
+    have heq : ρ.taxa.card + 1 + Ce.length = ρ.taxa.card + (j :: Ce).length := by simp; ring
+    rw [heq] at ih
+    refine ih.trans ?_
+    simp only [List.length_cons, Nat.cast_add, Nat.cast_one] at hc ⊢
+    linarith
+
+/-- The merger of line 21 is a rooted binary tree on some set of species. -/
+theorem exists_isBinaryClusterTree_merge {A B : Finset (Finset X)} {LA LB : Finset X}
+    (hA : IsBinaryClusterTree univ LA A) : ∃ C, IsBinaryClusterTree univ C (merge A LA B LB) := by
+  unfold merge
+  split_ifs with h
+  · exact ⟨_, h.choose_spec.1⟩
+  · exact ⟨LA, hA⟩
+
+/-- The species of `rest` are spread over the lists `C_e`: for distinct edges, the lists together
+have at most `|rest|` species. -/
+theorem sum_length_groupSpecies_le {k : ℕ} (𝒢 : Fin k → GeneTreeData X) (Si : Finset (Finset X))
+    (Ti : Finset X) (rest : List X) (es : List (Finset (Finset X))) (hes : es.Nodup) :
+    (es.map fun e => ((groupSpecies 𝒢 Si Ti rest).1 e).length).sum ≤ rest.length := by
+  simp only [groupSpecies_fst]
+  induction rest with
+  | nil => simp
+  | cons j rest ih =>
+    simp only [List.filter_cons, List.length_cons]
+    have : ∀ e, (if decide (edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e) = true then
+        j :: rest.filter (fun j => edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e)
+        else rest.filter (fun j => edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e)).length =
+        (if edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e then 1 else 0) +
+          (rest.filter (fun j => edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e)).length := by
+      intro e
+      by_cases h : edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e <;> simp [h, add_comm]
+    simp only [this, List.sum_map_add]
+    have hcount : ∀ (a : Finset (Finset X)) (es : List (Finset (Finset X))), es.Nodup →
+        (es.map fun e => if a = e then 1 else 0).sum ≤ 1 := by
+      intro a es hes
+      induction es with
+      | nil => simp
+      | cons e es ihe =>
+        rw [List.nodup_cons] at hes
+        simp only [List.map_cons, List.sum_cons]
+        by_cases hae : a = e
+        · subst hae
+          have : (es.map fun e => if a = e then 1 else 0).sum = 0 :=
+            List.sum_eq_zero fun x hx => by
+              obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
+              simp only [ite_eq_right_iff, one_ne_zero, imp_false]
+              exact fun h => hes.1 (h ▸ hy)
+          simp [this]
+        · simp only [hae, ite_false, zero_add]
+          exact ihe hes.2
+    have := hcount (edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node) es hes
+    omega
+
+/-- **The running time of lines 12-21** under (6): the calls to `Place` growing the trees `S_e`,
+each on at most `c` species; the merged tree stays a rooted binary tree. -/
+theorem refineEdges_cost_le (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinaryTree Sstar)
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) (hcov : ∀ j, ∃ g, j ∈ (𝒢 g).leafSet)
+    {Si : Finset (Finset X)} {Ti : Finset X} (hSi : IsBinaryClusterTree univ Ti Si)
+    (hSiS : Agrees Si Ti Sstar) (hTi : 4 ≤ Ti.card) {groups : Finset (Finset X) → List X}
+    (hgr : ∀ e, (groups e).Nodup ∧
+      ∀ j ∈ groups e, j ∉ Ti ∧ edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e)
+    {c : ℕ} (hc : ∀ e, Ti.card + (groups e).length ≤ c) (ρ : DACState X)
+    (hρ : ∃ C, IsBinaryClusterTree univ C ρ.tree) :
+    ((refineEdges 𝒢 Si Ti groups ρ).cost : ℝ) ≤ ρ.cost +
+        ((edgesOf Si Ti).toList.map fun e => (groups e).length).sum *
+          placeCostBound (∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)) c ∧
+      ∃ C, IsBinaryClusterTree univ C (refineEdges 𝒢 Si Ti groups ρ).tree := by
+  have hS0 : (0 : ℝ) ≤ ∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1) :=
+    sum_nonneg fun g _ => by positivity
+  unfold refineEdges
+  generalize (edgesOf Si Ti).toList = es
+  induction es generalizing ρ with
+  | nil => simpa using hρ
+  | cons e es ih =>
+    rw [List.foldl_cons]
+    obtain ⟨-, hb, -, -⟩ := growEdge_spec hG hS h6 hcov hSi hSiS hTi e (groups e)
+      ⟨Si, Ti, ρ.orphans, ρ.cost⟩ hSi hSiS Subset.rfl (hgr e).1 (hgr e).2
+    have hcost := growEdge_cost_le hG hS h6 hcov hSi hSiS hTi e (groups e)
+      ⟨Si, Ti, ρ.orphans, ρ.cost⟩ hSi hSiS Subset.rfl (hgr e).1 (hgr e).2
+    obtain ⟨h1, h2⟩ := ih ⟨merge (growEdge 𝒢 Si Ti e (groups e) ⟨Si, Ti, ρ.orphans, ρ.cost⟩).tree
+      (growEdge 𝒢 Si Ti e (groups e) ⟨Si, Ti, ρ.orphans, ρ.cost⟩).taxa ρ.tree ρ.taxa,
+      (growEdge 𝒢 Si Ti e (groups e) ⟨Si, Ti, ρ.orphans, ρ.cost⟩).taxa ∪ ρ.taxa,
+      (growEdge 𝒢 Si Ti e (groups e) ⟨Si, Ti, ρ.orphans, ρ.cost⟩).orphans,
+      (growEdge 𝒢 Si Ti e (groups e) ⟨Si, Ti, ρ.orphans, ρ.cost⟩).cost⟩
+      (exists_isBinaryClusterTree_merge hb)
+    refine ⟨h1.trans ?_, h2⟩
+    have hB := placeCostBound_mono hS0 (hc e)
+    have hB0 : 0 ≤ placeCostBound (∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)) (Ti.card + (groups e).length) := by
+      unfold placeCostBound
+      have := Real.log_natCast_nonneg (Ti.card + (groups e).length)
+      positivity
+    simp only [List.map_cons, List.sum_cons, Nat.cast_add] at hcost ⊢
+    have : ((groups e).length : ℝ) * placeCostBound (∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1))
+        (Ti.card + (groups e).length) ≤ (groups e).length *
+          placeCostBound (∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)) c :=
+      mul_le_mul_of_nonneg_left hB (Nat.cast_nonneg _)
+    push_cast
+    nlinarith
+
+/-- **The running time of a round** of Algorithm S3 under (6), when every list `C_e` has at most
+`c - |T_i|` species: `NaivePlacement` (Proposition 4), one call to `Place` on `S_i` per species
+(Corollary 2), the calls growing the trees `S_e`, each on at most `c` species, and `Place(∅, S'_i)`
+on all the species (Proposition 7); the table `W_i` has at most `4 (2 n + 1)` entries. -/
+theorem dacRound_cost_le (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinaryTree Sstar)
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) {Ti : Finset X} (hTi : 4 ≤ Ti.card)
+    {r' : ℕ} (hr' : 0 < r') (π : Fin r' → List X) (hπ : ∀ j, (π j).Nodup ∧ (π j).toFinset = Ti)
+    {c : ℕ} (hc : ∀ e, Ti.card + ((dacRound 𝒢 univ Ti r' π).groups e).length ≤ c) :
+    ((dacRound 𝒢 univ Ti r' π).cost : ℝ) ≤
+        r' * Ti.card ^ 2 * (Real.log Ti.card + 1) *
+            (11 * ∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1) + 16) +
+          Fintype.card X * placeCostBound (∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)) Ti.card +
+          Fintype.card X * placeCostBound (∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)) c +
+          ((∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)) *
+              (Fintype.card X + 1 + 9 * Fintype.card X * (Real.log (Fintype.card X) + 1)) +
+            4 * (2 * Fintype.card X)) ∧
+      (tableDom (dacRound 𝒢 univ Ti r' π).table).card ≤ 4 * (2 * Fintype.card X) := by
+  have hcov := GeneCondition6.exists_mem_leafSet hS h6 (hTi.trans (card_le_univ _))
+  obtain ⟨hSi, hSiS⟩ := naivePlacement_agrees hG hS h6 hTi hr' π hπ
+  set S := ∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)
+  have hS0 : 0 ≤ S := sum_nonneg fun g _ => by positivity
+  set Si := (naivePlacement 𝒢 Ti r' π).1
+  set gr := groupSpecies 𝒢 Si Ti (univ \ Ti).toList
+  have hgr : ∀ e, (gr.1 e).Nodup ∧
+      ∀ j ∈ gr.1 e, j ∉ Ti ∧ edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e := fun e =>
+    ⟨(groupSpecies_spec _ univ Ti e).1, fun j hj => ((groupSpecies_spec _ univ Ti e).2 j hj).2⟩
+  have horph := refineEdges_orphans hG hS h6 hcov hSi hSiS hTi hgr
+    ⟨Si, Ti, [], (naivePlacement 𝒢 Ti r' π).2 + gr.2⟩
+  obtain ⟨hmg, C, hC⟩ := refineEdges_cost_le hG hS h6 hcov hSi hSiS hTi hgr hc
+    ⟨Si, Ti, [], (naivePlacement 𝒢 Ti r' π).2 + gr.2⟩ ⟨Ti, hSi⟩
+  set mg := refineEdges 𝒢 Si Ti gr.1 ⟨Si, Ti, [], (naivePlacement 𝒢 Ti r' π).2 + gr.2⟩
+  have hround : dacRound 𝒢 univ Ti r' π = ⟨Si, gr.1, mg.orphans, mg.tree, mg.taxa,
+      (placeOrphans 𝒢 mg.tree mg.taxa mg.orphans mg.cost).1,
+      (placeOrphans 𝒢 mg.tree mg.taxa mg.orphans mg.cost).2⟩ := rfl
+  rw [hround, horph]
+  -- the last call to `Place`
+  have hR := card_add_one_of_isBinaryClusterTree hC
+  have hCX : C.card ≤ Fintype.card X := card_le_univ C
+  have hins : (insert mg.taxa mg.tree).card ≤ 2 * Fintype.card X := by
+    have := card_insert_le mg.taxa mg.tree
+    omega
+  have hL : mg.taxa.card ≤ Fintype.card X := card_le_univ _
+  have hlast := placeProc_cost_le_of_laminar 𝒢 (hC.nonempty) (hC.laminar) mg.taxa
+    (I := ∅) (by simp)
+  have hW := card_dom_placeState_le 𝒢 mg.tree mg.taxa ∅
+  refine ⟨?_, ?_⟩
+  swap
+  · change (tableDom (placeState 𝒢 mg.tree mg.taxa ∅).W).card ≤ _
+    unfold tableDom
+    omega
+  change ((mg.cost + (placeProc 𝒢 mg.tree mg.taxa ∅).cost : ℕ) : ℝ) ≤ _
+  push_cast
+  -- the calls before line 22
+  have hnb := naivePlacement_cost_le 𝒢 (fun j _ => hcov j) r' π hπ
+  have hgr2 : (gr.2 : ℝ) ≤ (univ \ Ti).toList.length * placeCostBound S Ti.card :=
+    groupSpecies_snd_le 𝒢 Si Ti _ fun j _ => placeSpecies_cost_le 𝒢 hSi j
+  have hlen : ((univ \ Ti).toList.length : ℝ) ≤ Fintype.card X := by
+    rw [length_toList]
+    exact_mod_cast card_le_univ _
+  have hsum : ((((edgesOf Si Ti).toList.map fun e => (gr.1 e).length).sum : ℕ) : ℝ) ≤
+      Fintype.card X := by
+    have := sum_length_groupSpecies_le 𝒢 Si Ti (univ \ Ti).toList (edgesOf Si Ti).toList
+      (nodup_toList _)
+    rw [length_toList] at this
+    exact_mod_cast this.trans (card_le_univ _)
+  have hB0 : ∀ m : ℕ, 0 ≤ placeCostBound S m := fun m => by
+    unfold placeCostBound
+    have := Real.log_natCast_nonneg m
+    positivity
+  have e1 : ((univ \ Ti).toList.length : ℝ) * placeCostBound S Ti.card ≤
+      Fintype.card X * placeCostBound S Ti.card := mul_le_mul_of_nonneg_right hlen (hB0 _)
+  have e2 : ((((edgesOf Si Ti).toList.map fun e => (gr.1 e).length).sum : ℕ) : ℝ) *
+      placeCostBound S c ≤ Fintype.card X * placeCostBound S c :=
+    mul_le_mul_of_nonneg_right hsum (hB0 _)
+  have e3 : S * ((mg.taxa.card : ℝ) + 1 + 9 * mg.taxa.card * (Real.log mg.taxa.card + 1)) ≤
+      S * ((Fintype.card X : ℝ) + 1 + 9 * Fintype.card X * (Real.log (Fintype.card X) + 1)) := by
+    apply mul_le_mul_of_nonneg_left _ hS0
+    have := natCast_mul_log_add_one_le hL
+    have : (mg.taxa.card : ℝ) ≤ Fintype.card X := by exact_mod_cast hL
+    nlinarith
+  have e4 : (4 * (insert mg.taxa mg.tree).card : ℝ) ≤ 4 * (2 * Fintype.card X) := by
+    exact_mod_cast (by omega : 4 * (insert mg.taxa mg.tree).card ≤ 4 * (2 * Fintype.card X))
+  simp only [Nat.cast_add] at hmg
+  linarith
+
 /-! ### Theorem 5 -/
 
 /-- **Theorem 5** (`thm:5`). When (6) holds, the running time of Algorithm S3 is `O(n^{1.5+ε} k H)`
