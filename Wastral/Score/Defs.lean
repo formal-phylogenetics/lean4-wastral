@@ -30,8 +30,8 @@ indexed by the node's cluster `C` (its set of leaves, which determines the node 
 distinct). The two edges below the root together are the edge `e` of the unrooted tree: a path
 through the root crosses both, so their lengths add up to `l(e)` and the product `∏ (1 - s)` over
 them is `1 - s(e)` when one of them carries `s(e)` and the other `0`. The values at the root's own
-cluster are never used. `Wastral.Score.Bridge` proves that every quantity below depends only on
-the unrooted tree (its splits with their lengths and supports).
+cluster are never used. `Wastral.Score.Bridge` proves that `δ_G` and the four weightings depend
+only on the unrooted tree (its splits with their lengths and supports).
 
 * `GeneTreeData.edges G`: the clusters of the nodes other than the root (the edges of the rooted
   tree).
@@ -40,9 +40,9 @@ the unrooted tree (its splits with their lengths and supports).
 * `displays G s`: `δ_G(s) = 1`, for a quartet tree `s = ab|cd` of the collection
   (`Phylogenetics.QuartetTree`): its four taxa are leaves of `G` and some cluster of `G` meets them
   in a cherry of `s`.
-* `anchorPath G s`: `P_G(Q)` for `s = ab|cd`, the edges whose cluster meets `{a, b, c, d}` in `{a, b}`
-  or in `{c, d}` (`Wastral.Score.Bridge` proves this is the path between `MRCA(a, b)` and
-  `MRCA(c, d)`, the two anchors).
+* `anchorPath G s`: `P_G(Q)` for `s = ab|cd`, the edges whose cluster meets `{a, b, c, d}` in
+  `{a, b}` or in `{c, d}` (`Wastral.Score.Bridge` proves this is the path between the two anchors of
+  `G↾Q`, the medians of `a, b, c` and of `b, c, d`).
 * `cherryLength G s`: `l_G(a, b) + l_G(c, d)`.
 * `weightUnweighted`, `weightSupport`, `weightLength`, `weightHybrid`: equations (2), (3), (4), (5).
 * `score w 𝒢 S`: equation (1), `W(S, 𝒢) = ∑_{G ∈ 𝒢} ∑_{Q ∈ Q(S)} w_G(S↾Q)`, for an unrooted binary
@@ -100,8 +100,9 @@ contains exactly one of them. -/
 def pairLength (P : Finset X) : ℝ :=
   ∑ C ∈ G.edges.filter (fun C => (C ∩ P).card = 1), G.len C
 
-/-- `δ_G(s) = 1`: the four taxa of the quartet tree `s` are leaves of `G`, and `G↾Q` has the
-topology `s`, that is, some cluster of `G` meets the four taxa in a cherry of `s`. -/
+/-- **`δ_G`** (`def:delta`). `δ_G(s) = 1`: the four taxa of the quartet tree `s` are leaves of
+`G`, and `G↾Q` has the topology `s`, that is, some cluster of `G` meets the four taxa in a cherry
+of `s`. -/
 def Displays (s : QuartetTree X) : Prop :=
   s.taxa ⊆ G.leafSet ∧ ∃ C ∈ G.tree.clusters, C ∩ s.taxa ∈ s.val
 

@@ -1,6 +1,7 @@
 module
 
 public import Wastral.External.Degnan2013.FourTaxa
+public import Wastral.Basic.Probability.ConcentratedIcc
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
@@ -105,9 +106,9 @@ def weightEst (p : Fin 3 → ℝ) (j : Fin 3) : ℝ → Fin 3 → Fin 3 → ℝ 
 /-- A random quantity `f(α, t, e)` as a function on the sample space `ℝ × Fin 3 × Fin 3`. -/
 def onSample (f : ℝ → Fin 3 → Fin 3 → ℝ) (x : ℝ × Fin 3 × Fin 3) : ℝ := f x.1 x.2.1 x.2.2
 
-/-- The MSC+Error+Support model for one quartet and one gene: the joint law of the quality `α`,
-the true topology `t` and the estimated topology `e`. The quality has law `μ`; given `α`, the pair
-`(t, e)` has probability `mscProb θ t * estProb p α t e`. -/
+/-- **The MSC+Error+Support model** (`model:support`) for one quartet and one gene: the joint law of
+the quality `α`, the true topology `t` and the estimated topology `e`. The quality has law `μ`;
+given `α`, the pair `(t, e)` has probability `mscProb θ t * estProb p α t e`. -/
 def supportModel (μ : Measure ℝ) (θ : ℝ) (p : Fin 3 → ℝ) : Measure (ℝ × Fin 3 × Fin 3) :=
   ∑ t : Fin 3, ∑ e : Fin 3,
     (μ.withDensity fun α => ENNReal.ofReal (mscProb θ t * estProb p α t e)).map
@@ -128,13 +129,185 @@ theorem mscProb_eq_displayCF {X : Type*} [Fintype X] [DecidableEq X] (hX : Finty
     (q : Fin 3 → QuartetTree X) (hq : Function.Injective q) (hq0 : B ∈ (q 0).val) (i : Fin 3) :
     displayCF (σ.rootedDist id) unroot (q i) =
       mscProb (External.Degnan2013.theta (σ.unrootedLength B)) i := by
-  sorry
+  have htaxa : ∀ k, (q k).taxa = univ := fun k =>
+    eq_univ_of_card _ (by rw [(q k).card_taxa, hX])
+  have hT : IsUnrootedTree (unroot σ.clusters) := ⟨σ.clusters, σ.isHierarchy, rfl⟩
+  have hd0 : Displays (unroot σ.clusters) (q 0) :=
+    ⟨B, hB, by rw [htaxa, inter_univ]; exact hq0⟩
+  have hnd : ∀ k, k ≠ 0 → ¬ Displays (unroot σ.clusters) (q k) := fun k hk hd =>
+    hk (hq (hT.displays_unique hd hd0 (by rw [htaxa, htaxa])))
+  fin_cases i
+  · simpa [mscProb] using External.Degnan2013.displayCF_matching hX σ hσ hq0 hB
+  · simpa [mscProb] using
+      External.Degnan2013.displayCF_other hX σ hσ hB ((q 0).card_of_mem hq0) (hnd 1 (by decide))
+  · simpa [mscProb] using
+      External.Degnan2013.displayCF_other hX σ hσ hB ((q 0).card_of_mem hq0) (hnd 2 (by decide))
+
+/-! ### The support model is a probability law -/
+
+/-- The MSC probabilities are nonnegative for `θ ∈ [0, 1]`. -/
+theorem mscProb_nonneg {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (t : Fin 3) : 0 ≤ mscProb θ t := by
+  obtain ⟨h0, h1⟩ := hθ
+  fin_cases t <;> simp [mscProb] <;> linarith
+
+/-- The MSC probabilities are at most `1` for `θ ∈ [0, 1]`. -/
+theorem mscProb_le_one {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (t : Fin 3) : mscProb θ t ≤ 1 := by
+  obtain ⟨h0, h1⟩ := hθ
+  fin_cases t <;> simp [mscProb] <;> linarith
+
+/-- The MSC probabilities of the three topologies sum to `1`. -/
+theorem sum_mscProb (θ : ℝ) : ∑ t, mscProb θ t = 1 := by
+  simp [mscProb, Fin.sum_univ_three]
+  ring
+
+/-- The error probabilities are at most `1`. -/
+theorem IsBiasBounded.le_one {p : Fin 3 → ℝ} {β : ℝ} (hp : IsBiasBounded p β) (i : Fin 3) :
+    p i ≤ 1 := by
+  have h := hp.sum_eq_one
+  have hn := hp.nonneg
+  rw [Fin.sum_univ_three] at h
+  fin_cases i <;> simp <;> linarith [hn 0, hn 1, hn 2]
+
+/-- The probability of an estimated topology is nonnegative for a quality in `[0, 1]`. -/
+theorem estProb_nonneg {p : Fin 3 → ℝ} {β α : ℝ} (hp : IsBiasBounded p β)
+    (hα : α ∈ Set.Icc (0 : ℝ) 1) (t e : Fin 3) : 0 ≤ estProb p α t e := by
+  have := hp.nonneg e
+  unfold estProb
+  split_ifs <;> nlinarith [hα.1, hα.2]
+
+/-- The probability of an estimated topology is at most `1` for a quality in `[0, 1]`. -/
+theorem estProb_le_one {p : Fin 3 → ℝ} {β α : ℝ} (hp : IsBiasBounded p β)
+    (hα : α ∈ Set.Icc (0 : ℝ) 1) (t e : Fin 3) : estProb p α t e ≤ 1 := by
+  have := hp.le_one e
+  unfold estProb
+  split_ifs <;> nlinarith [hα.1, hα.2, hp.nonneg e]
+
+/-- Given the quality and the true topology, the estimated topology has total probability `1`. -/
+theorem sum_estProb {p : Fin 3 → ℝ} (hp : ∑ i, p i = 1) (α : ℝ) (t : Fin 3) :
+    ∑ e, estProb p α t e = 1 := by
+  simp [estProb, Finset.sum_add_distrib, ← Finset.mul_sum, hp]
+
+/-- The probability of an estimated topology is continuous in the quality. -/
+theorem continuous_estProb (p : Fin 3 → ℝ) (t e : Fin 3) :
+    Continuous fun α => estProb p α t e := by
+  unfold estProb
+  fun_prop
+
+/-- The density of the component `(t, e)` of the support model is measurable in `α`. -/
+theorem measurable_supportDensity (θ : ℝ) (p : Fin 3 → ℝ) (t e : Fin 3) :
+    Measurable fun α => ENNReal.ofReal (mscProb θ t * estProb p α t e) :=
+  ((continuous_const.mul (continuous_estProb p t e)).measurable).ennreal_ofReal
+
+/-- The support model gives to `{α ∈ A, t ∈ S}` the mass `μ(A) ∑_{t ∈ S} P(t)`. -/
+theorem supportModel_apply_inter {μ : Measure ℝ} (hμ : μ (Set.Icc 0 1)ᶜ = 0) {θ β : ℝ}
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {p : Fin 3 → ℝ} (hp : IsBiasBounded p β) {A : Set ℝ}
+    (hA : MeasurableSet A) (S : Set (Fin 3)) :
+    supportModel μ θ p ((fun x => x.1) ⁻¹' A ∩ (fun x => x.2.1) ⁻¹' S) =
+      μ A * ∑ t, S.indicator (fun t => ENNReal.ofReal (mscProb θ t)) t := by
+  have hE : MeasurableSet ((fun x : ℝ × Fin 3 × Fin 3 => x.1) ⁻¹' A ∩ (fun x => x.2.1) ⁻¹' S) :=
+    (measurable_fst hA).inter (measurable_snd.fst MeasurableSet.of_discrete)
+  have hae := ae_mem_Icc_of_measure_compl_Icc_eq_zero hμ
+  simp only [supportModel, FunLike.coe_sum, Finset.sum_apply]
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun t _ => ?_
+  simp_rw [Measure.map_apply measurable_prodMk_right hE]
+  by_cases ht : t ∈ S
+  · have hpre : ∀ e : Fin 3, (fun α : ℝ => (α, t, e)) ⁻¹'
+        ((fun x : ℝ × Fin 3 × Fin 3 => x.1) ⁻¹' A ∩ (fun x => x.2.1) ⁻¹' S) = A := by
+      intro e
+      ext α
+      simp [ht]
+    simp_rw [hpre, withDensity_apply _ hA]
+    rw [← lintegral_finsetSum _ fun e _ => measurable_supportDensity θ p t e,
+      Set.indicator_of_mem ht,
+      setLIntegral_congr_fun_ae hA (g := fun _ => ENNReal.ofReal (mscProb θ t)) ?_]
+    · rw [setLIntegral_const, mul_comm]
+    · filter_upwards [hae] with α hα _
+      rw [← ENNReal.ofReal_sum_of_nonneg fun e _ =>
+        mul_nonneg (mscProb_nonneg hθ t) (estProb_nonneg hp hα t e),
+        ← Finset.mul_sum, sum_estProb hp.sum_eq_one, mul_one]
+  · have hpre : ∀ e : Fin 3, (fun α : ℝ => (α, t, e)) ⁻¹'
+        ((fun x : ℝ × Fin 3 × Fin 3 => x.1) ⁻¹' A ∩ (fun x => x.2.1) ⁻¹' S) = ∅ := by
+      intro e
+      ext α
+      simp [ht]
+    simp [hpre, Set.indicator_of_notMem ht]
+
+/-- The MSC probabilities, in `ℝ≥0∞`, sum to `1`. -/
+theorem sum_indicator_univ_mscProb {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) :
+    ∑ t, (Set.univ : Set (Fin 3)).indicator (fun t => ENNReal.ofReal (mscProb θ t)) t = 1 := by
+  simp only [Set.indicator_univ]
+  rw [← ENNReal.ofReal_sum_of_nonneg fun t _ => mscProb_nonneg hθ t, sum_mscProb,
+    ENNReal.ofReal_one]
 
 /-- The support model is a probability measure. -/
 theorem isProbabilityMeasure_supportModel {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : μ (Set.Icc 0 1)ᶜ = 0) {θ β : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {p : Fin 3 → ℝ}
     (hp : IsBiasBounded p β) : IsProbabilityMeasure (supportModel μ θ p) := by
-  sorry
+  constructor
+  have h := supportModel_apply_inter hμ hθ hp MeasurableSet.univ Set.univ
+  rw [Set.preimage_univ, Set.preimage_univ, Set.inter_univ, measure_univ (μ := μ), one_mul,
+    sum_indicator_univ_mscProb hθ] at h
+  exact h
+
+/-- Under the support model the quality lies in `[0, 1]` almost surely. -/
+theorem ae_supportModel_mem_Icc {μ : Measure ℝ} (hμ : μ (Set.Icc 0 1)ᶜ = 0) {θ β : ℝ}
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {p : Fin 3 → ℝ} (hp : IsBiasBounded p β) :
+    ∀ᵐ x ∂supportModel μ θ p, x.1 ∈ Set.Icc (0 : ℝ) 1 := by
+  rw [ae_iff]
+  have h := supportModel_apply_inter hμ hθ hp
+    (measurableSet_Icc (a := (0 : ℝ)) (b := 1)).compl Set.univ
+  rw [Set.preimage_univ, Set.inter_univ, hμ, zero_mul] at h
+  exact h
+
+/-- The expectation under the support model of a measurable random quantity, bounded for
+qualities in `[0, 1]`, is the expectation over `α ~ μ` of its conditional expectation given
+`α`. -/
+theorem integral_supportModel_of_bound {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : μ (Set.Icc 0 1)ᶜ = 0) {θ β : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {p : Fin 3 → ℝ}
+    (hp : IsBiasBounded p β) {F : ℝ × Fin 3 × Fin 3 → ℝ} (hF : Measurable F)
+    (hFb : ∃ C, ∀ x : ℝ × Fin 3 × Fin 3, x.1 ∈ Set.Icc (0 : ℝ) 1 → |F x| ≤ C) :
+    ∫ x, F x ∂supportModel μ θ p = ∫ α, condExp θ p (fun α t e => F (α, t, e)) α ∂μ := by
+  have := isProbabilityMeasure_supportModel hμ hθ hp
+  obtain ⟨C, hC⟩ := hFb
+  have hae := ae_mem_Icc_of_measure_compl_Icc_eq_zero hμ
+  have hFi : Integrable F (supportModel μ θ p) := by
+    refine Integrable.of_bound hF.aestronglyMeasurable C ?_
+    filter_upwards [ae_supportModel_mem_Icc hμ hθ hp] with x hx
+    rw [Real.norm_eq_abs]
+    exact hC x hx
+  unfold supportModel at hFi
+  have hFte := fun t e =>
+    integrable_finsetSum_measure.1 (integrable_finsetSum_measure.1 hFi t (mem_univ t)) e
+      (mem_univ e)
+  have hterm : ∀ t e, Integrable (fun α => mscProb θ t * estProb p α t e * F (α, t, e)) μ := by
+    intro t e
+    refine Integrable.of_bound ?_ C ?_
+    · exact ((continuous_const.mul (continuous_estProb p t e)).measurable.mul
+        (hF.comp measurable_prodMk_right)).aestronglyMeasurable
+    · filter_upwards [hae] with α hα
+      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (mscProb_nonneg hθ t),
+        abs_of_nonneg (estProb_nonneg hp hα t e)]
+      have h3 : |F (α, t, e)| ≤ C := hC _ hα
+      have h5 : mscProb θ t * estProb p α t e ≤ 1 := by
+        nlinarith [mscProb_nonneg hθ t, estProb_nonneg hp hα t e, mscProb_le_one hθ t,
+          estProb_le_one hp hα t e]
+      calc mscProb θ t * estProb p α t e * |F (α, t, e)| ≤ 1 * |F (α, t, e)| :=
+            mul_le_mul_of_nonneg_right h5 (abs_nonneg _)
+        _ ≤ C := by linarith
+  unfold supportModel condExp
+  rw [integral_finsetSum_measure fun t _ => integrable_finsetSum_measure.2 fun e _ => hFte t e,
+    integral_finsetSum _ fun t _ => integrable_finsetSum _ fun e _ => hterm t e]
+  refine Finset.sum_congr rfl fun t _ => ?_
+  rw [integral_finsetSum_measure fun e _ => hFte t e, integral_finsetSum _ fun e _ => hterm t e]
+  refine Finset.sum_congr rfl fun e _ => ?_
+  rw [integral_map measurable_prodMk_right.aemeasurable hF.aestronglyMeasurable,
+    integral_withDensity_eq_integral_toReal_smul (measurable_supportDensity θ p t e)
+      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
+  refine integral_congr_ae ?_
+  filter_upwards [hae] with α hα
+  rw [ENNReal.toReal_ofReal (mul_nonneg (mscProb_nonneg hθ t) (estProb_nonneg hp hα t e)),
+    smul_eq_mul]
 
 /-- The expectation of a bounded random quantity under the support model is the expectation over
 `α ~ μ` of its conditional expectation given `α`. -/
@@ -143,7 +316,8 @@ theorem integral_supportModel {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hp : IsBiasBounded p β) {F : ℝ × Fin 3 × Fin 3 → ℝ} (hF : Measurable F)
     (hFb : ∃ C, ∀ x, |F x| ≤ C) :
     ∫ x, F x ∂supportModel μ θ p = ∫ α, condExp θ p (fun α t e => F (α, t, e)) α ∂μ := by
-  sorry
+  obtain ⟨C, hC⟩ := hFb
+  exact integral_supportModel_of_bound hμ hθ hp hF ⟨C, fun x _ => hC x⟩
 
 /-- In the support model the quality `α` is independent of the true topology `t`, as the paper
 assumes ("`α_{G,Q}` is independently drawn from the topology of `G*`"). -/
@@ -151,7 +325,52 @@ theorem indepFun_supportModel {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : μ (Set.Icc 0 1)ᶜ = 0) {θ β : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {p : Fin 3 → ℝ}
     (hp : IsBiasBounded p β) :
     IndepFun (fun x : ℝ × Fin 3 × Fin 3 => x.1) (fun x => x.2.1) (supportModel μ θ p) := by
-  sorry
+  rw [indepFun_iff_measure_inter_preimage_eq_mul]
+  intro A S hA _
+  have h1 := supportModel_apply_inter hμ hθ hp hA Set.univ
+  have h2 := supportModel_apply_inter hμ hθ hp MeasurableSet.univ S
+  rw [Set.preimage_univ, Set.inter_univ, sum_indicator_univ_mscProb hθ, mul_one] at h1
+  rw [Set.preimage_univ, Set.univ_inter, measure_univ (μ := μ), one_mul] at h2
+  rw [supportModel_apply_inter hμ hθ hp hA S, h1, h2]
+
+/-- A random quantity continuous in the quality, as a function on the sample space, is
+continuous. -/
+theorem continuous_onSample {f : ℝ → Fin 3 → Fin 3 → ℝ}
+    (hf : ∀ t e, Continuous fun α => f α t e) : Continuous (onSample f) :=
+  continuous_prod_of_discrete_right.2 fun y => hf y.1 y.2
+
+/-- The conditional expectation of a random quantity continuous in the quality is continuous in
+the quality. -/
+theorem continuous_condExp (θ : ℝ) (p : Fin 3 → ℝ) {f : ℝ → Fin 3 → Fin 3 → ℝ}
+    (hf : ∀ t e, Continuous fun α => f α t e) : Continuous (condExp θ p f) := by
+  unfold condExp
+  exact continuous_finsetSum _ fun t _ => continuous_finsetSum _ fun e _ =>
+    (continuous_const.mul (continuous_estProb p t e)).mul (hf t e)
+
+/-- The expectation under the support model of a random quantity continuous in the quality is the
+expectation over `α ~ μ` of its conditional expectation given `α`. -/
+theorem integral_onSample_supportModel {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : μ (Set.Icc 0 1)ᶜ = 0) {θ β : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {p : Fin 3 → ℝ}
+    (hp : IsBiasBounded p β) {f : ℝ → Fin 3 → Fin 3 → ℝ}
+    (hf : ∀ t e, Continuous fun α => f α t e) :
+    ∫ x, onSample f x ∂supportModel μ θ p = ∫ α, condExp θ p f α ∂μ := by
+  obtain ⟨C, hC⟩ := (isCompact_Icc.prod (isCompact_univ :
+    IsCompact (Set.univ : Set (Fin 3 × Fin 3)))).exists_bound_of_continuousOn
+      (continuous_onSample hf).continuousOn
+  exact integral_supportModel_of_bound hμ hθ hp (continuous_onSample hf).measurable
+    ⟨C, fun x hx => by simpa [Real.norm_eq_abs] using hC x ⟨hx, Set.mem_univ _⟩⟩
+
+/-- `δ_G(j)` is continuous (constant) in the quality. -/
+theorem continuous_deltaEst (j t e : Fin 3) : Continuous fun α => deltaEst j α t e :=
+  continuous_const
+
+/-- `w_G(j)` is continuous in the quality. -/
+theorem continuous_weightEst (p : Fin 3 → ℝ) (j t e : Fin 3) :
+    Continuous fun α => weightEst p j α t e := by
+  unfold weightEst
+  split_ifs
+  · exact continuous_estProb p t e
+  · exact continuous_const
 
 /-! ### The law of the estimated topology -/
 
@@ -401,7 +620,21 @@ theorem prop1_unweighted {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμ : μ 
     (hj : j ≠ 0) :
     θ * (∫ α, α ∂μ) - 2 / 3 * (1 - ∫ α, α ∂μ) * β ≤
       ∫ x, onSample (deltaEst 0 - deltaEst j) x ∂supportModel μ θ p := by
-  sorry
+  rw [integral_onSample_supportModel (f := deltaEst 0 - deltaEst j) hμ hθ hp fun t e =>
+    (continuous_deltaEst 0 t e).sub (continuous_deltaEst j t e)]
+  calc θ * (∫ α, α ∂μ) - 2 / 3 * (1 - ∫ α, α ∂μ) * β
+      = ∫ α, (0 * α ^ 2 + (θ + 2 / 3 * β) * α + -(2 / 3 * β)) ∂μ := by
+        rw [integral_quadratic_of_measure_compl_Icc_eq_zero hμ]
+        ring
+    _ ≤ ∫ α, condExp θ p (deltaEst 0 - deltaEst j) α ∂μ := by
+        refine integral_mono_ae
+          (Continuous.integrable_of_measure_compl_Icc_eq_zero hμ (by fun_prop))
+          (Continuous.integrable_of_measure_compl_Icc_eq_zero hμ
+            (continuous_condExp θ p (f := deltaEst 0 - deltaEst j) fun t e =>
+              (continuous_deltaEst 0 t e).sub (continuous_deltaEst j t e))) ?_
+        filter_upwards [ae_mem_Icc_of_measure_compl_Icc_eq_zero hμ] with α hα
+        have := lemma1_unweighted (θ := θ) hα hp hj
+        linarith
 
 /-- **Proposition 1, weighted** (`prop:1`, second inequality; `prop:1:alt` for `j = 2`). For each
 estimated gene tree, with `ᾱ = ∫ α dμ` and `σ_α² = Var_μ(α)`,
@@ -414,7 +647,24 @@ theorem prop1_weighted {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμ : μ (S
     1 / 9 * θ * (3 + 2 * β) * ((∫ α, α ∂μ) ^ 2 + variance id μ) +
         2 / 9 * (3 - β) * θ * (∫ α, α ∂μ) - 4 / 9 * (1 - ∫ α, α ∂μ) * β ≤
       ∫ x, onSample (weightEst p 0 - weightEst p j) x ∂supportModel μ θ p := by
-  sorry
+  rw [integral_onSample_supportModel (f := weightEst p 0 - weightEst p j) hμ hθ hp fun t e =>
+    (continuous_weightEst p 0 t e).sub (continuous_weightEst p j t e),
+    ← integral_sq_eq_sq_integral_add_variance hμ]
+  calc 1 / 9 * θ * (3 + 2 * β) * (∫ α, α ^ 2 ∂μ) +
+        2 / 9 * (3 - β) * θ * (∫ α, α ∂μ) - 4 / 9 * (1 - ∫ α, α ∂μ) * β
+      = ∫ α, (1 / 9 * θ * (3 + 2 * β) * α ^ 2 + (2 / 9 * (3 - β) * θ + 4 / 9 * β) * α +
+          -(4 / 9 * β)) ∂μ := by
+        rw [integral_quadratic_of_measure_compl_Icc_eq_zero hμ]
+        ring
+    _ ≤ ∫ α, condExp θ p (weightEst p 0 - weightEst p j) α ∂μ := by
+        refine integral_mono_ae
+          (Continuous.integrable_of_measure_compl_Icc_eq_zero hμ (by fun_prop))
+          (Continuous.integrable_of_measure_compl_Icc_eq_zero hμ
+            (continuous_condExp θ p (f := weightEst p 0 - weightEst p j) fun t e =>
+              (continuous_weightEst p 0 t e).sub (continuous_weightEst p j t e))) ?_
+        filter_upwards [ae_mem_Icc_of_measure_compl_Icc_eq_zero hμ] with α hα
+        have := lemma1_weighted hθ hα hp hβ hj
+        linarith
 
 /-- The weighted inequality of Proposition 1 is false for every `β ∈ (1, 2]`: with the quality
 `α = 0` almost surely (`ᾱ = 0`, `σ_α² = 0`) and the bias vector of `lemma1_weighted_false`, the
@@ -429,7 +679,15 @@ theorem prop1_weighted_false {θ β : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (h
             variance id (Measure.dirac (0 : ℝ))) +
           2 / 9 * (3 - β) * θ * (∫ α, α ∂(Measure.dirac (0 : ℝ))) -
           4 / 9 * (1 - ∫ α, α ∂(Measure.dirac (0 : ℝ))) * β := by
-  sorry
+  obtain ⟨hpb, hlt⟩ := lemma1_weighted_false (θ := θ) hβ hβ2
+  refine ⟨hpb, ?_⟩
+  have hμ : Measure.dirac (0 : ℝ) (Set.Icc 0 1)ᶜ = 0 := by simp
+  rw [integral_onSample_supportModel
+    (f := weightEst ![0, (1 + β) / 3, (2 - β) / 3] 0 - weightEst ![0, (1 + β) / 3, (2 - β) / 3] 1)
+    hμ hθ hpb fun t e => (continuous_weightEst _ 0 t e).sub (continuous_weightEst _ 1 t e),
+    integral_dirac, integral_dirac, variance_dirac]
+  convert hlt using 1
+  ring
 
 /-! ### No bias -/
 
@@ -440,7 +698,15 @@ theorem unbiased_gap {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμ : μ (Set
     {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {j : Fin 3} (hj : j ≠ 0) :
     ∫ x, onSample (deltaEst 0 - deltaEst j) x ∂supportModel μ θ (fun _ => 1 / 3) =
       θ * ∫ α, α ∂μ := by
-  sorry
+  have hp : IsBiasBounded (fun _ => (1 : ℝ) / 3) 0 :=
+    ⟨fun _ => by norm_num, by simp, fun _ => by norm_num⟩
+  rw [integral_onSample_supportModel (f := deltaEst 0 - deltaEst j) hμ hθ hp fun t e =>
+    (continuous_deltaEst 0 t e).sub (continuous_deltaEst j t e), ← integral_const_mul]
+  congr 1
+  funext α
+  fin_cases j
+  · exact absurd rfl hj
+  all_goals simp [condExp, deltaEst, estProb, mscProb, Fin.sum_univ_three]; ring
 
 /-- **No bias** (`model:unbiased`, E5). The paper says that with no bias "unweighted ASTRAL
 remains consistent (easy to prove)"; the expected gap is positive exactly when `θ ᾱ > 0`, so the

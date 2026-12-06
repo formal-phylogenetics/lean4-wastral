@@ -1,0 +1,89 @@
+# The routes of the proofs of wASTRAL (Zhang, Mirarab, MBE 39(12) 2022, msac215, with its Supplementary
+# Material), and of the results it cites: which results each proof uses.
+# Columns: label, environment, the paper proves it (1/0), results used.
+# The paper has no TeX source: the rows are written by hand, from the published text and the supplement.
+# Every label is assigned here and appears in the docstrings of the Lean results. Claims in running text
+# have labels named after their place; `supp:` marks the supplement; `fig1:` the claims about Figure 1.
+def:delta	definition	0
+eq:1	definition	0
+eq:2	definition	0
+eq:3	definition	0
+eq:4	definition	0
+eq:5	definition	0
+# cited: Degnan 2013 (four-taxon unrooted probabilities), restated in External/Degnan2013
+msc-quartet	cited	0
+intro:quartets	claim	0
+hybrid:special	claim	0
+eq:W-tri	claim	0
+model:support	definition	0
+model:alpha1	claim	0
+model:worst	claim	0
+model:unbiased	claim	0
+tab:1	table	0
+tab:2	table	0
+supp:lem1	lemma	1	tab:2
+prop:1	proposition	1	supp:lem1
+prop:1:alt	claim	0	supp:lem1
+eq:9	claim	0
+thm:1	theorem	1	prop:1,eq:9
+fig1:darkness	claim	0
+fig1:species-less	claim	0
+fig1:highlight	claim	0	tab:1
+fig1:beta	claim	0	tab:1
+fig1:band	claim	0	tab:1
+model:naive	definition	0
+model:variable	definition	0
+# equation (10): the coalescent's waiting times, a property of the model the paper recalls
+eq:10	claim	0
+supp:fX	claim	1	eq:10
+supp:sym	claim	1	eq:10
+eq:11	claim	1	supp:sym
+eq:12	claim	1	supp:sym
+eq:13	claim	1	supp:sym
+eq:14	claim	1	supp:sym
+supp:prop2:integrals	claim	1	supp:fX
+prop:2	proposition	1	eq:11,eq:12,eq:13,eq:14,supp:prop2:integrals
+prop:3	proposition	1	eq:11,eq:12,eq:13,eq:14,supp:fX
+thm2:Y	claim	1	msc-quartet
+# cited: the Berry-Esseen theorem (Berry 1941, Esseen 1942), in External/BerryEsseen
+berry-esseen	cited	0
+thm:2	theorem	1	prop:2,prop:3,thm2:Y,berry-esseen
+length:shorter	claim	0
+length:gap	claim	0	thm:2
+alg:S1	definition	0
+alg:S2	definition	0
+alg:S3	definition	0
+tab:S1	table	1
+supp:prop5	proposition	1	tab:S1
+supp:prop6	proposition	1
+dp:correct	claim	0
+thm:3	theorem	1	supp:prop5,supp:prop6,dp:correct
+supp:cor1	corollary	1	thm:3
+thm:4	theorem	1	supp:cor1
+rem:1	remark	1	thm:4,thm:1,thm:2
+supp:prop7	proposition	1
+supp:cor2	corollary	1	supp:prop7
+prop:4	proposition	1	supp:prop7,supp:cor2
+prop4:worst	claim	0	prop:4
+dac:2m-3	claim	0
+dac:merge	claim	0
+supp:Ce	claim	0	thm:3
+thm:6	theorem	1	thm:4,supp:cor1
+supp:prop8	proposition	1	supp:Ce
+thm:5	theorem	1	supp:prop8,supp:Ce,supp:cor2,thm:4
+opt:2.5	claim	0	thm:5
+rem:2	remark	1	thm:6,rem:1
+# the Discussion's "DAC is a heuristic addressing an NP-hard problem": MQSST, NP-hard in lean4-astral
+# cited: lean4-astral's MQSST NP-hardness (its routes label np-hard)
+astral:np-hard	cited	0
+disc:nphard	claim	0	astral:np-hard
+eq:7	definition	0
+eq:8	definition	0
+localpp	definition	0
+bs:quadripartition	claim	0
+bs:reduce	claim	0
+bs:identical	claim	0	bs:reduce
+bs:only-when	claim	0
+bs:old-votes	claim	0
+bs:new-votes	claim	0
+disc:localpp-decrease	claim	0

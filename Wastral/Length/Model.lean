@@ -174,7 +174,12 @@ def variableW {Ω' : Type*} (S : QuartetSpeciesTree) (ρ : Ω' → RateField) (p
 theorem variableGeneTree_const {Ω' : Type*} (S : QuartetSpeciesTree) (lam : ℝ)
     (p : Sources × Ω') :
     S.variableGeneTree (fun _ _ _ => lam) p = S.naiveGeneTree lam p.1 := by
-  sorry
+  simp only [variableGeneTree, naiveGeneTree, suGeneTree, GeneTreeData.scaleLength,
+    TimedTree.toGeneTreeData]
+  congr 1
+  funext C
+  rw [suLength, intervalIntegral.integral_const, smul_eq_mul]
+  ring
 
 end QuartetSpeciesTree
 
@@ -214,7 +219,21 @@ structure IsSegmentLaw {Ω' : Type*} [MeasurableSpace Ω'] (ν : Measure Ω')
 theorem IsSegmentLaw.isRateLaw {Ω' : Type*} [MeasurableSpace Ω'] {ν : Measure Ω'}
     {Λ : Ω' → Finset (Fin 4) → ℕ → ℝ} {lam ε : ℝ} (h : IsSegmentLaw ν Λ lam ε)
     (cuts : Finset (Fin 4) → Finset ℝ) :
-    IsRateLaw ν (fun ω => segmentRate cuts (Λ ω)) lam ε := by
-  sorry
+    IsRateLaw ν (fun ω => segmentRate cuts (Λ ω)) lam ε where
+  measurable D := by
+    have hn : Measurable fun x : ℝ => ((cuts D).filter (· ≤ x)).card := by
+      simp only [Finset.card_filter]
+      refine Finset.measurable_sum _ fun y _ => ?_
+      exact Measurable.ite measurableSet_Ici measurable_const measurable_const
+    have hΛ : Measurable fun q : Ω' × ℕ => Λ q.1 D q.2 :=
+      measurable_from_prod_countable_left fun n => h.measurable D n
+    exact hΛ.comp (measurable_fst.prodMk (hn.comp measurable_snd))
+  nonneg := by
+    have h' : ∀ᵐ ω ∂ν, ∀ D n, 0 ≤ Λ ω D n :=
+      ae_all_iff.2 fun D => ae_all_iff.2 fun n => h.nonneg D n
+    filter_upwards [h'] with ω hω D x using hω D _
+  memLp D x := h.memLp D _
+  mean D x := h.mean D _
+  variance_le D x := h.variance_le D _
 
 end Wastral
