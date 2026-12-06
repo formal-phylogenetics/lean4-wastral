@@ -2,6 +2,7 @@ module
 
 public import Wastral.Length.Model
 public import Wastral.Basic.MeasureTheory.CountablePiecewise
+public import Wastral.Basic.MeasureTheory.IntervalIntegralParam
 public import Mathlib.Data.List.InsertIdx
 
 /-!
@@ -275,7 +276,67 @@ theorem headD {L : Ω → List (TimedTree X)} (hL : GoodLineages L) (x : X) :
 
 end GoodLineages
 
+namespace GoodTree
+
+/-- A function of the shape and of the heights of a good tree, measurable in the heights for each
+shape, is measurable. -/
+theorem measurable_comp [Fintype X] {T : Ω → TimedTree X} (hT : GoodTree T) {γ : Type*}
+    [MeasurableSpace γ] (Ψ : Finset X × Finset (Finset X) → (Finset X → ℝ) → γ)
+    (hΨ : ∀ s, Measurable (Ψ s)) : Measurable fun ω => Ψ (T ω).shape (T ω).height :=
+  measurable_of_countable_fibers hT.shape (g := fun s ω => Ψ s (T ω).height)
+    fun s => (hΨ s).comp (measurable_pi_iff.2 hT.height)
+
+/-- A function of the shape and of the heights of a good tree and of an independent parameter,
+measurable in the heights and the parameter for each shape, is measurable. -/
+theorem measurable_comp_prod [Fintype X] {T : Ω → TimedTree X} (hT : GoodTree T) {Ω' γ : Type*}
+    [MeasurableSpace Ω'] [MeasurableSpace γ]
+    (Ψ : Finset X × Finset (Finset X) → (Finset X → ℝ) × Ω' → γ) (hΨ : ∀ s, Measurable (Ψ s)) :
+    Measurable fun p : Ω × Ω' => Ψ (T p.1).shape ((T p.1).height, p.2) := by
+  refine measurable_of_countable_fibers (N := fun p : Ω × Ω' => (T p.1).shape)
+    (g := fun s p => Ψ s ((T p.1).height, p.2)) (fun s => ?_) fun s => ?_
+  · exact measurable_fst (hT.shape s)
+  · exact (hΨ s).comp (((measurable_pi_iff.2 hT.height).comp measurable_fst).prodMk
+      measurable_snd)
+
+end GoodTree
+
 end Good
+
+namespace TimedTree
+
+variable {X : Type*} [DecidableEq X]
+
+/-- The height of the parent of the node with cluster `C`, from the shape and the heights. -/
+def parentHeightOf (s : Finset X × Finset (Finset X)) (hv : Finset X → ℝ) (C : Finset X) : ℝ :=
+  sInf (hv '' {D | D ∈ s.2 ∧ C ⊂ D})
+
+/-- The height of the most recent common ancestor of `S`, from the shape and the heights. -/
+def mrcaHeightOf (s : Finset X × Finset (Finset X)) (hv : Finset X → ℝ) (S : Finset X) : ℝ :=
+  sInf (hv '' {C | C ∈ s.2 ∧ S ⊆ C})
+
+theorem parentHeight_eq (T : TimedTree X) (C : Finset X) :
+    T.parentHeight C = parentHeightOf T.shape T.height C := rfl
+
+theorem mrcaHeight_eq (T : TimedTree X) (S : Finset X) :
+    T.mrcaHeight S = mrcaHeightOf T.shape T.height S := rfl
+
+theorem measurable_parentHeightOf [Fintype X] (s : Finset X × Finset (Finset X))
+    (C : Finset X) : Measurable fun hv : Finset X → ℝ => parentHeightOf s hv C := by
+  have e : {D | D ∈ s.2 ∧ C ⊂ D} = ((s.2.filter (C ⊂ ·) : Finset (Finset X)) : Set _) := by
+    ext D; simp
+  unfold parentHeightOf
+  simp_rw [e]
+  exact Finset.measurable_sInf_image _ fun D _ => measurable_pi_apply D
+
+theorem measurable_mrcaHeightOf [Fintype X] (s : Finset X × Finset (Finset X))
+    (S : Finset X) : Measurable fun hv : Finset X → ℝ => mrcaHeightOf s hv S := by
+  have e : {C | C ∈ s.2 ∧ S ⊆ C} = ((s.2.filter (S ⊆ ·) : Finset (Finset X)) : Set _) := by
+    ext D; simp
+  unfold mrcaHeightOf
+  simp_rw [e]
+  exact Finset.measurable_sInf_image _ fun D _ => measurable_pi_apply D
+
+end TimedTree
 
 namespace Sources
 
@@ -326,6 +387,150 @@ theorem goodTree_geneTree (S : QuartetSpeciesTree) : GoodTree S.geneTree := by
     have r := GoodLineages.coalescePopulation (hw 2) (hp 2) ⊤ (0 : Fin 4)
       (t := fun _ => x₀) measurable_const (pr.append qr)
     exact r.headD 0
+
+/-- The height of the most recent common ancestor of a set of taxa in the gene tree is a
+measurable function of the sources. -/
+theorem measurable_mrcaHeight (S : QuartetSpeciesTree) (A : Finset (Fin 4)) :
+    Measurable fun ω => (S.geneTree ω).mrcaHeight A := by
+  simp_rw [TimedTree.mrcaHeight_eq]
+  exact S.goodTree_geneTree.measurable_comp _ fun s =>
+    TimedTree.measurable_mrcaHeightOf s A
+
+/-- The scenario of the gene tree is a measurable function of the sources. -/
+theorem measurable_scenario (S : QuartetSpeciesTree) :
+    Measurable fun ω => S.scenario (S.geneTree ω) := by
+  have h01 := S.measurable_mrcaHeight {0, 1}
+  have h23 := S.measurable_mrcaHeight {2, 3}
+  cases S with
+  | caterpillar f y₀ la lb lc ld =>
+    simp only [scenario]
+    exact Measurable.ite (measurableSet_lt h01 measurable_const) measurable_const
+      (Measurable.ite (measurableSet_lt h01 measurable_const) measurable_const measurable_const)
+  | balanced x₀ y₀ la lb lc ld =>
+    simp only [scenario]
+    exact Measurable.ite (measurableSet_lt h01 measurable_const) measurable_const
+      (Measurable.ite (measurableSet_lt (h23.sub measurable_const) measurable_const)
+        measurable_const measurable_const)
+
+/-- The scenario indicators are measurable functions of the sources. -/
+theorem measurable_scenarioIndicator (S : QuartetSpeciesTree) (i : ℕ) :
+    Measurable (S.scenarioIndicator i) :=
+  Measurable.ite (measurableSet_eq_fun S.measurable_scenario measurable_const) measurable_const
+    measurable_const
+
+/-- The branch of the species tree at height `h` of a lineage takes each value on a measurable
+set of heights. -/
+theorem measurableSet_branchAt_eq (S : QuartetSpeciesTree) (C D : Finset (Fin 4)) :
+    MeasurableSet {h : ℝ | S.branchAt C h = D} := by
+  have hF : ∀ G : Finset (Finset (Fin 4)), MeasurableSet
+      {h : ℝ | S.clusters.filter (fun D => C ⊆ D ∧ S.nodeHeight D ≤ h) = G} := by
+    intro G
+    have e : {h : ℝ | S.clusters.filter (fun D => C ⊆ D ∧ S.nodeHeight D ≤ h) = G} =
+        (⋂ D ∈ S.clusters, {h : ℝ | (C ⊆ D ∧ S.nodeHeight D ≤ h) ↔ D ∈ G}) ∩
+          {_h | G ⊆ S.clusters} := by
+      ext h
+      simp only [Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_iInter, Finset.ext_iff,
+        Finset.mem_filter]
+      constructor
+      · intro H
+        refine ⟨fun D hD => ?_, fun D hD => ((H D).2 hD).1⟩
+        have := H D
+        tauto
+      · rintro ⟨H1, H2⟩ D
+        constructor
+        · rintro ⟨hD, hP⟩; exact (H1 D hD).1 hP
+        · intro hD; exact ⟨H2 hD, (H1 D (H2 hD)).2 hD⟩
+    rw [e]
+    refine MeasurableSet.inter ?_ (MeasurableSet.const _)
+    refine Finset.measurableSet_biInter _ fun D _ => ?_
+    by_cases hC : C ⊆ D <;> by_cases hG : D ∈ G <;> simp [hC, hG]
+    all_goals first
+      | exact measurableSet_setOf.mp (measurableSet_le measurable_const measurable_id)
+      | exact measurableSet_setOf.mp (measurableSet_lt (f := fun h : ℝ => h) measurable_id
+          measurable_const)
+  exact measurableSet_preimage_of_countable_fibers hF {G | G.sup id = D}
+
+/-- The rate along the lineage with cluster `C` is jointly measurable in the randomness of the
+rate field and the height. -/
+theorem measurable_rate_branchAt (S : QuartetSpeciesTree) (C : Finset (Fin 4)) {Ω' : Type*}
+    [MeasurableSpace Ω'] {ρ : Ω' → RateField}
+    (hρ : ∀ D, Measurable fun p : Ω' × ℝ => ρ p.1 D p.2) :
+    Measurable fun p : Ω' × ℝ => ρ p.1 (S.branchAt C p.2) p.2 :=
+  measurable_of_countable_fibers (N := fun p : Ω' × ℝ => S.branchAt C p.2)
+    (fun D => measurable_snd (S.measurableSet_branchAt_eq C D)) hρ
+
+/-- The length weight of a quartet tree in the input gene tree of the variable-rate model, as a
+function of the shape and of the heights of the true gene tree and of the rate field. -/
+def suWeightOf (S : QuartetSpeciesTree) (q : QuartetTree (Fin 4))
+    (s : Finset (Fin 4) × Finset (Finset (Fin 4))) (hv : Finset (Fin 4) → ℝ) (r : RateField) :
+    ℝ :=
+  Real.exp (-∑ P ∈ q.val, ∑ C ∈ (s.2.erase s.1).filter (fun C => (C ∩ P).card = 1),
+      ∫ h in hv C..TimedTree.parentHeightOf s hv C, r (S.branchAt C h) h) *
+    @ite ℝ (q.taxa ⊆ s.1 ∧ ∃ C ∈ s.2, C ∩ q.taxa ∈ q.val) (Classical.propDecidable _) 1 0
+
+theorem weightLength_suGeneTree (S : QuartetSpeciesTree) (r : RateField)
+    (T : TimedTree (Fin 4)) (q : QuartetTree (Fin 4)) :
+    (S.suGeneTree r T).weightLength q = S.suWeightOf q T.shape T.height r := rfl
+
+/-- The length weights of the variable-rate model are jointly measurable in the coalescent and
+the rate field. -/
+theorem measurable_variableWeight (S : QuartetSpeciesTree) (q : QuartetTree (Fin 4))
+    {Ω' : Type*} [MeasurableSpace Ω'] {ρ : Ω' → RateField}
+    (hρ : ∀ D, Measurable fun p : Ω' × ℝ => ρ p.1 D p.2) :
+    Measurable fun p : Sources × Ω' => (S.variableGeneTree ρ p).weightLength q := by
+  have := S.goodTree_geneTree.measurable_comp_prod (Ω' := Ω')
+    (fun s p => S.suWeightOf q s p.1 (ρ p.2)) fun s => ?_
+  · exact this
+  · unfold suWeightOf
+    refine Measurable.mul ?_ measurable_const
+    refine Real.measurable_exp.comp (Measurable.neg ?_)
+    refine Finset.measurable_sum _ fun P _ => Finset.measurable_sum _ fun C _ => ?_
+    exact measurable_intervalIntegral_prod (g := fun ω' h => ρ ω' (S.branchAt C h) h)
+      (measurable_pi_apply C) (TimedTree.measurable_parentHeightOf s C)
+      (S.measurable_rate_branchAt C hρ)
+
+/-- `X_G` of the variable-rate model is jointly measurable in the coalescent and the rate
+field. -/
+theorem measurable_variableX (S : QuartetSpeciesTree) {Ω' : Type*} [MeasurableSpace Ω']
+    {ρ : Ω' → RateField} (hρ : ∀ D, Measurable fun p : Ω' × ℝ => ρ p.1 D p.2) :
+    Measurable (S.variableX ρ) :=
+  (S.measurable_variableWeight quartetABCD hρ).sub (S.measurable_variableWeight quartetACBD hρ)
+
+/-- The length weight of a quartet tree in the naive model, as a function of the shape and of
+the heights of the true gene tree. -/
+def naiveWeightOf (lam : ℝ) (q : QuartetTree (Fin 4))
+    (s : Finset (Fin 4) × Finset (Finset (Fin 4))) (hv : Finset (Fin 4) → ℝ) : ℝ :=
+  Real.exp (-∑ P ∈ q.val, ∑ C ∈ (s.2.erase s.1).filter (fun C => (C ∩ P).card = 1),
+      lam * (TimedTree.parentHeightOf s hv C - hv C)) *
+    @ite ℝ (q.taxa ⊆ s.1 ∧ ∃ C ∈ s.2, C ∩ q.taxa ∈ q.val) (Classical.propDecidable _) 1 0
+
+theorem weightLength_naiveGeneTree (S : QuartetSpeciesTree) (lam : ℝ) (ω : Sources)
+    (q : QuartetTree (Fin 4)) :
+    (S.naiveGeneTree lam ω).weightLength q =
+      naiveWeightOf lam q (S.geneTree ω).shape (S.geneTree ω).height := rfl
+
+/-- The length weights of the naive model are measurable functions of the sources. -/
+theorem measurable_naiveWeight (S : QuartetSpeciesTree) (lam : ℝ) (q : QuartetTree (Fin 4)) :
+    Measurable fun ω => (S.naiveGeneTree lam ω).weightLength q := by
+  simp_rw [weightLength_naiveGeneTree]
+  refine S.goodTree_geneTree.measurable_comp _ fun s => ?_
+  unfold naiveWeightOf
+  refine Measurable.mul ?_ measurable_const
+  refine Real.measurable_exp.comp (Measurable.neg ?_)
+  refine Finset.measurable_sum _ fun P _ => Finset.measurable_sum _ fun C _ => ?_
+  exact measurable_const.mul ((TimedTree.measurable_parentHeightOf s C).sub
+    (measurable_pi_apply C))
+
+/-- `δ_G(q)` of the true gene tree is a measurable function of the sources. -/
+theorem measurable_delta (S : QuartetSpeciesTree) (q : QuartetTree (Fin 4)) :
+    Measurable fun ω => (S.geneTree ω).toGeneTreeData.delta q := by
+  have := S.measurable_naiveWeight 0 q
+  convert this using 2 with ω
+  rw [weightLength_naiveGeneTree]
+  simp only [naiveWeightOf, GeneTreeData.delta, GeneTreeData.Displays, GeneTreeData.leafSet,
+    TimedTree.toGeneTreeData, TimedTree.shape, zero_mul, Finset.sum_const_zero, neg_zero,
+    Real.exp_zero, one_mul]
+  split_ifs <;> rfl
 
 end QuartetSpeciesTree
 
