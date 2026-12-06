@@ -10,7 +10,41 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 Zhang, Mirarab 2022, Discussion: "One is the handling of missing data (see eq. (8)); it can be
 easily shown that, all else being equal, this change will decrease the localPP"
-(`disc:localpp-decrease`).
+(`disc:localpp-decrease`). The paper gives no proof.
+
+"All else being equal" is read as: every gene has the same frequencies `p₁, p₂, p₃` of the three
+topologies around the branch. The counts of Sayyari and Mirarab are then `|𝒢| p_i`, and those of
+(8) are `c |𝒢| p_i` with `c = (total vote)/|𝒢| ≤ 1` (`totalVote_le_card`): the change scales the
+three counts by a common factor `c ≤ 1`.
+
+## Main statements
+
+* `localPPWeight_eq_integral`: `h(x) = 2^x ∫_{1/3}^1 t^x (1 - t)^{s - x + 2λ - 1} dt`.
+* `localPP_decrease_false`: the claim fails when the branch's own count is not the largest.
+* `localPP_scale_le`, `localPP_normalizedCount_le`: the claim holds when it is the largest, for
+  every `λ > 0`.
+
+## The proof of `localPP_scale_le`
+
+With `t = σ(u) = e^u / (e^u + 2)`, `h(c x)` at the total `c s` is, up to a factor that does not
+depend on `x`, `Φ(x, c) = ∫_0^∞ e^{c G_x(u) + P(u)} du` with `G_x(u) = x u - s log((e^u + 2)/3)`
+concave, `G_x(0) = 0`, and `P` the log-density of the prior (`localPPWeight_mul_eq`). It suffices
+that `Φ(x₁, c) / Φ(x₂, c)` increases with `c` for `x₂ < x₁` (`lppInt_mul_le_mul`). With `v = c u`,
+`c Φ(x, c) = ∫_0^∞ e^{x v} k_c(v) dv`, where the kernel `k_c = e^{κ_c}` does not depend on `x`.
+For `c < c'`:
+
+1. `c Φ(x, c) ≤ c' Φ(x, c')` (`mul_lppInt_le_mul_lppInt`): `θ = c' e^{c' G} - c e^{c G}` is
+   `≥ 0` exactly where `G ≥ γ` for some `γ < 0`, which on `(0, ∞)` is an interval `(0, u₁]`;
+   since `e^P / (s σ - x)` decreases where `s σ ≥ x`,
+   `θ (e^P (s σ(u₁) - x) - e^{P(u₁)} (s σ - x)) ≥ 0`, and `∫_0^∞ θ (s σ - x) = 0` because
+   `θ (s σ - x)` is the derivative of `e^{c G} - e^{c' G}`.
+2. `κ_{c'} - κ_c` vanishes at `0` and, once positive, increases (`lppLogKernel_sub_le_sub`): its
+   derivative has the sign of `(s + a/c) Q - (1/c - 1/c')` while `a σ(v/c') < 1`, with
+   `a = 2λ + 1` and `Q = (σ(v/c) - σ(v/c')) / (1 - a σ(v/c'))` increasing.
+3. Under the measure `e^{x₂ v} k_c(v) dv`, the ratio `k_{c'}/k_c` has mean
+   `c' Φ(x₂, c') / (c Φ(x₂, c)) ≥ 1 = (k_{c'}/k_c)(0)` by 1, so by 2 it crosses its mean once,
+   upwards. Its covariance with the increasing `e^{(x₁ - x₂) v}` is then `≥ 0`
+   (`MeasureTheory.setIntegral_mul_nonneg_of_signChange`), which is the claim.
 -/
 
 @[expose] public noncomputable section
@@ -153,24 +187,31 @@ the total `c s` (`localPPWeight_mul_eq`). -/
 def lppInt (lam s x c : ℝ) : ℝ :=
   ∫ u in Set.Ioi 0, Real.exp (c * lppLogLik s x u + lppLogPrior lam u)
 
+/-- `σ(u) > 0`. -/
 theorem lppSig_pos (u : ℝ) : 0 < lppSig u := by unfold lppSig; positivity
 
+/-- `σ` is continuous. -/
 theorem continuous_lppSig : Continuous lppSig :=
   Real.continuous_exp.div (Real.continuous_exp.add continuous_const) fun u =>
     (show 0 < Real.exp u + 2 by positivity).ne'
 
+/-- `1 - σ(u) = 2 / (e^u + 2)`. -/
 theorem one_sub_lppSig (u : ℝ) : 1 - lppSig u = 2 / (Real.exp u + 2) := by
   unfold lppSig
   field_simp
   ring
 
+/-- `1 - σ(u) > 0`. -/
 theorem one_sub_lppSig_pos (u : ℝ) : 0 < 1 - lppSig u := by
   rw [one_sub_lppSig]; positivity
 
+/-- `σ(u) < 1`. -/
 theorem lppSig_lt_one (u : ℝ) : lppSig u < 1 := by linarith [one_sub_lppSig_pos u]
 
+/-- `σ(0) = 1/3`. -/
 theorem lppSig_zero : lppSig 0 = 1 / 3 := by norm_num [lppSig]
 
+/-- `σ' = σ (1 - σ)`. -/
 theorem hasDerivAt_lppSig (u : ℝ) : HasDerivAt lppSig (lppSig u * (1 - lppSig u)) u := by
   have h : HasDerivAt lppSig _ u :=
     (Real.hasDerivAt_exp u).div ((Real.hasDerivAt_exp u).add_const 2)
@@ -181,6 +222,7 @@ theorem hasDerivAt_lppSig (u : ℝ) : HasDerivAt lppSig (lppSig u * (1 - lppSig 
   field_simp
   ring
 
+/-- `σ` is strictly increasing. -/
 theorem strictMono_lppSig : StrictMono lppSig := by
   intro u w huw
   have h : lppSig u = 1 - 2 / (Real.exp u + 2) := by rw [← one_sub_lppSig]; ring
@@ -191,9 +233,11 @@ theorem strictMono_lppSig : StrictMono lppSig := by
     div_lt_div_of_pos_left two_pos (by positivity) (by linarith)
   linarith
 
+/-- `log σ(u) = u - log(e^u + 2)`. -/
 theorem log_lppSig (u : ℝ) : Real.log (lppSig u) = u - Real.log (Real.exp u + 2) := by
   rw [lppSig, Real.log_div (Real.exp_pos u).ne' (by positivity), Real.log_exp]
 
+/-- `log(1 - σ(u)) = log 2 - log(e^u + 2)`. -/
 theorem log_one_sub_lppSig (u : ℝ) :
     Real.log (1 - lppSig u) = Real.log 2 - Real.log (Real.exp u + 2) := by
   rw [one_sub_lppSig, Real.log_div two_ne_zero (by positivity)]
@@ -259,12 +303,14 @@ theorem lppExponent_le {lam s x c u : ℝ} (hlam : 0 ≤ lam) (hc : 0 ≤ c) (hx
   have hs : 0 ≤ s := hx.trans hxs
   nlinarith [mul_nonneg hc hs, mul_nonneg (mul_nonneg hc (sub_nonneg.2 hxs)) hu]
 
+/-- `G` is continuous. -/
 theorem continuous_lppLogLik (s x : ℝ) : Continuous (lppLogLik s x) := by
   unfold lppLogLik
   exact (continuous_const.mul continuous_id).sub (continuous_const.mul
     (((Real.continuous_exp.add continuous_const).div_const 3).log fun u =>
       (show (0 : ℝ) < (Real.exp u + 2) / 3 by positivity).ne'))
 
+/-- `P` is continuous. -/
 theorem continuous_lppLogPrior (lam : ℝ) : Continuous (lppLogPrior lam) := by
   unfold lppLogPrior
   exact (continuous_id.add continuous_const).sub (continuous_const.mul
@@ -294,6 +340,7 @@ theorem lppInt_pos {lam s x c : ℝ} (hlam : 0 < lam) (hc : 0 ≤ c) (hx : 0 ≤
   rw [this, Set.univ_inter, Real.volume_Ioi]
   exact ENNReal.zero_lt_top
 
+/-- `G'(u) = x - s σ(u)`. -/
 theorem hasDerivAt_lppLogLik (s x u : ℝ) :
     HasDerivAt (lppLogLik s x) (x - s * lppSig u) u := by
   have h1 : HasDerivAt (fun u => (Real.exp u + 2) / 3) (Real.exp u / 3) u :=
@@ -304,6 +351,7 @@ theorem hasDerivAt_lppLogLik (s x u : ℝ) :
   unfold lppSig
   field_simp
 
+/-- `P'(u) = 1 - (2λ + 1) σ(u)`. -/
 theorem hasDerivAt_lppLogPrior (lam u : ℝ) :
     HasDerivAt (lppLogPrior lam) (1 - (2 * lam + 1) * lppSig u) u := by
   have h := ((hasDerivAt_id u).add_const (2 * lam * Real.log 2)).sub
@@ -313,11 +361,8 @@ theorem hasDerivAt_lppLogPrior (lam u : ℝ) :
   unfold lppSig
   field_simp
 
+/-- `G(0) = 0`. -/
 theorem lppLogLik_zero (s x : ℝ) : lppLogLik s x 0 = 0 := by norm_num [lppLogLik]
-
-theorem lppLogPrior_zero (lam : ℝ) :
-    lppLogPrior lam 0 = 2 * lam * Real.log 2 - (2 * lam + 1) * Real.log 3 := by
-  norm_num [lppLogPrior]
 
 /-- `G(u) ≤ (x - s) u + s log 3`. -/
 theorem lppLogLik_le {s x : ℝ} (hs : 0 ≤ s) (u : ℝ) :
@@ -325,7 +370,8 @@ theorem lppLogLik_le {s x : ℝ} (hs : 0 ≤ s) (u : ℝ) :
   have hlog : u ≤ Real.log (Real.exp u + 2) := by
     have := Real.log_le_log (Real.exp_pos u) (show Real.exp u ≤ Real.exp u + 2 by linarith)
     rwa [Real.log_exp] at this
-  rw [lppLogLik, Real.log_div (show Real.exp u + 2 ≠ 0 by positivity) (show (3 : ℝ) ≠ 0 by norm_num)]
+  rw [lppLogLik,
+    Real.log_div (show Real.exp u + 2 ≠ 0 by positivity) (show (3 : ℝ) ≠ 0 by norm_num)]
   nlinarith
 
 /-- For `x < s` and `c > 0`, `e^{c G}` is integrable on `(0, ∞)`. -/
@@ -543,6 +589,7 @@ positive, it increases (`lppLogKernel_sub_le_sub`). -/
 /-- `κ_c(v) = c G₀(v / c) + P(v / c)`, the logarithm of the kernel at the scale `c`. -/
 def lppLogKernel (lam s c v : ℝ) : ℝ := c * lppLogLik s 0 (c⁻¹ * v) + lppLogPrior lam (c⁻¹ * v)
 
+/-- `κ_c(0) = P(0)` does not depend on `c`. -/
 theorem lppLogKernel_zero (lam s c : ℝ) : lppLogKernel lam s c 0 = lppLogPrior lam 0 := by
   simp [lppLogKernel, lppLogLik_zero]
 
@@ -553,6 +600,7 @@ theorem mul_lppLogLik_add_lppLogPrior {lam s x c : ℝ} (hc : c ≠ 0) (v : ℝ)
   field_simp
   ring
 
+/-- `κ_c'(v) = -s σ(v / c) + (1 - (2λ + 1) σ(v / c)) / c`. -/
 theorem hasDerivAt_lppLogKernel (lam s : ℝ) {c : ℝ} (hc : c ≠ 0) (v : ℝ) :
     HasDerivAt (lppLogKernel lam s c)
       (-s * lppSig (c⁻¹ * v) + c⁻¹ * (1 - (2 * lam + 1) * lppSig (c⁻¹ * v))) v := by
@@ -563,6 +611,7 @@ theorem hasDerivAt_lppLogKernel (lam s : ℝ) {c : ℝ} (hc : c ≠ 0) (v : ℝ)
   field_simp
   ring
 
+/-- The derivative of `v ↦ σ(α v)` is `α σ(α v) (1 - σ(α v))`. -/
 theorem hasDerivAt_lppSig_mul (α v : ℝ) :
     HasDerivAt (fun v => lppSig (α * v)) (α * (lppSig (α * v) * (1 - lppSig (α * v)))) v := by
   have := (hasDerivAt_lppSig (α * v)).comp v ((hasDerivAt_id v).const_mul α)
@@ -691,6 +740,7 @@ theorem lppLogKernel_sub_le_sub {lam s c c' v w : ℝ} (hlam : 0 ≤ lam) (hs : 
         exact hDη u (hξ.2.le.trans hu.1.le)
   exact hmono ⟨le_rfl, hvw⟩ ⟨hvw, le_rfl⟩ hvw
 
+/-- `κ_c` is continuous. -/
 theorem continuous_lppLogKernel (lam s : ℝ) {c : ℝ} (hc : c ≠ 0) :
     Continuous (lppLogKernel lam s c) :=
   continuous_iff_continuousAt.2 fun v => (hasDerivAt_lppLogKernel lam s hc v).continuousAt
@@ -724,11 +774,11 @@ theorem integrableOn_lppKernel {lam s x c : ℝ} (hlam : 0 < lam) (hc : 0 < c) (
 
 /-- **Pairwise ratios** (`disc:localpp-decrease`). For `0 ≤ x₂ < x₁ ≤ s` and `0 < c ≤ c'`,
 `Φ(x₁, c) / Φ(x₂, c) ≤ Φ(x₁, c') / Φ(x₂, c')`: the ratio `h(c x₁) / h(c x₂)` of the localPP weights
-at the total `c s` increases with `c`. Proof: in the coordinates `v`, with the measure
-`e^{x₂ v + κ_c(v)} dv`, the function `φ = (e^{κ_{c'} - κ_c} - m)` (`m` its mean) changes sign once,
-from `-` to `+`, since `κ_{c'} - κ_c` is `0` at `0`, increases once positive
-(`lppLogKernel_sub_le_sub`) and `m ≥ 1` (`mul_lppInt_le_mul_lppInt`); so `φ` has a nonnegative
-integral against the increasing `e^{(x₁ - x₂) v}`. -/
+at the total `c s` increases with `c`. Proof: under the measure `e^{x₂ v + κ_c(v)} dv`, with `m`
+the mean of `e^{κ_{c'} - κ_c}`, the function `e^{κ_{c'} - κ_c} - m` changes sign once, from `-`
+to `+`, since `κ_{c'} - κ_c` is `0` at `0` and increases once positive
+(`lppLogKernel_sub_le_sub`), and `m ≥ 1` (`mul_lppInt_le_mul_lppInt`); so its integral against
+the increasing `e^{(x₁ - x₂) v}` is `≥ 0`. -/
 theorem lppInt_mul_le_mul {lam s x₁ x₂ c c' : ℝ} (hlam : 0 < lam) (hx₂ : 0 ≤ x₂) (h21 : x₂ < x₁)
     (h1s : x₁ ≤ s) (hc : 0 < c) (hcc : c ≤ c') :
     lppInt lam s x₁ c * lppInt lam s x₂ c' ≤ lppInt lam s x₁ c' * lppInt lam s x₂ c := by
@@ -803,5 +853,92 @@ theorem lppInt_mul_le_mul {lam s x₁ x₂ c c' : ℝ} (hlam : 0 < lam) (hx₂ :
   rw [hfφ, eJ', eJ, eIA, eIB] at key
   have hcc' : 0 < c * c' := mul_pos hc hc'
   nlinarith
+
+/-! ### The localPP decreases -/
+
+/-- localPP at the counts `c x₁, c x₂, c x₃` is `Φ(x₁, c) / (Φ(x₁, c) + Φ(x₂, c) + Φ(x₃, c))`,
+with `s = x₁ + x₂ + x₃`. -/
+theorem localPP_mul_eq {lam x₁ x₂ x₃ c : ℝ} (hlam : 0 < lam) (hc : 0 < c) (h1 : 0 ≤ x₁)
+    (h2 : 0 ≤ x₂) (h3 : 0 ≤ x₃) :
+    localPP lam (c * x₁) (c * x₂) (c * x₃) = lppInt lam (x₁ + x₂ + x₃) x₁ c /
+      (lppInt lam (x₁ + x₂ + x₃) x₁ c + lppInt lam (x₁ + x₂ + x₃) x₂ c +
+        lppInt lam (x₁ + x₂ + x₃) x₃ c) := by
+  unfold localPP
+  rw [show c * x₁ + c * x₂ + c * x₃ = c * (x₁ + x₂ + x₃) by ring,
+    localPPWeight_mul_eq hlam hc h1 (by linarith), localPPWeight_mul_eq hlam hc h2 (by linarith),
+    localPPWeight_mul_eq hlam hc h3 (by linarith), ← mul_add, ← mul_add,
+    mul_div_mul_left _ _ (by positivity)]
+
+/-- **The localPP decreases** (`disc:localpp-decrease`). The Discussion: "it can be easily shown
+that, all else being equal, this change will decrease the localPP". Scaling the three counts by
+a common factor `0 < c ≤ 1` does not increase the localPP of the branch when its own count `x₁`
+is the largest, for every Yule birth rate `λ > 0`. (When `x₁` is not the largest, the localPP can
+increase: `localPP_decrease_false`.) Proof: the localPP is
+`1 / (1 + h(c x₂)/h(c x₁) + h(c x₃)/h(c x₁))`, and each ratio `h(c x₁)/h(c x_j)` with `x_j ≤ x₁`
+increases with `c` (`lppInt_mul_le_mul`). -/
+theorem localPP_scale_le {lam x₁ x₂ x₃ c : ℝ} (hlam : 0 < lam) (h2 : 0 ≤ x₂) (h3 : 0 ≤ x₃)
+    (h12 : x₂ ≤ x₁) (h13 : x₃ ≤ x₁) (hc : 0 < c) (hc1 : c ≤ 1) :
+    localPP lam (c * x₁) (c * x₂) (c * x₃) ≤ localPP lam x₁ x₂ x₃ := by
+  have h1 : 0 ≤ x₁ := h2.trans h12
+  have e1 := localPP_mul_eq hlam hc h1 h2 h3
+  have e2 := localPP_mul_eq hlam one_pos h1 h2 h3
+  simp only [one_mul] at e2
+  rw [e1, e2]
+  set s := x₁ + x₂ + x₃
+  have hs1 : x₁ ≤ s := by simp only [s]; linarith
+  have hs2 : x₂ ≤ s := by simp only [s]; linarith
+  have hs3 : x₃ ≤ s := by simp only [s]; linarith
+  have p1 := lppInt_pos hlam hc.le h1 hs1
+  have p2 := lppInt_pos hlam hc.le h2 hs2
+  have p3 := lppInt_pos hlam hc.le h3 hs3
+  have q1 := lppInt_pos hlam zero_le_one h1 hs1
+  have q2 := lppInt_pos hlam zero_le_one h2 hs2
+  have q3 := lppInt_pos hlam zero_le_one h3 hs3
+  -- the ratios `Φ(x₁, ·) / Φ(x_j, ·)` increase
+  have r : ∀ y, 0 ≤ y → y ≤ x₁ →
+      lppInt lam s x₁ c * lppInt lam s y 1 ≤ lppInt lam s x₁ 1 * lppInt lam s y c := by
+    intro y hy hy1
+    rcases hy1.eq_or_lt with rfl | hlt
+    · rw [mul_comm]
+    · exact lppInt_mul_le_mul hlam hy hlt hs1 hc hc1
+  have r2 := r x₂ h2 h12
+  have r3 := r x₃ h3 h13
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  nlinarith
+
+/-- **The localPP decreases, for the gene counts** (`disc:localpp-decrease`). If every gene `g`
+has the same frequencies `p₁ ≥ p₂, p₃ ≥ 0` of the three topologies around the branch (counts
+`p_i N_g` out of `N_g > 0` quartets), the localPP of the counts (8) is at most that of the counts
+of Sayyari and Mirarab: the counts (8) are those of Sayyari and Mirarab times the total vote over
+`|𝒢|`, which is at most `1` (`totalVote_le_card`), and `localPP_scale_le` applies. -/
+theorem localPP_normalizedCount_le {ι : Type*} (𝒢 : Finset ι) (N : ι → ℝ)
+    (hN : ∀ g ∈ 𝒢, 0 < N g) {lam p₁ p₂ p₃ : ℝ} (hlam : 0 < lam) (hp₂ : 0 ≤ p₂) (hp₃ : 0 ≤ p₃)
+    (h12 : p₂ ≤ p₁) (h13 : p₃ ≤ p₁) :
+    localPP lam (normalizedCount 𝒢 (fun g => p₁ * N g) N)
+        (normalizedCount 𝒢 (fun g => p₂ * N g) N) (normalizedCount 𝒢 (fun g => p₃ * N g) N) ≤
+      localPP lam (perGeneNormalizedCount 𝒢 (fun g => p₁ * N g) N)
+        (perGeneNormalizedCount 𝒢 (fun g => p₂ * N g) N)
+        (perGeneNormalizedCount 𝒢 (fun g => p₃ * N g) N) := by
+  rcases 𝒢.eq_empty_or_nonempty with rfl | hne
+  · simp [normalizedCount, perGeneNormalizedCount]
+  have hn : (0 : ℝ) < #𝒢 := by exact_mod_cast hne.card_pos
+  set R := Real.sqrt (1 / (#𝒢 : ℝ) * ∑ g ∈ 𝒢, N g ^ 2) with hRdef
+  have hR : 0 < R := Real.sqrt_pos.2 (mul_pos (by positivity)
+    (sum_pos (fun g hg => pow_pos (hN g hg) 2) hne))
+  set V := ∑ g ∈ 𝒢, N g / R with hV
+  have hVpos : 0 < V := sum_pos (fun g hg => div_pos (hN g hg) hR) hne
+  have hVle : V ≤ #𝒢 := (totalVote_le_card 𝒢 N hN).1
+  have hnew : ∀ p, normalizedCount 𝒢 (fun g => p * N g) N = V / #𝒢 * (#𝒢 * p) := by
+    intro p
+    rw [normalizedCount, ← hRdef, ← mul_sum, hV, ← sum_div]
+    field_simp
+  have hold : ∀ p, perGeneNormalizedCount 𝒢 (fun g => p * N g) N = #𝒢 * p := by
+    intro p
+    rw [perGeneNormalizedCount, sum_congr rfl fun g hg => mul_div_cancel_right₀ p (hN g hg).ne',
+      sum_const, nsmul_eq_mul]
+  rw [hnew, hnew, hnew, hold, hold, hold]
+  exact localPP_scale_le hlam (by positivity) (by positivity)
+    (mul_le_mul_of_nonneg_left h12 hn.le) (mul_le_mul_of_nonneg_left h13 hn.le)
+    (div_pos hVpos hn) ((div_le_one hn).2 hVle)
 
 end Wastral
