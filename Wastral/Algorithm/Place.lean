@@ -1274,9 +1274,9 @@ theorem mem_placements_of_isTableTree (hR : IsBinaryClusterTree univ LS R) (hi :
     exact mem_image.2 ⟨U, hU, rfl⟩
 
 /-- **Proposition 6** (`supp:prop6`), in the form that the dynamic program uses, for any table
-containing the entries that `Place` records (`placeEntries`): the tripartitions of the internal nodes
-of every placement of `i` onto `S` are in the table, so every placement is a tree of the search
-space of `OptimalTreeDP`. -/
+containing the entries that `Place` records (`placeEntries`): the tripartitions of the internal
+nodes of every placement of `i` onto `S` are in the table, so every placement is a tree of the
+search space of `OptimalTreeDP`. -/
 theorem isTableTree_of_mem_placements (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS)
     {W : Table X} (hdom : ∀ t ∈ placeEntries R LS {i}, (W t).isSome) {P : Finset (Finset X)}
     (hP : P ∈ placements R i) : ∃ v, IsTableTree W (LS ∪ {i}) (LS ∪ {i}) P v := by

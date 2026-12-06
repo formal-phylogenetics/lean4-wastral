@@ -785,8 +785,8 @@ theorem exists_followsSupportModel {S : Finset (Finset X)} (hS : IsBinaryTree S)
     simp only [Ψ]
     rw [sum_eq_single d (fun d' _ hd' => sum_eq_zero fun j' _ =>
       ite_eq_right_iff.2 fun h => absurd (hlabinj d d' j j' h).1 hd') (by simp)]
-    rw [sum_eq_single j (fun j' _ hj' => ite_eq_right_iff.2 fun h => absurd (hlabinj d d j j' h).2 hj')
-      (by simp)]
+    rw [sum_eq_single j
+      (fun j' _ hj' => ite_eq_right_iff.2 fun h => absurd (hlabinj d d j j' h).2 hj') (by simp)]
     exact ite_eq_left_iff.2 fun h => absurd rfl h
   have hΨm : Measurable Ψ := by
     refine Measurable.of_eval fun q => Finset.measurable_sum _ fun d _ =>
@@ -817,8 +817,8 @@ theorem exists_followsSupportModel {S : Finset (Finset X)} (hS : IsBinaryTree S)
     refine ⟨(hΨm.comp (measurable_pi_apply i)).aemeasurable,
       (hΨm.comp (measurable_pi_apply 0)).aemeasurable, ?_⟩
     change P.map (Ψ ∘ fun ω => ω i) = P.map (Ψ ∘ fun ω => ω 0)
-    rw [← Measure.map_map hΨm (measurable_pi_apply i), ← Measure.map_map hΨm (measurable_pi_apply 0),
-      hPi, hPi]
+    rw [← Measure.map_map hΨm (measurable_pi_apply i),
+      ← Measure.map_map hΨm (measurable_pi_apply 0), hPi, hPi]
   · -- the law of the weights of the quartet trees of `s` is that of the support model of `s`
     intro s hs
     let d : D := ⟨s, hs⟩

@@ -231,8 +231,8 @@ theorem remark1_variable {lam ε : ℝ} (hlam : 0 ≤ lam) (S : QuartetSpeciesTr
   exact ⟨h6, h⟩
 
 /-- **Remark 2 for wASTRAL-bl under the variable-rate model** (`rem:2`). Under the hypotheses of
-`remark1_variable`, the probability that Algorithm S3, weighting by length, returns `ab|cd` for every
-number of rounds, all subsamples with at least four species and all shuffles, tends to `1`. -/
+`remark1_variable`, the probability that Algorithm S3, weighting by length, returns `ab|cd` for
+every number of rounds, all subsamples with at least four species and all shuffles, tends to `1`. -/
 theorem remark2_variable {lam ε : ℝ} (hlam : 0 ≤ lam) (S : QuartetSpeciesTree) (hS : S.IsValid)
     (hf : 0 < S.f) {Ω' : Type*} [MeasurableSpace Ω'] (ν : Measure Ω') [IsProbabilityMeasure ν]
     (ρ : Ω' → RateField) (hρ : IsRateLaw ν ρ lam ε) :
