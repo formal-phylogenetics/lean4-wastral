@@ -5,6 +5,9 @@ public import Wastral.Basic.Probability.Moments.ExpNeg
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
 public import Wastral.Basic.MeasureTheory.ProdDirac
 public import Wastral.Length.Proposition3.Weights
+public import Wastral.Length.Proposition3.SymCaterpillar
+public import Wastral.Length.Proposition3.PickSymmetry
+public import Wastral.Length.Proposition3.AeFacts
 
 /-!
 # Proposition 3: the variable-rate model
@@ -126,7 +129,46 @@ theorem supp_sym_variable_caterpillar {f y₀ la lb lc ld : ℝ} (S : QuartetSpe
       ∫ p, (S.variableGeneTree ρ p).weightLength quartetACBD ^ 2 ∂(sourcesLaw.prod ν) =
         ∫ p, (S.scenarioIndicator 2 p.1 + S.scenarioIndicator 3 p.1) * S.variableW ρ p ^ 2
           ∂(sourcesLaw.prod ν) := by
-  sorry
+  subst hcat
+  have key : ∀ᵐ p ∂(sourcesLaw.prod ν),
+      ((caterpillar f y₀ la lb lc ld).variableGeneTree ρ (catSwapBC f y₀ p.1, p.2)).weightLength
+        quartetACBD =
+        ((caterpillar f y₀ la lb lc ld).scenarioIndicator 2 p.1 +
+          (caterpillar f y₀ la lb lc ld).scenarioIndicator 3 p.1) *
+          (caterpillar f y₀ la lb lc ld).variableW ρ p := by
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae ae_clock_nonneg,
+      Measure.quasiMeasurePreserving_snd.ae ((caterpillar f y₀ la lb lc ld).ae_rateIntegrable hρ)]
+      with p hc hr
+    have h := (caterpillar f y₀ la lb lc ld).scenarioIndicator_add p.1
+    rw [show (caterpillar f y₀ la lb lc ld).scenarioIndicator 2 p.1 +
+        (caterpillar f y₀ la lb lc ld).scenarioIndicator 3 p.1 =
+        1 - (caterpillar f y₀ la lb lc ld).scenarioIndicator 1 p.1 by linarith]
+    exact weight_catSwapBC hS hr p.1 hc
+  have hδ : ∀ ω, ((caterpillar f y₀ la lb lc ld).scenarioIndicator 2 ω +
+      (caterpillar f y₀ la lb lc ld).scenarioIndicator 3 ω) ^ 2 =
+      (caterpillar f y₀ la lb lc ld).scenarioIndicator 2 ω +
+        (caterpillar f y₀ la lb lc ld).scenarioIndicator 3 ω := by
+    intro ω
+    have h := (caterpillar f y₀ la lb lc ld).scenarioIndicator_add ω
+    have h1 : (caterpillar f y₀ la lb lc ld).scenarioIndicator 1 ω = 0 ∨
+        (caterpillar f y₀ la lb lc ld).scenarioIndicator 1 ω = 1 := by
+      unfold scenarioIndicator; split_ifs <;> simp
+    rcases h1 with h1 | h1
+    · rw [show (caterpillar f y₀ la lb lc ld).scenarioIndicator 2 ω +
+        (caterpillar f y₀ la lb lc ld).scenarioIndicator 3 ω = 1 by linarith]; norm_num
+    · rw [show (caterpillar f y₀ la lb lc ld).scenarioIndicator 2 ω +
+        (caterpillar f y₀ la lb lc ld).scenarioIndicator 3 ω = 0 by linarith]; norm_num
+  have hτ := integral_comp_pickInvolution (E := ℝ) (measurable_catSwapBC f y₀) (fun _ => rfl)
+    (catSwapBC_involutive f y₀) ν
+  refine ⟨?_, ?_⟩
+  · rw [← hτ fun p => ((caterpillar f y₀ la lb lc ld).variableGeneTree ρ p).weightLength
+      quartetACBD]
+    exact integral_congr_ae key
+  · rw [← hτ fun p => ((caterpillar f y₀ la lb lc ld).variableGeneTree ρ p).weightLength
+      quartetACBD ^ 2]
+    refine integral_congr_ae ?_
+    filter_upwards [key] with p hp
+    rw [hp, mul_pow, hδ]
 
 /-- **Symmetry of the deep scenario, balanced case** (`supp:sym`), under the variable-rate model:
 `E[w_G(ac|bd)] = E[δ₃ w_G(ab|cd)]` and the same for the squares. -/

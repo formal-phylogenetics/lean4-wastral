@@ -143,3 +143,67 @@ theorem weight_catSwapBC {f y₀ la lb lc ld : ℝ} (hv : (caterpillar f y₀ la
 end QuartetSpeciesTree
 
 end Wastral
+
+namespace Wastral
+
+theorem swap01_involutive : Function.Involutive swap01 := by intro m; fin_cases m <;> rfl
+theorem swap12_involutive : Function.Involutive swap12 := by intro m; fin_cases m <;> rfl
+theorem swapBC4_involutive : Function.Involutive swapBC4 := by intro m; fin_cases m <;> rfl
+theorem swapAB4_involutive : Function.Involutive swapAB4 := by intro m; fin_cases m <;> rfl
+theorem swapBC4_eq_three (m : Fin 6) : swapBC4 m = 3 ↔ m = 3 := by
+  fin_cases m <;> simp [swapBC4]
+theorem swapAB4_eq_five (m : Fin 6) : swapAB4 m = 5 ↔ m = 5 := by
+  fin_cases m <;> simp [swapAB4]
+
+theorem catSwapBC_involutive (f y₀ : ℝ) : Function.Involutive (catSwapBC f y₀) := by
+  intro ω
+  obtain ⟨c, p3, p4⟩ := ω
+  simp only [catSwapBC, Sources.clock, Prod.mk.injEq, true_and]
+  refine ⟨funext fun P => ?_, funext fun P => ?_⟩
+  · by_cases h1 : P = 1
+    · subst h1; simp [swap01_involutive _]
+    · by_cases h2 : P = 2
+      · subst h2
+        simp only [h1, ite_false, true_and, swapBC4_eq_three, ite_true]
+        split_ifs with h <;> simp_all [swap12_involutive _]
+      · simp [h1, h2]
+  · by_cases h2 : P = 2
+    · subst h2; simp [swapBC4_involutive _]
+    · simp [h2]
+
+/-- A map of the sources whose choices of pairs depend on finitely many comparisons of the
+waiting times and on the choices is measurable. -/
+theorem measurable_sources_of_decide {g : Bool × Bool → (Fin 3 → Fin 3) × (Fin 3 → Fin 6) →
+    (Fin 3 → Fin 3) × (Fin 3 → Fin 6)} {a b : Sources → Prop} (ha : MeasurableSet {ω | a ω})
+    (hb : MeasurableSet {ω | b ω}) [DecidablePred a] [DecidablePred b] :
+    Measurable fun ω : Sources => (ω.1, g (decide (a ω), decide (b ω)) ω.2) := by
+  refine measurable_fst.prodMk ?_
+  have hN : Measurable fun ω : Sources => ((decide (a ω), decide (b ω)), ω.2) := by
+    refine Measurable.prodMk ?_ measurable_snd
+    refine measurable_to_countable' fun x => ?_
+    have e : (fun ω : Sources => (decide (a ω), decide (b ω))) ⁻¹' {x} =
+        {ω | decide (a ω) = x.1} ∩ {ω | decide (b ω) = x.2} := by
+      ext ω; simp [Prod.ext_iff]
+    rw [e]
+    refine MeasurableSet.inter ?_ ?_
+    · cases x.1
+      · convert ha.compl using 1; ext ω; simp
+      · convert ha using 1; ext ω; simp
+    · cases x.2
+      · convert hb.compl using 1; ext ω; simp
+      · convert hb using 1; ext ω; simp
+  exact (measurable_of_countable (fun q : (Bool × Bool) × ((Fin 3 → Fin 3) × (Fin 3 → Fin 6)) =>
+    g q.1 q.2)).comp hN
+
+theorem measurable_catSwapBC (f y₀ : ℝ) : Measurable (catSwapBC f y₀) := by
+  have := measurable_sources_of_decide
+    (g := fun q p => ((fun P => if P = 1 then swap01 (p.1 1)
+      else if P = 2 ∧ q.1 = false ∧ q.2 = false ∧ p.2 2 = 3 then swap12 (p.1 2) else p.1 P),
+      fun P => if P = 2 then swapBC4 (p.2 2) else p.2 P))
+    (a := fun ω => ω.clock 0 0 < f) (b := fun ω => ω.clock 1 1 < y₀)
+    (measurableSet_lt (by unfold Sources.clock; fun_prop) measurable_const)
+    (measurableSet_lt (by unfold Sources.clock; fun_prop) measurable_const)
+  convert this using 2 with ω
+  simp [catSwapBC, decide_eq_false_iff_not]
+
+end Wastral

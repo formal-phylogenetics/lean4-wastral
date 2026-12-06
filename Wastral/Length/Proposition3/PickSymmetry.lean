@@ -82,3 +82,36 @@ theorem measurePreserving_of_pickInvolution {τ : Sources → Sources} (hτ : Me
   rw [this, picksLaw_preimage hβ]
 
 end Wastral
+
+namespace Wastral
+
+/-- Integrals against the law of the sources and an independent law are invariant under a map of
+the sources that keeps the waiting times and acts on the choices by an involution. -/
+theorem integral_comp_pickInvolution {τ : Sources → Sources} (hτ : Measurable τ)
+    (h1 : ∀ ω, (τ ω).1 = ω.1) (hinv : ∀ ω, τ (τ ω) = ω) {Ω' : Type*} [MeasurableSpace Ω']
+    (ν : Measure Ω') [IsProbabilityMeasure ν] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (F : Sources × Ω' → E) :
+    ∫ p, F (τ p.1, p.2) ∂(sourcesLaw.prod ν) = ∫ p, F p ∂(sourcesLaw.prod ν) := by
+  have hT : MeasurePreserving (Prod.map τ id) (sourcesLaw.prod ν) (sourcesLaw.prod ν) :=
+    (measurePreserving_of_pickInvolution hτ h1 hinv).prod (MeasurePreserving.id ν)
+  have hinvT : Function.Involutive (Prod.map τ (id : Ω' → Ω')) := fun p => by
+    simp [Prod.map, hinv]
+  let e : (Sources × Ω') ≃ᵐ (Sources × Ω') :=
+    { toEquiv := hinvT.toPerm _
+      measurable_toFun := hτ.prodMap measurable_id
+      measurable_invFun := hτ.prodMap measurable_id }
+  exact MeasurePreserving.integral_comp' (f := e) hT F
+
+/-- The law of a function of the sources and of an independent variable is invariant under a
+map of the sources that keeps the waiting times and acts on the choices by an involution. -/
+theorem map_comp_pickInvolution {τ : Sources → Sources} (hτ : Measurable τ)
+    (h1 : ∀ ω, (τ ω).1 = ω.1) (hinv : ∀ ω, τ (τ ω) = ω) {Ω' : Type*} [MeasurableSpace Ω']
+    (ν : Measure Ω') [IsProbabilityMeasure ν] {β : Type*} [MeasurableSpace β]
+    {F : Sources × Ω' → β} (hF : Measurable F) :
+    (sourcesLaw.prod ν).map (fun p => F (τ p.1, p.2)) = (sourcesLaw.prod ν).map F := by
+  have hT : MeasurePreserving (Prod.map τ id) (sourcesLaw.prod ν) (sourcesLaw.prod ν) :=
+    (measurePreserving_of_pickInvolution hτ h1 hinv).prod (MeasurePreserving.id ν)
+  have : (fun p : Sources × Ω' => F (τ p.1, p.2)) = F ∘ Prod.map τ id := rfl
+  rw [this, ← Measure.map_map hF hT.measurable, hT.map_eq]
+
+end Wastral
