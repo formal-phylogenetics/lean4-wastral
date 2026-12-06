@@ -492,6 +492,40 @@ theorem supp_fX_balanced_shallow {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeci
   rw [integral_balShAvg hm hM, integral_shallow_eq hm hM x₀ y₀ hx hy,
     integral_density_balanced_shallow]
 
+/-- The integrand of the densities of the deep scenario of the balanced tree, read off the waiting
+times and the choices of pairs. -/
+theorem bal_deep_ae_eq {x₀ y₀ la lb lc ld : ℝ} (hS : (balanced x₀ y₀ la lb lc ld).IsValid)
+    (h : ℝ → ℝ → ℝ) :
+    (fun ω => if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} ∧
+      x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧ y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω
+      then h ((balanced x₀ y₀ la lb lc ld).heightAB ω) ((balanced x₀ y₀ la lb lc ld).heightCD ω)
+      else 0) =ᵐ[sourcesLaw]
+    fun ω => balDeep h x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1) (ω.clock 2 2)
+      (ω.pick3 2) (ω.pick4 2) := by
+  have hn : (balanced x₀ y₀ la lb lc ld).nodeHeight {2, 3} = x₀ - y₀ := by
+    simp +decide [nodeHeight]
+  refine ae_posClocks.mono fun ω hω => ?_
+  have e1 := coalescesFirst01_of_term (geneTree_balanced x₀ y₀ la lb lc ld ω)
+    (balTerm_wellTimed hS hω) (balHTree_leafs ..)
+  have e2 := balanced_mrcaHeight hS hω (P := {0, 1}) (insert_nonempty _ _)
+  have e3 := balanced_mrcaHeight hS hω (P := {2, 3}) (insert_nonempty _ _)
+  obtain ⟨hx, hy, -⟩ := hS
+  obtain ⟨h1, h2, -, h4, h5, h6⟩ := hω
+  simp only [heightAB, heightCD, hn, e2, e3, e1]
+  exact bal_deep hx hy h1 h2 h4 h5 h6 _ _ h
+
+theorem aestronglyMeasurable_bal_deep {x₀ y₀ la lb lc ld : ℝ}
+    (hS : (balanced x₀ y₀ la lb lc ld).IsValid) {h : ℝ → ℝ → ℝ}
+    (hm : Measurable (Function.uncurry h)) :
+    AEStronglyMeasurable (fun ω => if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst
+      {0, 1} ∧ x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
+      y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
+        h ((balanced x₀ y₀ la lb lc ld).heightAB ω) ((balanced x₀ y₀ la lb lc ld).heightCD ω)
+        else 0) sourcesLaw := by
+  refine AEStronglyMeasurable.congr ?_ (bal_deep_ae_eq hS h).symm
+  refine (measurable_from_prod_countable_left fun q => ?_).aestronglyMeasurable
+  exact (measurable_balDeep hm x₀ y₀ (q.1 2) (q.2 2)).comp measurable_sixClocks
+
 /-- **The densities of the balanced case, deep scenario** (`supp:fX`, the integrand of `δ₃` in the
 balanced case of Proposition 2). For the balanced tree, on the event that no coalescence happens
 below the root and `a`, `b` coalesce first, the heights `x` of `p'` above `p` and `y` of `q'` above
@@ -1090,6 +1124,226 @@ theorem integrals_caterpillar {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree
     field_simp
     ring
 
+/-- `h(x, y) = e^{-κ(2x + 2y + L)}` on `{Q x y}`. -/
+def expH2 (Q : ℝ → ℝ → Prop) [∀ x y, Decidable (Q x y)] (κ L : ℝ) (x y : ℝ) : ℝ :=
+  if Q x y then exp (-(κ * (2 * x + 2 * y + L))) else 0
+
+theorem measurable_expH2 {Q : ℝ → ℝ → Prop} [∀ x y, Decidable (Q x y)]
+    (hQ : MeasurableSet {p : ℝ × ℝ | Q p.1 p.2}) (κ L : ℝ) :
+    Measurable (Function.uncurry (expH2 Q κ L)) := by
+  unfold expH2
+  exact Measurable.ite hQ (by fun_prop) measurable_const
+
+theorem abs_expH2_le {Q : ℝ → ℝ → Prop} [∀ x y, Decidable (Q x y)] {κ L : ℝ} (hκ : 0 ≤ κ)
+    (hL : 0 ≤ L) (hQ : ∀ x y, Q x y → 0 ≤ x ∧ 0 ≤ y) (x y : ℝ) : |expH2 Q κ L x y| ≤ 1 := by
+  unfold expH2
+  split_ifs with h
+  · rw [abs_of_pos (exp_pos _), exp_le_one_iff, neg_nonpos]
+    have := hQ x y h
+    exact mul_nonneg hκ (by linarith [this.1, this.2])
+  · simp
+
+/-- The case analysis of the scenarios of the balanced tree, on the heights `x`, `y` of the
+ancestors of `a, b` and of `c, d` and which pair coalesces first (`A`: `a, b`; `B`: `c, d`; `D`:
+the gene tree displays `ab|cd`). -/
+theorem scenario_cases_balanced {x₀ y₀ x y κ L : ℝ} {A B D : Prop} [Decidable A] [Decidable B]
+    [Decidable D] (hsh : x < x₀ ∨ y < y₀ → D) (hdp : x₀ ≤ x ∧ y₀ ≤ y → (D ↔ A ∨ B) ∧ ¬ (A ∧ B))
+    (hx : 0 < x) (hy : 0 < y) :
+    (if (if x < x₀ then 1 else if y < y₀ then 2 else 3) = 1 then (1 : ℝ) else 0) *
+        (if D then exp (-(κ * (2 * x + 2 * y + L))) else 0) =
+      (if x < x₀ ∨ y < y₀ then expH2 (fun a b => 0 ≤ a ∧ a < x₀ ∧ 0 ≤ b) κ L x y else 0) ∧
+    (if (if x < x₀ then 1 else if y < y₀ then 2 else 3) = 2 then (1 : ℝ) else 0) *
+        (if D then exp (-(κ * (2 * x + 2 * y + L))) else 0) =
+      (if x < x₀ ∨ y < y₀ then expH2 (fun a b => x₀ ≤ a ∧ 0 ≤ b ∧ b < y₀) κ L x y else 0) ∧
+    (if (if x < x₀ then 1 else if y < y₀ then 2 else 3) = 3 then (1 : ℝ) else 0) *
+        (if D then exp (-(κ * (2 * x + 2 * y + L))) else 0) =
+      (if A ∧ x₀ ≤ x ∧ y₀ ≤ y then expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ L x y else 0) +
+        (if B ∧ x₀ ≤ x ∧ y₀ ≤ y then expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ L x y else 0) := by
+  unfold expH2
+  refine ⟨?_, ?_, ?_⟩
+  · by_cases hxa : x < x₀
+    · have hD := hsh (Or.inl hxa)
+      simp [hxa, hD, hx.le, hy.le]
+    · by_cases hyb : y < y₀
+      · simp [hxa, hyb]
+      · simp [hxa, hyb]
+  · by_cases hxa : x < x₀
+    · simp [hxa]
+    · by_cases hyb : y < y₀
+      · have hD := hsh (Or.inr hyb)
+        simp [hxa, hyb, hD, not_lt.1 hxa, hy.le]
+      · simp [hxa, hyb]
+  · by_cases hxa : x < x₀
+    · simp [hxa, not_le.2 hxa]
+    · by_cases hyb : y < y₀
+      · simp [hxa, hyb, not_le.2 hyb]
+      · have hxa' := not_lt.1 hxa
+        have hyb' := not_lt.1 hyb
+        obtain ⟨hD, hAB⟩ := hdp ⟨hxa', hyb'⟩
+        by_cases ha : A
+        · have hb : ¬ B := fun hb => hAB ⟨ha, hb⟩
+          simp [hxa, hyb, ha, hb, hD.2 (Or.inl ha), hxa', hyb', hx.le, hy.le]
+        · by_cases hb : B
+          · simp [hxa, hyb, ha, hb, hD.2 (Or.inr hb), hxa', hyb', hx.le, hy.le]
+          · have : ¬ D := fun d => (hD.1 d).elim ha hb
+            simp [hxa, hyb, ha, hb, this]
+
+/-- **The scenarios of the balanced tree and the length weight**. -/
+theorem bal_scenario_mul_pow {x₀ y₀ la lb lc ld : ℝ} (hS : (balanced x₀ y₀ la lb lc ld).IsValid)
+    {ω : Sources} (hω : PosClocks ω) (lam : ℝ) {m : ℕ} (hm0 : m ≠ 0) :
+    (balanced x₀ y₀ la lb lc ld).scenarioIndicator 1 ω *
+        (balanced x₀ y₀ la lb lc ld).naiveW lam ω ^ m =
+      (if (balanced x₀ y₀ la lb lc ld).heightAB ω < x₀ ∨
+          (balanced x₀ y₀ la lb lc ld).heightCD ω < y₀ then
+        expH2 (fun a b => 0 ≤ a ∧ a < x₀ ∧ 0 ≤ b) (m * lam) (balanced x₀ y₀ la lb lc ld).L
+          ((balanced x₀ y₀ la lb lc ld).heightAB ω) ((balanced x₀ y₀ la lb lc ld).heightCD ω)
+        else 0) ∧
+    (balanced x₀ y₀ la lb lc ld).scenarioIndicator 2 ω *
+        (balanced x₀ y₀ la lb lc ld).naiveW lam ω ^ m =
+      (if (balanced x₀ y₀ la lb lc ld).heightAB ω < x₀ ∨
+          (balanced x₀ y₀ la lb lc ld).heightCD ω < y₀ then
+        expH2 (fun a b => x₀ ≤ a ∧ 0 ≤ b ∧ b < y₀) (m * lam) (balanced x₀ y₀ la lb lc ld).L
+          ((balanced x₀ y₀ la lb lc ld).heightAB ω) ((balanced x₀ y₀ la lb lc ld).heightCD ω)
+        else 0) ∧
+    (balanced x₀ y₀ la lb lc ld).scenarioIndicator 3 ω *
+        (balanced x₀ y₀ la lb lc ld).naiveW lam ω ^ m =
+      (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} ∧
+          x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
+          y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
+        expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) (m * lam) (balanced x₀ y₀ la lb lc ld).L
+          ((balanced x₀ y₀ la lb lc ld).heightAB ω) ((balanced x₀ y₀ la lb lc ld).heightCD ω)
+        else 0) +
+      (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {2, 3} ∧
+          x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
+          y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
+        expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) (m * lam) (balanced x₀ y₀ la lb lc ld).L
+          ((balanced x₀ y₀ la lb lc ld).heightAB ω) ((balanced x₀ y₀ la lb lc ld).heightCD ω)
+        else 0) := by
+  have hn : (balanced x₀ y₀ la lb lc ld).nodeHeight {2, 3} = x₀ - y₀ := by
+    simp +decide [nodeHeight]
+  have hG := geneTree_balanced x₀ y₀ la lb lc ld ω
+  have hT := balTerm_wellTimed hS hω
+  have hl := balHTree_leafs x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+    (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)
+  rw [balanced_scenarioIndicator hS hω, balanced_scenarioIndicator hS hω,
+    balanced_scenarioIndicator hS hω, balanced_naiveW hS hω, HTree.weight_pow _ _ _ hm0,
+    coalescesFirst01_of_term hG hT hl, coalescesFirst23_of_term hG hT hl]
+  simp only [heightAB, heightCD, hn, balanced_mrcaHeight hS hω (insert_nonempty _ _)]
+  obtain ⟨hx, hy, hla, hlb, hlc, hld⟩ := hS
+  obtain ⟨h1, h2, -, h4, h5, h6⟩ := hω
+  have hsh := bal_displays_shallow (la := la) (lb := lb) (lc := lc) (ld := ld) hx hy h1 h2 h4 h5 h6
+    (ω.pick3 2) (ω.pick4 2)
+  have hdp := bal_displays_deep (la := la) (lb := lb) (lc := lc) (ld := ld) hx hy h1 h2 h4 h5 h6
+    (ω.pick3 2) (ω.pick4 2)
+  have hpx := bal_mrca01_pos (la := la) (lb := lb) (lc := lc) (ld := ld) hx hy h1 h2 h4 h5 h6
+    (ω.pick3 2) (ω.pick4 2)
+  have hpy := bal_mrca23_gt (la := la) (lb := lb) (lc := lc) (ld := ld) hx hy h1 h2 h4 h5 h6
+    (ω.pick3 2) (ω.pick4 2)
+  simp only [balTerm] at *
+  have hc : ∀ x y : ℝ, (2 * x - balLeafHeight x₀ y₀ la lb lc ld 0 -
+      balLeafHeight x₀ y₀ la lb lc ld 1) + (2 * y - balLeafHeight x₀ y₀ la lb lc ld 2 -
+      balLeafHeight x₀ y₀ la lb lc ld 3) =
+      2 * x + 2 * (y - (x₀ - y₀)) + (balanced x₀ y₀ la lb lc ld).L := by
+    intro x y
+    simp only [balLeafHeight, QuartetSpeciesTree.L]
+    simp
+    ring
+  rw [hc]
+  exact scenario_cases_balanced hsh hdp hpx (by linarith)
+
+/-- **The symmetry of the third scenario of the balanced tree**: exchanging the first coalescing
+pairs `ab ↔ cd` among four lineages above the root. -/
+theorem bal_deep_symm {x₀ y₀ la lb lc ld : ℝ} (hS : (balanced x₀ y₀ la lb lc ld).IsValid)
+    (κ L : ℝ) :
+    ∫ ω, (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {2, 3} ∧
+        x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
+        y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
+      expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ L ((balanced x₀ y₀ la lb lc ld).heightAB ω)
+        ((balanced x₀ y₀ la lb lc ld).heightCD ω) else 0) ∂sourcesLaw =
+    ∫ ω, (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} ∧
+        x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
+        y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
+      expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ L ((balanced x₀ y₀ la lb lc ld).heightAB ω)
+        ((balanced x₀ y₀ la lb lc ld).heightCD ω) else 0) ∂sourcesLaw := by
+  have hmp : MeasurePreserving (permPicksEquiv involutive_id_three involutive_rhoFour)
+      sourcesLaw sourcesLaw :=
+    measurePreserving_permPicks involutive_id_three involutive_rhoFour
+  have hn : (balanced x₀ y₀ la lb lc ld).nodeHeight {2, 3} = x₀ - y₀ := by
+    simp +decide [nodeHeight]
+  have key : ∀ ω, PosClocks ω →
+      (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {2, 3} ∧
+          x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
+          y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
+        expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ L ((balanced x₀ y₀ la lb lc ld).heightAB ω)
+          ((balanced x₀ y₀ la lb lc ld).heightCD ω) else 0) =
+      (if (balTerm x₀ y₀ ω).CoalFirst (balLeafHeight x₀ y₀ la lb lc ld) 2 3 0 1 ∧
+        x₀ ≤ (balTerm x₀ y₀ ω).mrca (balLeafHeight x₀ y₀ la lb lc ld) {0, 1} ∧
+        y₀ ≤ (balTerm x₀ y₀ ω).mrca (balLeafHeight x₀ y₀ la lb lc ld) {2, 3} - (x₀ - y₀) then
+        (fun s => exp (-(κ * (2 * s - 2 * (x₀ - y₀) + L))))
+          ((balTerm x₀ y₀ ω).mrca (balLeafHeight x₀ y₀ la lb lc ld) {0, 1} +
+          (balTerm x₀ y₀ ω).mrca (balLeafHeight x₀ y₀ la lb lc ld) {2, 3}) else 0) ∧
+      (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} ∧
+          x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
+          y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
+        expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ L ((balanced x₀ y₀ la lb lc ld).heightAB ω)
+          ((balanced x₀ y₀ la lb lc ld).heightCD ω) else 0) =
+      (if (balTerm x₀ y₀ ω).CoalFirst (balLeafHeight x₀ y₀ la lb lc ld) 0 1 2 3 ∧
+        x₀ ≤ (balTerm x₀ y₀ ω).mrca (balLeafHeight x₀ y₀ la lb lc ld) {0, 1} ∧
+        y₀ ≤ (balTerm x₀ y₀ ω).mrca (balLeafHeight x₀ y₀ la lb lc ld) {2, 3} - (x₀ - y₀) then
+        (fun s => exp (-(κ * (2 * s - 2 * (x₀ - y₀) + L))))
+          ((balTerm x₀ y₀ ω).mrca (balLeafHeight x₀ y₀ la lb lc ld) {0, 1} +
+          (balTerm x₀ y₀ ω).mrca (balLeafHeight x₀ y₀ la lb lc ld) {2, 3}) else 0) := by
+    intro ω hω
+    have hG := geneTree_balanced x₀ y₀ la lb lc ld ω
+    have hT := balTerm_wellTimed hS hω
+    have hl := balHTree_leafs x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+      (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)
+    rw [coalescesFirst01_of_term hG hT hl, coalescesFirst23_of_term hG hT hl]
+    simp only [heightAB, heightCD, hn, balanced_mrcaHeight hS hω (insert_nonempty _ _)]
+    obtain ⟨hx, hy, -⟩ := hS
+    obtain ⟨h1, h2, -, h4, h5, h6⟩ := hω
+    have hpx := bal_mrca01_pos (la := la) (lb := lb) (lc := lc) (ld := ld) hx hy h1 h2 h4 h5 h6
+      (ω.pick3 2) (ω.pick4 2)
+    have hpy := bal_mrca23_gt (la := la) (lb := lb) (lc := lc) (ld := ld) hx hy h1 h2 h4 h5 h6
+      (ω.pick3 2) (ω.pick4 2)
+    simp only [balTerm] at *
+    have hy' : 0 ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+          (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).mrca
+        (balLeafHeight x₀ y₀ la lb lc ld) {2, 3} - (x₀ - y₀) := by linarith
+    unfold expH2
+    simp only [hy', hpx.le, and_true]
+    constructor
+    · by_cases hA : (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+          (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).CoalFirst
+          (balLeafHeight x₀ y₀ la lb lc ld) 2 3 0 1 ∧ x₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+          (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).mrca
+          (balLeafHeight x₀ y₀ la lb lc ld) {0, 1} ∧ y₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+          (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).mrca
+          (balLeafHeight x₀ y₀ la lb lc ld) {2, 3} - (x₀ - y₀)
+      · simp only [hA, ite_true]
+        congr 1
+        ring_nf
+      · simp only [hA, ite_false]
+    · by_cases hA : (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+          (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).CoalFirst
+          (balLeafHeight x₀ y₀ la lb lc ld) 0 1 2 3 ∧ x₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+          (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).mrca
+          (balLeafHeight x₀ y₀ la lb lc ld) {0, 1} ∧ y₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+          (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).mrca
+          (balLeafHeight x₀ y₀ la lb lc ld) {2, 3} - (x₀ - y₀)
+      · simp only [hA, ite_true]
+        congr 1
+        ring_nf
+      · simp only [hA, ite_false]
+  rw [← hmp.integral_comp']
+  refine integral_congr_ae (ae_posClocks.mono fun ω hω => ?_)
+  beta_reduce
+  rw [coe_permPicksEquiv, (key _ (posClocks_permPicks hω)).1, (key ω hω).2, balTerm_permPicks]
+  obtain ⟨hx, hy, -⟩ := hS
+  obtain ⟨h1, h2, -, h4, h5, h6⟩ := hω
+  exact bal_rho (la := la) (lb := lb) (lc := lc) (ld := ld) hx hy h1 h2 h4 h5 h6
+    (ω.pick3 2) (ω.pick4 2) (fun s => exp (-(κ * (2 * s - 2 * (x₀ - y₀) + L))))
+
 /-- **The expectations of the balanced case** (`supp:prop2:integrals`, pp. 34-35), naive model,
 balanced tree, with `L = la + lb + lc + ld` and `f = x₀ + y₀`:
 * `E[δ₁ w] = e^{-λL}(1 - e^{-(1+2λ)x₀})/(1+2λ)²`;
@@ -1112,7 +1366,187 @@ theorem integrals_balanced {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree
           (1 + 4 * lam) ^ 2 ∧
       ∫ ω, S.scenarioIndicator 3 ω * S.naiveW lam ω ^ 2 ∂sourcesLaw =
         exp (-(1 + 4 * lam) * S.f - 2 * lam * S.L) / ((3 + 4 * lam) * (1 + 4 * lam)) := by
-  sorry
+  subst hbal
+  have hS' := hS
+  obtain ⟨hx, hy, hla, hlb, hlc, hld⟩ := hS'
+  have hL : 0 ≤ (balanced x₀ y₀ la lb lc ld).L := by
+    simp only [QuartetSpeciesTree.L]; linarith
+  have := isProbabilityMeasure_expMeasure (r := 1) one_pos
+  have := isProbabilityMeasure_expMeasure (r := 6) (by norm_num)
+  set S := balanced x₀ y₀ la lb lc ld with hSdef
+  -- the shallow scenarios, as expectations against two exponential laws
+  have hsh : ∀ (Q : ℝ → ℝ → Prop) [∀ x y, Decidable (Q x y)],
+      MeasurableSet {p : ℝ × ℝ | Q p.1 p.2} → (∀ x y, Q x y → 0 ≤ x ∧ 0 ≤ y) →
+      ∀ κ : ℝ, 0 ≤ κ →
+      ∫ ω, (if S.heightAB ω < x₀ ∨ S.heightCD ω < y₀ then
+        expH2 Q κ S.L (S.heightAB ω) (S.heightCD ω) else 0) ∂sourcesLaw =
+      ∫ a, ∫ b, (if a < x₀ ∨ b < y₀ then expH2 Q κ S.L a b else 0) ∂expMeasure 1 ∂expMeasure 1 := by
+    intro Q _ hQm hQ0 κ hκ
+    rw [supp_fX_balanced_shallow S rfl hS _ (measurable_expH2 hQm κ S.L)
+      ⟨1, abs_expH2_le hκ hL hQ0⟩, integral_density_balanced_shallow]
+  -- the deep scenario
+  have hdp : ∀ κ : ℝ, 0 ≤ κ →
+      ∫ ω, (if (S.geneTree ω).CoalescesFirst {0, 1} ∧ x₀ ≤ S.heightAB ω ∧ y₀ ≤ S.heightCD ω then
+        expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ S.L (S.heightAB ω) (S.heightCD ω) else 0)
+        ∂sourcesLaw =
+      exp (-x₀) * exp (-y₀) * exp (-(κ * (2 * x₀ + 2 * y₀ + S.L))) /
+        ((1 + 2 * κ) * (6 + 4 * κ)) := by
+    intro κ hκ
+    rw [supp_fX_balanced_deep S rfl hS _ (measurable_expH2 ((measurableSet_le measurable_const
+      measurable_fst).inter (measurableSet_le measurable_const measurable_snd)) κ S.L)
+      ⟨1, abs_expH2_le hκ hL (fun x y h => h)⟩, integral_density_balanced_deep]
+    have : ∫ g, expAvg (deepH (expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ S.L) x₀ y₀) g ∂expMeasure 6 =
+        exp (-(κ * (2 * x₀ + 2 * y₀ + S.L))) / (1 + 2 * κ) *
+          ∫ g, exp (-(4 * κ * g)) ∂expMeasure 6 := by
+      rw [← integral_const_mul]
+      refine integral_congr_ae ?_
+      filter_upwards [ae_nonneg_expMeasure 6] with g hg
+      have : ∫ z, deepH (expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ S.L) x₀ y₀ g z ∂expMeasure 1 =
+          ∫ z, exp (-(κ * (2 * x₀ + 2 * y₀ + S.L))) * exp (-(4 * κ * g)) * exp (-(2 * κ * z))
+            ∂expMeasure 1 := by
+        refine integral_congr_ae ?_
+        filter_upwards [ae_nonneg_expMeasure 1] with z hz
+        simp only [deepH, expH2]
+        rw [ite_eq_left ⟨by linarith, by linarith⟩, ← exp_add, ← exp_add]
+        ring_nf
+      rw [expAvg, this, integral_const_mul, integral_exp_neg_mul_expMeasure one_pos (by linarith)]
+      ring
+    rw [this, integral_exp_neg_mul_expMeasure (by norm_num) (by linarith)]
+    field_simp
+  have hκ1 : (0 : ℝ) ≤ (1 : ℕ) * lam := by simp [hlam]
+  have hκ2 : (0 : ℝ) ≤ (2 : ℕ) * lam := by positivity
+  have mQ1 : MeasurableSet {p : ℝ × ℝ | 0 ≤ p.1 ∧ p.1 < x₀ ∧ 0 ≤ p.2} :=
+    (measurableSet_le measurable_const measurable_fst).inter ((measurableSet_lt measurable_fst
+      measurable_const).inter (measurableSet_le measurable_const measurable_snd))
+  have mQ2 : MeasurableSet {p : ℝ × ℝ | x₀ ≤ p.1 ∧ 0 ≤ p.2 ∧ p.2 < y₀} :=
+    (measurableSet_le measurable_const measurable_fst).inter ((measurableSet_le measurable_const
+      measurable_snd).inter (measurableSet_lt measurable_snd measurable_const))
+  have pQ1 : ∀ x y : ℝ, 0 ≤ x ∧ x < x₀ ∧ 0 ≤ y → 0 ≤ x ∧ 0 ≤ y := fun x y h => ⟨h.1, h.2.2⟩
+  have pQ2 : ∀ x y : ℝ, x₀ ≤ x ∧ 0 ≤ y ∧ y < y₀ → 0 ≤ x ∧ 0 ≤ y :=
+    fun x y h => ⟨by linarith [h.1], h.2.1⟩
+  -- the shallow expectations, computed
+  have hQ1 : ∀ κ : ℝ, 0 ≤ κ →
+      ∫ a, ∫ b, (if a < x₀ ∨ b < y₀ then expH2 (fun a b => 0 ≤ a ∧ a < x₀ ∧ 0 ≤ b) κ S.L a b
+        else 0) ∂expMeasure 1 ∂expMeasure 1 =
+      exp (-(κ * S.L)) * (1 - exp (-((1 + 2 * κ) * x₀))) / (1 + 2 * κ) ^ 2 := by
+    intro κ hκ
+    have : ∀ᵐ a ∂expMeasure 1, ∫ b, (if a < x₀ ∨ b < y₀ then
+        expH2 (fun a b => 0 ≤ a ∧ a < x₀ ∧ 0 ≤ b) κ S.L a b else 0) ∂expMeasure 1 =
+        exp (-(κ * S.L)) / (1 + 2 * κ) * (if a < x₀ then exp (-(2 * κ * a)) else 0) := by
+      filter_upwards [ae_nonneg_expMeasure 1] with a ha
+      by_cases hax : a < x₀
+      · rw [ite_eq_left hax]
+        have : ∫ b, (if a < x₀ ∨ b < y₀ then expH2 (fun a b => 0 ≤ a ∧ a < x₀ ∧ 0 ≤ b) κ S.L a b
+            else 0) ∂expMeasure 1 = ∫ b, exp (-(κ * S.L)) * exp (-(2 * κ * a)) *
+              exp (-(2 * κ * b)) ∂expMeasure 1 := by
+          refine integral_congr_ae ?_
+          filter_upwards [ae_nonneg_expMeasure 1] with b hb
+          simp only [expH2, hax, true_or, ite_true, ha, hb, and_self]
+          rw [← exp_add, ← exp_add]
+          ring_nf
+        rw [this, integral_const_mul, integral_exp_neg_mul_expMeasure one_pos (by linarith)]
+        ring
+      · rw [ite_eq_right hax, mul_zero]
+        refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun b => ?_)
+        simp only [expH2, Pi.zero_apply]
+        split_ifs with h1 h2
+        · exact absurd h2.2.1 hax
+        · rfl
+        · rfl
+    rw [integral_congr_ae this, integral_const_mul,
+      integral_expMeasure_ite_lt_exp one_pos (by linarith) hx]
+    field_simp
+  have hQ2 : ∀ κ : ℝ, 0 ≤ κ →
+      ∫ a, ∫ b, (if a < x₀ ∨ b < y₀ then expH2 (fun a b => x₀ ≤ a ∧ 0 ≤ b ∧ b < y₀) κ S.L a b
+        else 0) ∂expMeasure 1 ∂expMeasure 1 =
+      exp (-(κ * S.L)) * (1 - exp (-((1 + 2 * κ) * y₀))) * exp (-((1 + 2 * κ) * x₀)) /
+        (1 + 2 * κ) ^ 2 := by
+    intro κ hκ
+    have : ∀ a, ∫ b, (if a < x₀ ∨ b < y₀ then
+        expH2 (fun a b => x₀ ≤ a ∧ 0 ≤ b ∧ b < y₀) κ S.L a b else 0) ∂expMeasure 1 =
+        exp (-(κ * S.L)) * (1 / (1 + 2 * κ) * (1 - exp (-((1 + 2 * κ) * y₀)))) *
+          (if x₀ ≤ a then exp (-(2 * κ * a)) else 0) := by
+      intro a
+      by_cases hax : x₀ ≤ a
+      · rw [ite_eq_left hax]
+        have : ∫ b, (if a < x₀ ∨ b < y₀ then expH2 (fun a b => x₀ ≤ a ∧ 0 ≤ b ∧ b < y₀) κ S.L a b
+            else 0) ∂expMeasure 1 = ∫ b, exp (-(κ * S.L)) * exp (-(2 * κ * a)) *
+              (if b < y₀ then exp (-(2 * κ * b)) else 0) ∂expMeasure 1 := by
+          refine integral_congr_ae ?_
+          filter_upwards [ae_nonneg_expMeasure 1] with b hb
+          by_cases hby : b < y₀
+          · simp only [expH2, hby, or_true, ite_true, hax, hb, and_self]
+            rw [← exp_add, ← exp_add]
+            ring_nf
+          · have : ¬ a < x₀ := not_lt.2 hax
+            simp [hby, this]
+        rw [this, integral_const_mul, integral_expMeasure_ite_lt_exp one_pos (by linarith) hy]
+        ring
+      · rw [ite_eq_right hax, mul_zero]
+        refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun b => ?_)
+        simp only [expH2, Pi.zero_apply]
+        split_ifs with h1 h2
+        · exact absurd h2.1 hax
+        · rfl
+        · rfl
+    simp_rw [this]
+    rw [integral_const_mul, integral_expMeasure_ite_le_exp one_pos (by linarith) hx]
+    field_simp
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · have e : ∀ ω, PosClocks ω → S.scenarioIndicator 1 ω * S.naiveW lam ω =
+        (if S.heightAB ω < x₀ ∨ S.heightCD ω < y₀ then
+          expH2 (fun a b => 0 ≤ a ∧ a < x₀ ∧ 0 ≤ b) ((1 : ℕ) * lam) S.L (S.heightAB ω)
+            (S.heightCD ω) else 0) := fun ω hω => by
+      rw [← (bal_scenario_mul_pow hS hω lam one_ne_zero).1, pow_one]
+    rw [integral_congr_ae (ae_posClocks.mono e), hsh _ mQ1 pQ1 _ hκ1, hQ1 _ hκ1]
+    push_cast
+    ring_nf
+  · have e : ∀ ω, PosClocks ω → S.scenarioIndicator 2 ω * S.naiveW lam ω =
+        (if S.heightAB ω < x₀ ∨ S.heightCD ω < y₀ then
+          expH2 (fun a b => x₀ ≤ a ∧ 0 ≤ b ∧ b < y₀) ((1 : ℕ) * lam) S.L (S.heightAB ω)
+            (S.heightCD ω) else 0) := fun ω hω => by
+      rw [← (bal_scenario_mul_pow hS hω lam one_ne_zero).2.1, pow_one]
+    rw [integral_congr_ae (ae_posClocks.mono e), hsh _ mQ2 pQ2 _ hκ1, hQ2 _ hκ1]
+    push_cast
+    ring_nf
+  · rw [integral_congr_ae (ae_posClocks.mono fun ω hω =>
+      (bal_scenario_mul_pow hS hω lam two_ne_zero).1), hsh _ mQ1 pQ1 _ hκ2, hQ1 _ hκ2]
+    push_cast
+    ring_nf
+  · rw [integral_congr_ae (ae_posClocks.mono fun ω hω =>
+      (bal_scenario_mul_pow hS hω lam two_ne_zero).2.1), hsh _ mQ2 pQ2 _ hκ2, hQ2 _ hκ2]
+    push_cast
+    ring_nf
+  · set A : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {0, 1} ∧
+        x₀ ≤ S.heightAB ω ∧ y₀ ≤ S.heightCD ω then
+      expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) ((2 : ℕ) * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
+    set B : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {2, 3} ∧
+        x₀ ≤ S.heightAB ω ∧ y₀ ≤ S.heightCD ω then
+      expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) ((2 : ℕ) * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
+    have hsum : ∀ ω, PosClocks ω → S.scenarioIndicator 3 ω * S.naiveW lam ω ^ 2 = A ω + B ω :=
+      fun ω hω => (bal_scenario_mul_pow hS hω lam two_ne_zero).2.2
+    have iA : Integrable A sourcesLaw := integrable_of_ae_abs_le
+      (aestronglyMeasurable_bal_deep hS (measurable_expH2 ((measurableSet_le measurable_const
+        measurable_fst).inter (measurableSet_le measurable_const measurable_snd)) _ _)) 1
+      (Filter.Eventually.of_forall fun ω => by
+        simp only [A]
+        split_ifs
+        · exact abs_expH2_le hκ2 hL (fun x y h => h) _ _
+        · simp)
+    have i3 : Integrable (fun ω => S.scenarioIndicator 3 ω * S.naiveW lam ω ^ 2) sourcesLaw :=
+      (integrable_scenario_mul_naiveW hS hlam 0 0 1 2).congr
+        (Filter.Eventually.of_forall fun ω => by simp)
+    have iB : Integrable B sourcesLaw := (i3.sub iA).congr
+      (ae_posClocks.mono fun ω hω => by simp only [Pi.sub_apply, hsum ω hω]; ring)
+    rw [integral_congr_ae (ae_posClocks.mono hsum), integral_add iA iB]
+    simp only [A, B]
+    rw [bal_deep_symm hS, hdp _ hκ2]
+    simp only [QuartetSpeciesTree.f]
+    push_cast
+    rw [show -(1 + 4 * lam) * (x₀ + y₀) - 2 * lam * S.L =
+      -x₀ + -y₀ + -(2 * lam * (2 * x₀ + 2 * y₀ + S.L)) by ring, exp_add, exp_add]
+    field_simp
+    ring
 
 /-- `E[X_G]` under the naive model, for both shapes:
 `e^{-λL}(1 - e^{-(1+2λ)f})/(1+2λ)² = e^{-λL} f/(1+2λ) + O(f²)`. -/
