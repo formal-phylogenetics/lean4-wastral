@@ -2,9 +2,9 @@
 
 One directory per source, `Wastral/External/<Source>/`, with modules
 `Wastral.External.<Source>.…`,
-declarations in the namespace `External.<Source>`, and a `README.md` giving the source, the
+declarations in the namespace `External.<Source>`, and a [`README.md`](README.md) giving the source, the
 statement, and how the paper uses it. Each result is stated in its source's terms and proved
-(formalize-math-paper, Phase 5). These modules import Mathlib, `Wastral/Basic/` and the libraries
+(formalize-math-paper, Phase 5). These modules import Mathlib, [`Wastral/Basic/`](../Basic) and the libraries
 this repository requires, never the paper's library.
 
 A source that another repository of the collection already formalizes (lean4-phylogenetics, a

@@ -6,14 +6,14 @@ genome-scale coalescent-based species tree estimation*, Bioinformatics 30(17) (2
 
 Zhang and Mirarab's Discussion says that DAC, like ASTRAL-III's search, is "a heuristic method
 addressing an NP-hard problem". With the unweighted weights (2) and gene trees on all the species,
-wASTRAL's score is ASTRAL's objective (`Wastral.score_unweighted_eq_astral`), whose exact
+wASTRAL's score is ASTRAL's objective ([`Wastral.score_unweighted_eq_astral`](../../Algorithm/Hardness.lean#L61)), whose exact
 maximization over all binary trees is MQSST.
 
 | Lean | Statement |
 | --- | --- |
-| `External.Mirarab2014.mqsst_npHard` | the decision version of MQSST over all bipartitions is NP-hard |
+| [`External.Mirarab2014.mqsst_npHard`](NPHard.lean#L24) | the decision version of MQSST over all bipartitions is NP-hard |
 
-It is proved from lean4-astral (`Astral.mqsst_npHard`, its routes label `np-hard`), which uses
+It is proved from lean4-astral ([`Astral.mqsst_npHard`](https://github.com/formal-phylogenetics/lean4-astral/blob/c11115348625d6d5ef6ddac4ccaf24526cc93424/Astral/Approach/NPHard.lean#L375), its routes label `np-hard`), which uses
 Lafond and Scornavacca's reduction (2019) from Cyclic Ordering and Galil and Megiddo's
 NP-completeness of Cyclic Ordering (1977), through the package lean4-complexity on the CSLib
 frontier library.

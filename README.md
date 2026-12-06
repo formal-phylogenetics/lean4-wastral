@@ -28,12 +28,12 @@ the collection rooted at
 | Part of the paper | Status |
 | --- | --- |
 | The weights (1)-(5), their special cases, the tripartition score | Proved |
-| Weighting by support: Tables 1-2, Lemma 1, Proposition 1, Theorem 1, Figure 1 | Proved; the weighted bounds with bias `β ≤ 1`, refuted for `β > 1` (E4); consistency with strict inequalities (E5) |
-| Weighting by length: the coalescent with times on four taxa, Proposition 2 | Proved with the constant of its proof; the printed constant refuted (E6) |
-| Proposition 3, Theorem 2 | Proved with the `ε` of Proposition 3's proof; the printed statements refuted (E7, E8) |
-| Algorithms S1-S3, Table S1, Propositions 4-8, Corollaries 1-2, Theorems 3-6 | Proved, the running times as counts of operations; with every species in some gene tree (E10) and, for Algorithm S3, subsamples of at least four species (E14) |
-| Remarks 1-2: the algorithms are consistent | Proved, for weighting by support on any number of taxa and by length on four taxa |
-| Branch support: equations (7)-(8), localPP | Proved; the claim that (8) decreases localPP refuted when the branch's count is not the largest (E2) |
+| Weighting by support: Tables 1-2, Lemma 1, Proposition 1, Theorem 1, Figure 1 | Proved; the weighted bounds with bias `β ≤ 1`, refuted for `β > 1` (E5); consistency with strict inequalities (E6) |
+| Weighting by length: the coalescent with coalescence times, Proposition 2 | Proved with the constant of its proof; the printed constant refuted (E7) |
+| Proposition 3, Theorem 2 | Proved with the `ε` of Proposition 3's proof; the printed statements refuted (E8, E9) |
+| Algorithms S1-S3, Table S1, Propositions 4-8, Corollaries 1-2, Theorems 3-6 | Proved, the running times as counts of operations; with every species in some gene tree (E11) and, for Algorithm S3, subsamples of at least four species (E15) |
+| Remarks 1-2: the algorithms are consistent | Proved, for weighting by support and by length, on any number of taxa; for length, through the multispecies coalescent with coalescence times on `n` taxa and its marginalization to quartets |
+| Branch support: equations (7)-(8), localPP | Proved; the claim that (8) decreases localPP proved when the branch's count is the largest, and refuted otherwise (E3) |
 | Discussion: DAC addresses an NP-hard problem | Proved, from lean4-astral |
 | Simulations and empirical analyses | Not mathematical claims |
 
@@ -44,37 +44,41 @@ The theorems marked ✓ are compared with their statements in the Challenge
 
 | Paper | Lean | Statement |
 | --- | --- | --- |
-| Proposition 1 ✓ | `Wastral.prop1_unweighted`, `Wastral.prop1_weighted` | Under the MSC+Error+Support model, the expected gap between the species topology of a quartet and each alternative is at least `θᾱ - (2/3)(1 - ᾱ)β` unweighted, and at least the paper's bound for wASTRAL-s when `β ≤ 1`. |
-| Theorem 1 ✓ | `Wastral.theorem1`, `Wastral.theorem1_four_taxa` | The parameters for which Proposition 1 guarantees unweighted ASTRAL a nonnegative gap form a proper subset of those for wASTRAL-s; at the proof's point, with independent genes on four taxa, wASTRAL-s is consistent and unweighted ASTRAL is not. |
-| Theorem 1, consistency | `Wastral.theorem1_consistency` | On any number of taxa, strictly positive bounds of Proposition 1 on every quartet make the estimator consistent. |
-| Proposition 2 ✓ | `Wastral.prop2` | Under the naive model, `E[X_G]/sqrt(Var[X_G]) = sqrt(1 + (4λ + 4λ²)/(3(1 + 2λ)²)) sqrt(3/2) f + O(f²)` as `f → 0`. |
-| Proposition 3 ✓ | `Wastral.prop3` | Under the variable-rate model with the `ε` of the paper's proof, `E[X_G]/sqrt(Var[X_G]) ≥ sqrt(3/2)(1 - 4λ²/(1 + 4λ)²)^{-1/2} f + O(f²)`. |
-| Theorem 2 ✓ | `Wastral.theorem2_naive`, `Wastral.theorem2_variable` | For `k = Θ(f^{-2})` genes and `f` small enough, weighting by length ranks the alternative `ac\|bd` at least as high as the species topology with probability at most that of unweighted ASTRAL. |
-| Theorem 3 | `Wastral.placeSpecies_optimal` | `Place` returns a placement of the new species with the largest weighted score. |
-| Theorem 4 | `Wastral.naivePlacement_eq` | If condition (6) holds for the species tree, Algorithm S2 returns it. |
-| Proposition 4 | `Wastral.naivePlacement_cost_le` | Algorithm S2 takes `O(r k H n² log n)` operations. |
-| Theorem 5 | `Wastral.twoStepPlacement_cost` | Under (6), Algorithm S3 takes `O(n^{1.5+ε} k H)` operations with arbitrarily high probability. |
-| Theorem 6 | `Wastral.twoStepPlacement_eq` | Under (6), Algorithm S3 returns the species tree when every subsample has at least four species. |
-| Remarks 1-2 | `Wastral.naivePlacement_consistent`, `Wastral.twoStepPlacement_consistent`, `Wastral.remark1_naive`, `Wastral.remark1_variable` | Algorithms S2 and S3 are statistically consistent. |
-| Discussion | `Wastral.npHard` | Maximizing the weighted score over all binary trees is NP-hard. |
+| Proposition 1 ✓ | [`Wastral.prop1_unweighted`](Wastral/Support/Model.lean#L696), [`Wastral.prop1_weighted`](Wastral/Support/Model.lean#L722) | Under the MSC+Error+Support model, the expected gap between the species topology of a quartet and each alternative is at least `θᾱ - (2/3)(1 - ᾱ)β` unweighted, and at least the paper's bound for wASTRAL-s when `β ≤ 1`. |
+| Theorem 1 ✓ | [`Wastral.theorem1`](Wastral/Support/Theorem1.lean#L129), [`Wastral.theorem1_four_taxa`](Wastral/Support/Consistency.lean#L493) | The parameters for which Proposition 1 guarantees unweighted ASTRAL a nonnegative gap form a proper subset of those for wASTRAL-s; at the proof's point, with independent genes on four taxa, wASTRAL-s is consistent and unweighted ASTRAL is not. |
+| Theorem 1, consistency | [`Wastral.theorem1_consistency`](Wastral/Support/Consistency.lean#L713) | On any number of taxa, strictly positive bounds of Proposition 1 on every quartet make the estimator consistent. |
+| Proof of Theorem 1, the necessity of the gaps | [`Wastral.inconsistent_of_reversed_gap`](Wastral/Support/Consistency.lean#L280), [`Wastral.eq9_necessity_false`](Wastral/Support/Necessity.lean#L342) | On four taxa a reversed gap makes the estimator inconsistent; on five taxa, under the support model, a reversed gap on one quartet can coexist with a species tree of strictly largest expected score. |
+| Proposition 2 ✓ | [`Wastral.prop2`](Wastral/Length/Proposition2.lean#L199) | Under the naive model, `E[X_G]/sqrt(Var[X_G]) = sqrt(1 + (4λ + 4λ²)/(3(1 + 2λ)²)) sqrt(3/2) f + O(f²)` as `f → 0`. |
+| Proposition 3 ✓ | [`Wastral.prop3`](Wastral/Length/Proposition3.lean#L613) | Under the variable-rate model with the `ε` of the paper's proof, `E[X_G]/sqrt(Var[X_G]) ≥ sqrt(3/2)(1 - 4λ²/(1 + 4λ)²)^{-1/2} f + O(f²)`. |
+| Theorem 2 ✓ | [`Wastral.theorem2_naive`](Wastral/Length/Theorem2.lean#L553), [`Wastral.theorem2_variable`](Wastral/Length/Theorem2.lean#L639) | For `k = Θ(f^{-2})` genes and `f` small enough, weighting by length ranks the alternative `ac\|bd` at least as high as the species topology with probability at most that of unweighted ASTRAL. |
+| Theorem 3 | [`Wastral.placeSpecies_optimal`](Wastral/Algorithm/Place.lean#L1503) | `Place` returns a placement of the new species with the largest weighted score. |
+| Theorem 4 | [`Wastral.naivePlacement_eq`](Wastral/Algorithm/NaivePlacement.lean#L1316) | If condition (6) holds for the species tree, Algorithm S2 returns it. |
+| Proposition 4 | [`Wastral.naivePlacement_cost_le`](Wastral/Algorithm/Cost.lean#L792) | Algorithm S2 takes `O(r k H n² log n)` operations. |
+| Theorem 5 | [`Wastral.twoStepPlacement_cost`](Wastral/Algorithm/DAC.lean#L3505) | Under (6), Algorithm S3 takes `O(n^{1.5+ε} k H)` operations with arbitrarily high probability. |
+| Theorem 6 | [`Wastral.twoStepPlacement_eq`](Wastral/Algorithm/DAC.lean#L2634) | Under (6), Algorithm S3 returns the species tree when every subsample has at least four species. |
+| Remarks 1-2 | [`Wastral.remark1_support`](Wastral/Support/Remark1.lean#L65), [`Wastral.remark2_support`](Wastral/Support/Remark1.lean#L87), [`Wastral.remark1_mscNaive`](Wastral/Length/MSCTimes/Remark1.lean#L134), [`Wastral.remark1_mscVariable`](Wastral/Length/MSCTimes/Remark1.lean#L204), [`Wastral.remark2_mscNaive`](Wastral/Length/MSCTimes/Remark1.lean#L156), [`Wastral.remark2_mscVariable`](Wastral/Length/MSCTimes/Remark1.lean#L226) | Algorithms S2 and S3 are statistically consistent, weighting by support or by length, on any number of taxa. |
+| Discussion | [`Wastral.npHard`](Wastral/Algorithm/Hardness.lean#L79) | Maximizing the weighted score over all binary trees is NP-hard. |
+| Discussion, localPP | [`Wastral.localPP_normalizedCount_le`](Wastral/BranchSupport/LocalPP.lean#L914), [`Wastral.localPP_decrease_false`](Wastral/BranchSupport/LocalPP.lean#L125) | With the same quartet frequencies in every gene, the counts of equation (8) give a localPP no larger than the counts of Sayyari and Mirarab when the branch's count is the largest; otherwise the localPP can increase. |
 
-The Challenge also states the refutations of the printed statements (`WastralChallenge.prop1_weighted_false`,
-`WastralChallenge.prop2_printed_false`, `WastralChallenge.prop3_printed_false`,
-`WastralChallenge.theorem2_printed_false`) and `WastralChallenge.quartet_probabilities`, which ties
+The Challenge also states the refutations of the printed statements ([`WastralChallenge.prop1_weighted_false`](palomar/Wastral/Challenge.lean#L469),
+[`WastralChallenge.prop2_printed_false`](palomar/Wastral/Challenge.lean#L529), [`WastralChallenge.prop3_printed_false`](palomar/Wastral/Challenge.lean#L558),
+[`WastralChallenge.theorem2_printed_false`](palomar/Wastral/Challenge.lean#L594)) and [`WastralChallenge.quartet_probabilities`](palomar/Wastral/Challenge.lean#L506), which ties
 its coalescent with times to the known quartet probabilities.
 
 ## What the audit found
 
 | | Finding |
 | --- | --- |
-| E6 | The constant of Proposition 2 is `sqrt((1 + 4λ)(3 + 4λ)/3)/(1 + 2λ) · sqrt(3/2)`, the value its proof computes; the printed `(1 + 4λ)/(1 + 2λ) · sqrt(3/2)` is false for every `λ > 0`. |
-| E7 | Proposition 3 is false with the printed `ε` (a shared multiplier with an atom near `0`); it holds with the `ε` of its proof, whose last steps are wrong and are replaced by a short variance bound. |
-| E8 | Theorem 2 is false under the printed hypotheses of Proposition 3, and true under the corrected ones. |
-| E4 | The weighted bounds of Table 2, Lemma 1 and Proposition 1 fail for a bias `β ∈ (1, 2]`, which the definition of `β` allows. |
-| E2 | The Discussion's claim that equation (8) decreases localPP fails when the branch's count is not the largest of the three. |
-| E15 | Line 41 of Algorithm S1 is printed inside the loop; it is one call after it. |
-| E9, E10, E14 | Theorem 3's dynamic program searches more trees than the placements (they are placements); the algorithms need every species in some gene tree, and Algorithm S3 subsamples of at least four species. |
-| E5 | Consistency needs the inequalities of (9) and Theorem 1 to be strict. |
+| E7 | The constant of Proposition 2 is `sqrt((1 + 4λ)(3 + 4λ)/3)/(1 + 2λ) · sqrt(3/2)`, the value its proof computes; the printed `(1 + 4λ)/(1 + 2λ) · sqrt(3/2)` is false for every `λ > 0`. |
+| E8 | Proposition 3 is false with the printed `ε` (a multiplier shared by all branches, with an atom at `0`); it holds with the `ε` of its proof, whose last steps are wrong and are replaced by a short variance bound. |
+| E9 | Theorem 2 is false under the printed hypotheses of Proposition 3, and true under the corrected ones. |
+| E5 | The weighted bounds of Table 2, Lemma 1 and Proposition 1 fail for a bias `β ∈ (1, 2]`, which the definition of `β` allows. |
+| E3 | The Discussion's claim that equation (8) decreases localPP, given without proof, fails when the branch's count is not the largest of the three; otherwise it holds, by an argument of the formalization. |
+| E16 | Line 41 of Algorithm S1 is printed inside the loop; it is one call after it. |
+| E17 | The proof of Theorem 1 calls the per-quartet gaps necessary for (9); on five taxa they are not, when the quartets have different parameters. |
+| E1 | The Introduction claims theoretical guarantees for wASTRAL-h, whose consistency the paper only conjectures. |
+| E10, E11, E15 | Theorem 3's dynamic program searches more trees than the placements (they are placements); the algorithms need every species in some gene tree, and Algorithm S3 subsamples of at least four species. |
+| E6 | Consistency needs the inequalities of (9) and Theorem 1 to be strict. |
 
 The full list, with the use of cited results, is in [REPORT.md](docs/Wastral/REPORT.md). Every formal
 proof follows the paper's argument except where the paper's argument fails; the departures are in
@@ -85,7 +89,7 @@ proof follows the paper's argument except where the paper's argument fails; the 
 - `lake build` succeeds with no `sorry` outside the Challenge's statements, no `axiom` and no
   `native_decide`.
 - [`scripts/Audit.lean`](scripts/Audit.lean) checks that every declaration of the library, and of the libraries it
-  requires, depends only on `propext`, `Classical.choice` and `Quot.sound`, and lists the results
+  requires, depends only on [`propext`](https://leanprover-community.github.io/mathlib4_docs/Init/Core.html#propext), [`Classical.choice`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Classical.choice) and [`Quot.sound`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Quot.sound), and lists the results
   from prior work that each result uses.
 - [`scripts/route_check.py`](scripts/route_check.py) checks that each proof uses the results that the paper's proof cites
   ([`docs/Wastral/paper_routes.tsv`](docs/Wastral/paper_routes.tsv), written from the text, since the paper has no TeX source).
@@ -134,7 +138,7 @@ libraries: build them first (`lake build Phylogenetics PhyloSpeciesTree Allman20
 | --- | --- |
 | [`Wastral/Score/`](Wastral/Score) | The weights (1)-(5), their special cases and the tripartition score |
 | [`Wastral/Support/`](Wastral/Support) | The MSC+Error+Support model, Tables 1-2, Lemma 1, Proposition 1, Theorem 1, Figure 1, consistency |
-| [`Wastral/Length/`](Wastral/Length) | The coalescent with times on four taxa, the naive and variable-rate models, the moments of the supplement, Propositions 2-3, Theorem 2, Remarks 1-2 for weighting by length |
+| [`Wastral/Length/`](Wastral/Length) | The coalescent with times on four taxa and, in `MSCTimes/`, on any number of taxa with its marginalization to quartets; the naive and variable-rate models; the moments of the supplement, Propositions 2-3, Theorem 2, Remarks 1-2 for weighting by length |
 | [`Wastral/Algorithm/`](Wastral/Algorithm) | Algorithms S1-S3, the counters of Table S1, the dynamic program, Theorems 3-6, Propositions 4-8, consistency, NP-hardness |
 | [`Wastral/BranchSupport/`](Wastral/BranchSupport) | Equations (7)-(8) and localPP |
 | [`Wastral/External/`](Wastral/External) | The results the paper takes from other works, proved ([README](Wastral/External/README.md)) |
