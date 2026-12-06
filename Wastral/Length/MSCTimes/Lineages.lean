@@ -39,14 +39,17 @@ def ofPopSources (η : Finset X → PopSources (Fintype.card X)) : MSCSources X 
   (fun A k => (η A k).1, fun A k => (η A k).2)
 
 omit [DecidableEq X] in
+/-- The sources of each population of `ofPopSources η` are those of `η`. -/
 @[simp] theorem popSources_ofPopSources (η : Finset X → PopSources (Fintype.card X))
     (A : Finset X) : popSources (ofPopSources η) A = η A := rfl
 
 omit [DecidableEq X] in
+/-- The sources are recovered from the sources of each population. -/
 theorem ofPopSources_popSources (ω : MSCSources X) :
     ofPopSources (fun A => popSources ω A) = ω := rfl
 
 omit [DecidableEq X] in
+/-- `ofPopSources` is measurable. -/
 theorem measurable_ofPopSources : Measurable (ofPopSources (X := X)) := by
   refine Measurable.prodMk (measurable_pi_iff.2 fun A => measurable_pi_iff.2 fun k => ?_)
     (measurable_pi_iff.2 fun A => measurable_pi_iff.2 fun k => ?_)
@@ -115,6 +118,7 @@ theorem lineageTaxa_coalesceIn_perm (wait : ℕ → ℝ) (pick : ℕ → ℕ) (t
     · exact List.Perm.refl _
 
 omit [Fintype X] [DecidableEq X] in
+/-- The taxa of a concatenation of forests. -/
 theorem lineageTaxa_flatMap {α : Type*} (l : List α) (f : α → List (TimedTree X)) :
     lineageTaxa (l.flatMap f) = l.flatMap fun a => lineageTaxa (f a) := by
   simp only [lineageTaxa, List.flatMap_assoc]
@@ -166,10 +170,12 @@ theorem lineageTaxa_mscLineages_perm (σ : SpeciesTree X) (ω : MSCSources X) :
   rw [mscLineages_eq]
   exact (lineageTaxa_coalesceIn_perm _ _ _ _ _ _).trans hent
 
+/-- The lineages entering a population have distinct taxa. -/
 theorem validForest_enteringLineages (σ : SpeciesTree X) (ω : MSCSources X) {A : Finset X}
     (hA : A ∈ σ.clusters) : ValidForest (enteringLineages σ ω A) :=
   ((lineageTaxa_mscLineages_perm σ ω _ rfl hA).1.nodup_iff).2 (Finset.nodup_toList A)
 
+/-- The lineages leaving a population have distinct taxa. -/
 theorem validForest_mscLineages (σ : SpeciesTree X) (ω : MSCSources X) {A : Finset X}
     (hA : A ∈ σ.clusters) : ValidForest (mscLineages σ ω A) :=
   ((lineageTaxa_mscLineages_perm σ ω _ rfl hA).2.nodup_iff).2 (Finset.nodup_toList A)
@@ -203,7 +209,8 @@ the clusters contained in `A`. -/
 theorem mscLineages_congr (σ : SpeciesTree X) {ω ω' : MSCSources X} :
     ∀ (n : ℕ) {A : Finset X}, A.card = n → A ∈ σ.clusters →
       (∀ B ∈ σ.clusters, B ⊆ A → popSources ω B = popSources ω' B) →
-      enteringLineages σ ω A = enteringLineages σ ω' A ∧ mscLineages σ ω A = mscLineages σ ω' A := by
+      enteringLineages σ ω A = enteringLineages σ ω' A ∧
+        mscLineages σ ω A = mscLineages σ ω' A := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
@@ -232,6 +239,7 @@ theorem enteringLineages_congr (σ : SpeciesTree X) {ω ω' : MSCSources X} {A :
 /-! ### Measurability -/
 
 omit [Fintype X] [DecidableEq X] in
+/-- A concatenation of finitely many good forests is good. -/
 theorem GoodForest.flatMap {Ω α : Type*} [MeasurableSpace Ω] [Countable X] (l : List α)
     {F : α → Ω → List (TimedTree X)} (hF : ∀ a ∈ l, GoodForest (F a)) :
     GoodForest fun ω => l.flatMap fun a => F a ω := by

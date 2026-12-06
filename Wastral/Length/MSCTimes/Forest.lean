@@ -52,9 +52,11 @@ def ForestObs.union (o o' : ForestObs Y) : ForestObs Y :=
 def ForestObs.merge (o : ForestObs Y) (P : Finset (Finset Y)) (t : ℝ) : ForestObs Y :=
   ((insert (P.sup id) (o.1.1 \ P), insert (P.sup id) o.1.2), Function.update o.2 (P.sup id) t)
 
+/-- The union of forests is commutative. -/
 theorem ForestObs.union_comm (o o' : ForestObs Y) : o.union o' = o'.union o := by
   simp only [ForestObs.union, Finset.union_comm, add_comm]
 
+/-- The union of forests is associative. -/
 theorem ForestObs.union_assoc (o o' o'' : ForestObs Y) :
     (o.union o').union o'' = o.union (o'.union o'') := by
   simp only [ForestObs.union, Finset.union_assoc, add_assoc]
@@ -80,11 +82,13 @@ theorem forestObs_perm {L L' : List (TimedTree Y)} (h : L.Perm L') :
 def ValidForest (L : List (TimedTree Y)) : Prop := (lineageTaxa L).Nodup
 
 omit [DecidableEq Y] in
+/-- A permutation of a forest with distinct taxa has distinct taxa. -/
 theorem ValidForest.perm {L L' : List (TimedTree Y)} (h : L.Perm L') (hL : ValidForest L) :
     ValidForest L' :=
   (h.flatMap_right _).nodup_iff.1 hL
 
 omit [DecidableEq Y] in
+/-- A tree followed by a forest has distinct taxa when each has and they share no taxon. -/
 theorem validForest_cons {T : TimedTree Y} {L : List (TimedTree Y)} :
     ValidForest (T :: L) ↔ T.tree.leaves.Nodup ∧ ValidForest L ∧
       ∀ x ∈ T.tree.leaves, x ∉ lineageTaxa L := by
@@ -96,6 +100,7 @@ theorem validForest_cons {T : TimedTree Y} {L : List (TimedTree Y)} :
     exact ⟨h1, h2, fun x hx y hy hxy => h3 x hx (hxy ▸ hy)⟩
 
 omit [DecidableEq Y] in
+/-- The two parts of a concatenated forest with distinct taxa have distinct taxa. -/
 theorem ValidForest.append {L L' : List (TimedTree Y)} (h : ValidForest (L ++ L')) :
     ValidForest L ∧ ValidForest L' := by
   simp only [ValidForest, lineageTaxa, List.flatMap_append, List.nodup_append] at h
@@ -183,7 +188,8 @@ theorem forestObs_append_join {u v : TimedTree Y} {rest : List (TimedTree Y)}
       List.sum_nil, add_zero]
     by_cases hE : E = u.tree.leafSet ∪ v.tree.leafSet
     · subst hE
-      rw [Function.update_self, ite_eq_left (by rw [TimedTree.clusters_join]; exact mem_insert_self _ _),
+      rw [Function.update_self,
+        ite_eq_left (by rw [TimedTree.clusters_join]; exact mem_insert_self _ _),
         TimedTree.height_join_union]
       have : (rest.map fun T => if u.tree.leafSet ∪ v.tree.leafSet ∈ T.tree.clusters then
           T.height (u.tree.leafSet ∪ v.tree.leafSet) else 0).sum = 0 := by
@@ -194,7 +200,8 @@ theorem forestObs_append_join {u v : TimedTree Y} {rest : List (TimedTree Y)}
     · rw [Function.update_of_ne hE]
       by_cases hEu : E ∈ u.tree.clusters
       · have hEv : E ∉ v.tree.clusters := TimedTree.notMem_clusters_right_of_mem_left huv hEu
-        rw [ite_eq_left (by rw [TimedTree.clusters_join]; exact mem_insert_of_mem (mem_union_left _ hEu)),
+        rw [ite_eq_left (by
+            rw [TimedTree.clusters_join]; exact mem_insert_of_mem (mem_union_left _ hEu)),
           TimedTree.height_join_of_mem_left _ huv hEu, ite_eq_left hEu, ite_eq_right hEv]
         ring
       · by_cases hEv : E ∈ v.tree.clusters
@@ -390,11 +397,13 @@ theorem length_lineagePairs (n : ℕ) : (lineagePairs n).length = n.choose 2 := 
     rw [lineagePairs_succ, List.length_append, ih, List.length_map, List.length_range,
       Nat.choose_succ_succ', Nat.choose_one_right, add_comm]
 
+/-- The pairs among the first `n` of `n + 1` lineages come first. -/
 theorem pairAt_succ_of_lt {n q : ℕ} (hq : q < n.choose 2) : pairAt (n + 1) q = pairAt n q := by
   unfold pairAt
   rw [lineagePairs_succ, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
     List.getElem?_append_left (by rw [length_lineagePairs]; exact hq)]
 
+/-- The pairs with the last of `n + 1` lineages come last. -/
 theorem pairAt_succ_add {n r : ℕ} (hr : r < n) : pairAt (n + 1) (n.choose 2 + r) = (r, n) := by
   unfold pairAt
   rw [lineagePairs_succ, List.getD_eq_getElem?_getD,
@@ -433,7 +442,8 @@ theorem sum_range_choose_pairAt {M : Type*} [AddCommMonoid M] (n : ℕ) (f : Fin
       obtain ⟨a, rfl⟩ := Finset.card_eq_one.1 hP.2
       obtain ⟨b, rfl⟩ := Finset.card_eq_one.1 hQ.2
       have ha : a ≠ n := fun h => Finset.notMem_range_self (h ▸ hP.1 (Finset.mem_singleton_self a))
-      have : a ∈ insert n ({b} : Finset ℕ) := e ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self a)
+      have : a ∈ insert n ({b} : Finset ℕ) :=
+        e ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self a)
       simp only [Finset.mem_insert, Finset.mem_singleton, ha, false_or] at this
       rw [this]
     rw [Nat.choose_succ_succ', Nat.choose_one_right, add_comm, Finset.sum_range_add,

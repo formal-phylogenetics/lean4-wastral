@@ -10,6 +10,21 @@ public import Mathlib.Probability.IdentDistrib
 The law of the timed tree that the true gene tree on `X` induces on a quartet is the law of the
 true gene tree of the four-taxon coalescent (`QuartetSpeciesTree.geneTree`) on the induced quartet
 species tree (`marginal_quartet`, `msc-times:marginal`).
+
+## Proof
+
+Kingman's coalescent is consistent under sampling, population by population.
+
+1. In one population, the lineages of the quartet leaving it, run with all the lineages, have the
+   law of Kingman's coalescent run on the lineages of the quartet alone
+   (`popLaw_map_restrictForest_popRun`).
+2. Two populations one above the other, with no lineage of the quartet entering in between, run the
+   coalescent of a single population for the total length (`kingmanLaw_bind_kingmanLaw`).
+3. The sources of distinct populations are independent (`measurePreserving_popSources`). By
+   induction on the clusters of the species tree, the forest of the quartet leaving each population
+   has the law of the forest of its taxa on the induced quartet species tree
+   (`quartetForestLaw_eq`); above the root, this is the law of the gene tree of the four-taxon
+   coalescent (`QuartetSpeciesTree.map_profile_geneTree`).
 -/
 
 @[expose] public noncomputable section

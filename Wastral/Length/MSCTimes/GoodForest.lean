@@ -411,7 +411,8 @@ theorem GoodForest.measurable_forestObs_restrictForest {Ω : Type*} [MeasurableS
     (g := fun ω => (forestObs (restrictForest g c (L ω))).2) ?_ (measurable_pi_iff.2 fun D => ?_)
   · have e : ∀ ω, (forestObs (restrictForest g c (L ω))).1 =
         (((restrictTrees g ((L ω).map TimedTree.tree)).map GeneTree.leafSet).toFinset,
-          ((restrictTrees g ((L ω).map TimedTree.tree)).map GeneTree.clusters).toFinset.sup id) := by
+          ((restrictTrees g ((L ω).map TimedTree.tree)).map GeneTree.clusters).toFinset.sup
+            id) := by
       intro ω
       rw [forestObs_fst, map_tree_restrictForest]
     simp_rw [e]

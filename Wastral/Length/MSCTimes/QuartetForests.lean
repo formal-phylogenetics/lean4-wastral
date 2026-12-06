@@ -40,9 +40,11 @@ theorem validForest_decodeForest {Y : Type*} [DecidableEq Y] (o : ForestObs Y) :
   · exact h.choose_spec.1
   · exact List.nodup_nil
 
+/-- The forest of a decoded observation is realizable. -/
 theorem realizable_normForest (o : ForestObs (Fin 4)) : Realizable (normForest o) :=
   ⟨_, validForest_decodeForest o, rfl⟩
 
+/-- `kingmanLaw` is the same on an observation and on the forest decoded from it. -/
 theorem kingmanLaw_normForest (t : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4)) :
     kingmanLaw t top (normForest o) = kingmanLaw t top o := by
   rw [normForest, kingmanLaw_forestObs (validForest_decodeForest o)]
@@ -85,12 +87,14 @@ def nodeLaw (μ ν : Measure (ForestObs (Fin 4))) (h : ℝ) (s : WithTop ℝ) :
     Measure (ForestObs (Fin 4)) :=
   ((μ.prod ν).map fun p => p.1.union p.2).bind (kingmanLaw h s)
 
+/-- `nodeLaw` of probability measures is a probability measure. -/
 instance (μ ν : Measure (ForestObs (Fin 4))) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (h : ℝ) (s : WithTop ℝ) : IsProbabilityMeasure (nodeLaw μ ν h s) := by
   constructor
   rw [nodeLaw, Measure.bind_apply MeasurableSet.univ (measurable_kingmanLaw _ _).aemeasurable]
   simp only [measure_univ, lintegral_const, one_mul]
 
+/-- `nodeLaw` does not depend on the order of the two children. -/
 theorem nodeLaw_comm (μ ν : Measure (ForestObs (Fin 4))) [SFinite μ] [SFinite ν] (h : ℝ)
     (s : WithTop ℝ) : nodeLaw μ ν h s = nodeLaw ν μ h s := by
   unfold nodeLaw
@@ -99,12 +103,14 @@ theorem nodeLaw_comm (μ ν : Measure (ForestObs (Fin 4))) [SFinite μ] [SFinite
   funext p
   exact ForestObs.union_comm _ _
 
+/-- `nodeLaw` of two given forests. -/
 theorem nodeLaw_dirac_dirac (x y : ForestObs (Fin 4)) (h : ℝ) (s : WithTop ℝ) :
     nodeLaw (Measure.dirac x) (Measure.dirac y) h s = kingmanLaw h s (x.union y) := by
   unfold nodeLaw
   rw [Measure.dirac_prod_dirac, Measure.map_dirac' measurable_forestObs_union,
     Measure.dirac_bind (measurable_kingmanLaw _ _)]
 
+/-- `nodeLaw` with a given forest on the right. -/
 theorem nodeLaw_dirac_right (μ : Measure (ForestObs (Fin 4))) [SFinite μ]
     (y : ForestObs (Fin 4)) (h : ℝ) (s : WithTop ℝ) :
     nodeLaw μ (Measure.dirac y) h s = (μ.map fun o => o.union y).bind (kingmanLaw h s) := by
@@ -151,6 +157,7 @@ def forestLaw : QuartetSpeciesTree → Finset (Fin 4) → WithTop ℝ → Measur
     else if D = univ then nodeLaw (nodeLaw l0 l1 0 x₀) (nodeLaw l2 l3 (x₀ - y₀) x₀) x₀ s
     else Measure.dirac (forestObs [])
 
+/-- `forestLaw` is a probability measure. -/
 instance (S : QuartetSpeciesTree) (D : Finset (Fin 4)) (s : WithTop ℝ) :
     IsProbabilityMeasure (S.forestLaw D s) := by
   cases S <;> simp only [forestLaw] <;> split_ifs <;> infer_instance
@@ -159,10 +166,12 @@ end QuartetSpeciesTree
 
 namespace QuartetSpeciesTree
 
+/-- The forest of a leaf of a quartet species tree is its lineage. -/
 theorem forestLaw_singleton (S : QuartetSpeciesTree) (i : Fin 4) (s : WithTop ℝ) :
     S.forestLaw {i} s = Measure.dirac (leafObs i (S.nodeHeight {i})) := by
   cases S <;> fin_cases i <;> simp (config := {decide := true}) [forestLaw, nodeHeight]
 
+/-- The forest of no taxon is empty. -/
 theorem forestLaw_empty (S : QuartetSpeciesTree) (s : WithTop ℝ) :
     S.forestLaw ∅ s = Measure.dirac (forestObs []) := by
   cases S <;> simp (config := {decide := true}) [forestLaw]
@@ -199,12 +208,14 @@ theorem forestLaw_node (S : QuartetSpeciesTree) {D D₁ D₂ : Finset (Fin 4)}
   cases S with
   | caterpillar f y₀ la lb lc ld =>
     rcases caterpillar_children D hD D₁ h₁ D₂ h₂ hd hu with
-      ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ | ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ | ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ <;>
+      ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ | ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ |
+        ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ <;>
       simp (config := {decide := true}) only [forestLaw, nodeHeight, ite_true, ite_false] <;>
       exact nodeLaw_comm _ _ _ _
   | balanced x₀ y₀ la lb lc ld =>
     rcases balanced_children D hD D₁ h₁ D₂ h₂ hd hu with
-      ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ | ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ | ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ <;>
+      ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ | ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ |
+        ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ <;>
       simp (config := {decide := true}) only [forestLaw, nodeHeight, ite_true, ite_false] <;>
       exact nodeLaw_comm _ _ _ _
 
@@ -266,6 +277,7 @@ theorem pi_map_forestObs_restrictForest_popRun {X : Type*} [DecidableEq X] [Fint
     (indepFun_eval_update P fun _ => (0, 0)) (measurePreserving_eval _ P).map_eq hLin
     (fun η => hLW η _) hvalid hlen hg c top t
 
+/-- Measuring heights from `0` keeps the top. -/
 theorem shiftTop_zero (top : WithTop ℝ) : shiftTop top 0 = top := by
   cases top <;> simp [shiftTop]
 

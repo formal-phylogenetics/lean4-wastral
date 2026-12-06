@@ -35,6 +35,7 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 section Label
 
 omit [Fintype X] in
+/-- The taxon `e i` is labelled `i`. -/
 theorem quartetLabel_apply (e : Fin 4 ↪ X) (i : Fin 4) : quartetLabel e (e i) = some i := by
   unfold quartetLabel
   rcases h : (List.finRange 4).find? (fun j => decide (e j = e i)) with _ | j
@@ -44,6 +45,7 @@ theorem quartetLabel_apply (e : Fin 4 ↪ X) (i : Fin 4) : quartetLabel e (e i) 
     rw [e.injective this]
 
 omit [Fintype X] in
+/-- The taxon labelled `i` is `e i`. -/
 theorem quartetLabel_eq_some {e : Fin 4 ↪ X} {x : X} {i : Fin 4} :
     quartetLabel e x = some i ↔ e i = x := by
   constructor
@@ -54,6 +56,7 @@ theorem quartetLabel_eq_some {e : Fin 4 ↪ X} {x : X} {i : Fin 4} :
     exact quartetLabel_apply e i
 
 omit [Fintype X] in
+/-- A taxon outside the quartet is not labelled. -/
 theorem quartetLabel_eq_none {e : Fin 4 ↪ X} {x : X} (hx : ∀ i, e i ≠ x) :
     quartetLabel e x = none := by
   unfold quartetLabel
@@ -62,6 +65,7 @@ theorem quartetLabel_eq_none {e : Fin 4 ↪ X} {x : X} (hx : ∀ i, e i ≠ x) :
   simpa using hx i
 
 omit [Fintype X] in
+/-- Distinct taxa get distinct labels. -/
 theorem quartetLabel_inj (e : Fin 4 ↪ X) :
     ∀ x x' i, quartetLabel e x = some i → quartetLabel e x' = some i → x = x' := by
   intro x x' i hx hx'
@@ -72,6 +76,7 @@ theorem quartetLabel_inj (e : Fin 4 ↪ X) :
 def quartetTrace (e : Fin 4 ↪ X) (A : Finset X) : Finset (Fin 4) := univ.filter fun i => e i ∈ A
 
 omit [Fintype X] in
+/-- The quartet taxa of `A`, as taxa. -/
 theorem map_quartetTrace (e : Fin 4 ↪ X) (A : Finset X) :
     (quartetTrace e A).map e = A ∩ univ.map e := by
   ext x
@@ -84,17 +89,20 @@ theorem map_quartetTrace (e : Fin 4 ↪ X) (A : Finset X) :
     exact ⟨i, hx, rfl⟩
 
 omit [Fintype X] in
+/-- A larger set of taxa has more quartet taxa. -/
 theorem quartetTrace_mono (e : Fin 4 ↪ X) {A B : Finset X} (h : A ⊆ B) :
     quartetTrace e A ⊆ quartetTrace e B := by
   intro i
   simp only [quartetTrace, Finset.mem_filter, Finset.mem_univ, true_and]
   exact fun hi => h hi
 
+/-- All the taxa of the quartet are in `univ`. -/
 theorem quartetTrace_univ (e : Fin 4 ↪ X) : quartetTrace e univ = univ := by
   ext i
   simp [quartetTrace]
 
 omit [Fintype X] in
+/-- Disjoint sets of taxa have disjoint quartet taxa. -/
 theorem disjoint_quartetTrace (e : Fin 4 ↪ X) {A B : Finset X} (h : Disjoint A B) :
     Disjoint (quartetTrace e A) (quartetTrace e B) := by
   rw [Finset.disjoint_left]
@@ -169,6 +177,7 @@ theorem QuartetSpeciesTree.IsInducedBy.maximal (hS : S.IsInducedBy σ e) {A B : 
     rw [htrA'] at this
     exact absurd (h2.trans_le this) (lt_irrefl _)
 
+/-- In a rooted binary tree on `0, 1, 2, 3`, a node has at most two children. -/
 theorem card_children_le_two_of_clusters (C : Finset (Finset (Fin 4)))
     (hC : C = {{0}, {1}, {2}, {3}, {0, 1}, {0, 1, 2}, univ} ∨
       C = {{0}, {1}, {2}, {3}, {0, 1}, {2, 3}, univ}) :
@@ -189,6 +198,7 @@ end Induced
 section Lists
 
 omit [Fintype X] in
+/-- The restriction of a concatenation of forests. -/
 theorem restrictForest_flatMap {Y α : Type*} [DecidableEq Y] (g : X → Option Y) (c : ℝ)
     (l : List α) (F : α → List (TimedTree X)) :
     restrictForest g c (l.flatMap F) = l.flatMap fun a => restrictForest g c (F a) := by
@@ -232,6 +242,7 @@ def quartetForestLaw (c : ℝ) (A : Finset X) : Measure (ForestObs (Fin 4)) :=
     forestObs (restrictForest (quartetLabel e) c (mscLineages σ (ofPopSources η) A))
 
 omit [Fintype X] [DecidableEq X] in
+/-- Measuring heights from `c` lowers a finite top by `c`. -/
 theorem shiftTop_coe (x c : ℝ) : shiftTop (x : WithTop ℝ) c = ((x - c : ℝ) : WithTop ℝ) := rfl
 
 /-- The population of a cluster starts below its top. -/
@@ -412,7 +423,8 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
         intro B hB
         have hBcs := (Finset.mem_filter.1 hB).1
         have hBne := (Finset.mem_filter.1 hB).2
-        have hsub : quartetTrace e B ⊆ (quartetTrace e A) := quartetTrace_mono e (mem_childClusters.1 hBcs).2.1.subset
+        have hsub : quartetTrace e B ⊆ quartetTrace e A :=
+          quartetTrace_mono e (mem_childClusters.1 hBcs).2.1.subset
         have hne : quartetTrace e B ≠ (quartetTrace e A) := by
           intro h
           obtain ⟨B', hB', hBB'⟩ : ∃ B' ∈ NE, B' ≠ B := by
@@ -489,7 +501,8 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
             fun p => p.1.union p.2 := by
         have hpath : ∀ η : Finset X → PopSources (Fintype.card X),
             forestObs (restrictForest (quartetLabel e) c (enteringLineages σ (ofPopSources η) A)) =
-            (forestObs (restrictForest (quartetLabel e) c (mscLineages σ (ofPopSources η) B₁))).union
+            (forestObs (restrictForest (quartetLabel e) c
+              (mscLineages σ (ofPopSources η) B₁))).union
               (forestObs (restrictForest (quartetLabel e) c
                 (mscLineages σ (ofPopSources η) B₂))) := by
           intro η

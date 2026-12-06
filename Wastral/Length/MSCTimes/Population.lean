@@ -38,6 +38,7 @@ def popLaw (N : ℕ) : Measure (PopSources N) :=
   Measure.pi fun k : Fin N =>
     (expMeasure (coalescenceRate ((k : ℕ) + 2))).prod (uniformOn Set.univ)
 
+/-- The law of the sources of one population is a probability measure. -/
 instance (N : ℕ) : IsProbabilityMeasure (popLaw N) := by
   unfold popLaw
   infer_instance

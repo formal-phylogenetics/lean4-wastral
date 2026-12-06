@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Constructions.Pi
   integral, against the law of `Z`, of the probability that `Ψ (z, ω) ∈ B`.
 * `ProbabilityTheory.indepFun_eval_update`: under a product measure, a coordinate is independent
   of the point with that coordinate replaced by a constant.
+* `ProbabilityTheory.indepFun_of_dependsOn`: under a product measure, functions of disjoint sets
+  of coordinates are independent.
 * `MeasureTheory.measurePreserving_pi_prodMk`: two independent families of independent variables
   are a family of independent pairs.
 -/

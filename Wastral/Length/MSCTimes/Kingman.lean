@@ -19,6 +19,8 @@ forest, not on the order of the lineages.
   has the law of the coalescent run on the marked lineages alone (`msc-times:marginal`, step 1).
 * `lintegral_kingmanLaw_kingmanLaw`: two populations one above the other, with no lineage entering
   in between, run the coalescent of a single population for the total length (step 2).
+* `map_forestObs_restrictForest_popRun`: a population whose sources are independent of the
+  lineages entering it.
 -/
 
 @[expose] public noncomputable section
@@ -36,11 +38,13 @@ variable {Y : Type*} [DecidableEq Y]
 def treesShape (ts : List (GeneTree Y)) : Finset (Finset Y) × Finset (Finset Y) :=
   ((ts.map GeneTree.leafSet).toFinset, (ts.map GeneTree.clusters).toFinset.sup id)
 
+/-- The roots and clusters of a forest are those of its trees. -/
 theorem forestObs_fst_eq_treesShape (L : List (TimedTree Y)) :
     (forestObs L).1 = treesShape (L.map TimedTree.tree) :=
   forestObs_fst L
 
 omit [DecidableEq Y] in
+/-- A forest has distinct taxa when its trees together have distinct leaves. -/
 theorem validForest_iff (L : List (TimedTree Y)) :
     ValidForest L ↔ ((L.map TimedTree.tree).flatMap GeneTree.leaves).Nodup := by
   simp [ValidForest, lineageTaxa, List.flatMap_map]
@@ -247,6 +251,7 @@ height `t` on a forest of lineages on `0, 1, 2, 3` with observation `o`. -/
 def kingmanLaw (t : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4)) : Measure (ForestObs (Fin 4)) :=
   (popLaw 3).map fun s => forestObs (popRun top t (decodeForest o) s)
 
+/-- `kingmanLaw` is a probability measure. -/
 instance (t : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4)) :
     IsProbabilityMeasure (kingmanLaw t top o) := by
   unfold kingmanLaw
@@ -270,9 +275,11 @@ theorem Measurable.kingmanLaw_apply {α : Type*} [MeasurableSpace α] {f : α �
   have hm := measurable_forestObs_popRun (Ω := α) (N := 3) (GoodForest.decode hg) hf top
   have : (fun a => kingmanLaw (f a) top (g a) B) =
       fun a => popLaw 3 (Prod.mk a ⁻¹'
-        {q : α × PopSources 3 | forestObs (popRun top (f q.1) (decodeForest (g q.1)) q.2) ∈ B}) := by
+        {q : α × PopSources 3 |
+          forestObs (popRun top (f q.1) (decodeForest (g q.1)) q.2) ∈ B}) := by
     funext a
-    have hma : Measurable fun s : PopSources 3 => forestObs (popRun top (f a) (decodeForest (g a)) s) :=
+    have hma : Measurable fun s : PopSources 3 =>
+        forestObs (popRun top (f a) (decodeForest (g a)) s) :=
       hm.comp measurable_prodMk_left
     rw [kingmanLaw, Measure.map_apply hma hB]
     rfl
@@ -408,11 +415,13 @@ theorem Realizable.exists_merge {o : ForestObs Y} (ho : Realizable o) {P : Finse
       by rw [length_mergeLineages h hi]; omega⟩
     rw [forestObs_mergeLineages hL h hi t, Finset.pair_comm]
 
+/-- After a coalescence of two of its trees, a realizable forest is realizable. -/
 theorem Realizable.merge {o : ForestObs Y} (ho : Realizable o) {P : Finset (Finset Y)}
     (hP : P ∈ o.1.1.powersetCard 2) (t : ℝ) : Realizable (o.merge P t) := by
   obtain ⟨L', hL', h, -⟩ := ho.exists_merge hP t
   exact ⟨L', hL', h⟩
 
+/-- A coalescence of two of the trees of a realizable forest leaves one tree less. -/
 theorem Realizable.card_merge {o : ForestObs Y} (ho : Realizable o) {P : Finset (Finset Y)}
     (hP : P ∈ o.1.1.powersetCard 2) (t : ℝ) : (o.merge P t).1.1.card + 1 = o.1.1.card := by
   obtain ⟨L', hL', h, hlen⟩ := ho.exists_merge hP t
@@ -439,6 +448,7 @@ def kingmanStep (t : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4)) (w : ℝ) 
       ∑ P ∈ o.1.1.powersetCard 2, kingmanLaw (t + w) top (o.merge P (t + w))
   else Measure.dirac o
 
+/-- The probability of a measurable set under `kingmanStep`. -/
 theorem kingmanStep_apply (t : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4)) (w : ℝ)
     {B : Set (ForestObs (Fin 4))} (hB : MeasurableSet B) :
     kingmanStep t top o w B =
@@ -451,6 +461,7 @@ theorem kingmanStep_apply (t : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4)) 
   · rw [smul_apply, sum_apply, smul_eq_mul]
   · rw [Measure.dirac_apply' _ hB]
 
+/-- The probability of a measurable set under `kingmanStep` is measurable in the waiting time. -/
 theorem measurable_kingmanStep_apply (t : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4))
     {B : Set (ForestObs (Fin 4))} (hB : MeasurableSet B) :
     Measurable fun w => kingmanStep t top o w B := by
@@ -465,10 +476,12 @@ theorem measurable_kingmanStep_apply (t : ℝ) (top : WithTop ℝ) (o : ForestOb
     (Measurable.const_mul (Finset.measurable_sum _ fun P _ => ?_) _) measurable_const
   exact Measurable.kingmanLaw_apply htw ((measurable_forestObs_merge o P).comp htw) top hB
 
+/-- `kingmanStep` is a measurable function of the waiting time. -/
 theorem measurable_kingmanStep (t : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4)) :
     Measurable (kingmanStep t top o) :=
   Measure.measurable_of_measurable_coe _ fun _ hB => measurable_kingmanStep_apply t top o hB
 
+/-- Starting later by `w` is waiting `w` longer. -/
 theorem kingmanStep_add (t w w' : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4)) :
     kingmanStep (t + w) top o w' = kingmanStep t top o (w + w') := by
   simp only [kingmanStep, add_assoc]
@@ -530,6 +543,7 @@ theorem kingmanLaw_eq_bind {o : ForestObs (Fin 4)} (ho : Realizable o) (h : 2 �
 /-- The top of a population, with heights measured from `c`. -/
 def shiftTop (top : WithTop ℝ) (c : ℝ) : WithTop ℝ := top.map (· - c)
 
+/-- Measuring heights from `c` keeps the comparison with the top of a population. -/
 theorem coe_sub_lt_shiftTop_iff (y c : ℝ) (top : WithTop ℝ) :
     ((y - c : ℝ) : WithTop ℝ) < shiftTop top c ↔ (y : WithTop ℝ) < top := by
   cases top with
@@ -689,7 +703,8 @@ theorem popLaw_map_restrictForest_popRun {X : Type*} [DecidableEq X] [Fintype X]
             filter_upwards [ae_nonneg_expMeasure ((j.choose 2 : ℕ) : ℝ)] with w' hw'
             exact hy w' hw'), lintegral_const, measure_univ, mul_one]
         rw [ite_eq_right (fun h' => h (hgo.1 h')), hint]
-        simp only [G, ite_eq_right h, Finset.sum_const, Finset.card_powersetCard, hcard, nsmul_eq_mul]
+        simp only [G, ite_eq_right h, Finset.sum_const, Finset.card_powersetCard, hcard,
+          nsmul_eq_mul]
 
 /-- **Two populations one above the other** (`msc-times:marginal`, step 2): Kingman's coalescent
 run from `a` to `b`, then, on the forest it leaves, from `b` to `c'`, is Kingman's coalescent run
@@ -716,7 +731,8 @@ theorem lintegral_kingmanLaw_kingmanLaw :
     have := isProbabilityMeasure_expMeasure hr
     rw [kingmanLaw_eq_bind ho hm2 a, Measure.lintegral_bind
       (measurable_kingmanStep _ _ _).aemeasurable hf.aemeasurable,
-      kingmanLaw_eq_bind ho hm2 a, Measure.bind_apply hB (measurable_kingmanStep _ _ _).aemeasurable]
+      kingmanLaw_eq_bind ho hm2 a,
+      Measure.bind_apply hB (measurable_kingmanStep _ _ _).aemeasurable]
     set x := b - a with hx
     have hx0 : 0 ≤ x := by rw [hx]; linarith
     have hFL : Measurable fun w => ∫⁻ o', kingmanLaw b c' o' B ∂kingmanStep a b o w :=

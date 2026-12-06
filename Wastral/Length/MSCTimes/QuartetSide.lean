@@ -32,6 +32,7 @@ def pickOf3 (a : Fin 3) (b : Fin 6) : (k : Fin 3) → Fin (((k : ℕ) + 2).choos
 def quartetPopSources (ω : Sources) (P : Fin 3) : PopSources 3 :=
   fun k => (ω.1 P k, pickOf3 (ω.2.1 P) (ω.2.2 P) k)
 
+/-- `pickOf3` is measurable. -/
 theorem measurable_pickOf3 :
     Measurable fun ab : Fin 3 × Fin 6 => pickOf3 ab.1 ab.2 :=
   measurable_of_countable _
@@ -113,6 +114,7 @@ theorem coalescePopulation_eq_popRun (ω : Sources) (P : Fin 3) (top : WithTop �
   have hn4 : n ≤ 4 := hnL.trans hL
   interval_cases n <;> exact ⟨rfl, rfl⟩
 
+/-- Kingman's coalescent does not add lineages. -/
 theorem length_coalesceIn_le {X : Type*} [DecidableEq X] (wait : ℕ → ℝ) (pick : ℕ → ℕ)
     (top : WithTop ℝ) : ∀ (steps : ℕ) (t : ℝ) (L : List (TimedTree X)),
       (coalesceIn wait pick top steps t L).length ≤ L.length
@@ -127,10 +129,12 @@ theorem length_coalesceIn_le {X : Type*} [DecidableEq X] (wait : ℕ → ℝ) (p
         (by rw [length_mergeLineages hp.1 hp.2]; omega)
     · exact le_rfl
 
+/-- Kingman's coalescent in one population does not add lineages. -/
 theorem length_popRun_le {X : Type*} [DecidableEq X] {N : ℕ} (top : WithTop ℝ) (t : ℝ)
     (L : List (TimedTree X)) (s : PopSources N) : (popRun top t L s).length ≤ L.length :=
   length_coalesceIn_le _ _ _ _ _ _
 
+/-- Kingman's coalescent in one population keeps the taxa of the lineages. -/
 theorem lineageTaxa_popRun_perm {X : Type*} [DecidableEq X] {N : ℕ} (top : WithTop ℝ) (t : ℝ)
     (L : List (TimedTree X)) (s : PopSources N) :
     (lineageTaxa (popRun top t L s)).Perm (lineageTaxa L) :=
@@ -151,17 +155,15 @@ def toProfile (o : ForestObs (Fin 4)) :
     (Finset (Fin 4) × Finset (Finset (Fin 4))) × (Finset (Fin 4) → ℝ) :=
   ((o.1.1.sup id, o.1.2), o.2)
 
+/-- `toProfile` is measurable. -/
 theorem measurable_toProfile : Measurable toProfile :=
   ((measurable_of_countable fun s : Finset (Finset (Fin 4)) × Finset (Finset (Fin 4)) =>
     (s.1.sup id, s.2)).comp measurable_fst).prodMk measurable_snd
 
+/-- The clusters and heights of a timed tree, from the forest of that tree alone. -/
 theorem profile_eq_toProfile (T : TimedTree (Fin 4)) : T.profile = toProfile (forestObs [T]) := by
   rw [forestObs_singleton]
   simp [toProfile, TimedTree.profile, TimedTree.shape]
-
-theorem validForest_leaves {L : List (TimedTree (Fin 4))} {l : List (Fin 4)}
-    (h : (lineageTaxa L).Perm l) (hl : l.Nodup) : ValidForest L :=
-  h.nodup_iff.2 hl
 
 namespace QuartetSpeciesTree
 
@@ -204,14 +206,18 @@ end QuartetSpeciesTree
 
 section Law
 
+/-- The law of a constant forest. -/
 theorem pi_map_forestObs_const (L : List (TimedTree (Fin 4))) :
-    (Measure.pi fun _ : Fin 3 => popLaw 3).map (fun _ => forestObs L) = Measure.dirac (forestObs L) := by
+    (Measure.pi fun _ : Fin 3 => popLaw 3).map (fun _ => forestObs L) =
+      Measure.dirac (forestObs L) := by
   rw [Measure.map_const, measure_univ, one_smul]
 
+/-- The union with a given forest is measurable. -/
 theorem measurable_union_const (x : ForestObs (Fin 4)) :
     Measurable fun o : ForestObs (Fin 4) => o.union x :=
   measurable_forestObs_union.comp (measurable_id.prodMk measurable_const)
 
+/-- One population run on given lineages, read from the sources, is good. -/
 theorem goodForest_popRun_const (P : Fin 3) (top : WithTop ℝ) (t : ℝ)
     (L : List (TimedTree (Fin 4))) :
     GoodForest fun η : Fin 3 → PopSources 3 => popRun top t L (η P) :=
@@ -220,7 +226,8 @@ theorem goodForest_popRun_const (P : Fin 3) (top : WithTop ℝ) (t : ℝ)
 /-- The forest of two leaves after a population. -/
 theorem pi_map_forestObs_popRun_pair (P : Fin 3) {i j : Fin 4} (hij : i ≠ j) (hi hj : ℝ)
     (t : ℝ) (top : WithTop ℝ) :
-    (Measure.pi fun _ : Fin 3 => popLaw 3).map (fun η => forestObs (popRun top t [.leaf i hi, .leaf j hj] (η P))) =
+    (Measure.pi fun _ : Fin 3 => popLaw 3).map
+        (fun η => forestObs (popRun top t [.leaf i hi, .leaf j hj] (η P))) =
       nodeLaw (Measure.dirac (leafObs i hi)) (Measure.dirac (leafObs j hj)) t top := by
   rw [pi_map_forestObs_popRun P (GoodForest.const _) (fun _ _ => rfl) (fun _ => by
       simp [ValidForest, lineageTaxa, TimedTree.leaf, GeneTree.leaves, hij])
@@ -236,8 +243,10 @@ theorem pi_map_forestObs_popRun_append_leaf (P : Fin 3) {Lin : (Fin 3 → PopSou
     (hLW : ∀ η d, Lin (Function.update η P d) = Lin η) {i : Fin 4} (h : ℝ)
     (hvalid : ∀ η, ValidForest (Lin η ++ [.leaf i h])) (hlen : ∀ η, (Lin η).length ≤ 3)
     (t : ℝ) (top : WithTop ℝ) :
-    (Measure.pi fun _ : Fin 3 => popLaw 3).map (fun η => forestObs (popRun top t (Lin η ++ [.leaf i h]) (η P))) =
-      nodeLaw ((Measure.pi fun _ : Fin 3 => popLaw 3).map fun η => forestObs (Lin η)) (Measure.dirac (leafObs i h)) t top := by
+    (Measure.pi fun _ : Fin 3 => popLaw 3).map
+        (fun η => forestObs (popRun top t (Lin η ++ [.leaf i h]) (η P))) =
+      nodeLaw ((Measure.pi fun _ : Fin 3 => popLaw 3).map fun η => forestObs (Lin η))
+        (Measure.dirac (leafObs i h)) t top := by
   rw [pi_map_forestObs_popRun P (hLin.append (GoodForest.const _))
       (fun η d => by rw [hLW]) hvalid (fun η => by simp; have := hlen η; omega) top t,
     nodeLaw_dirac_right]
@@ -248,6 +257,7 @@ theorem pi_map_forestObs_popRun_append_leaf (P : Fin 3) {Lin : (Fin 3 → PopSou
   rw [Function.comp_apply, forestObs_append]
   rfl
 
+/-- A forest whose taxa are a permutation of a list without repetition has distinct taxa. -/
 theorem validForest_of_perm {L : List (TimedTree (Fin 4))} {l : List (Fin 4)}
     (h : (lineageTaxa L).Perm l) (hl : l.Nodup) : ValidForest L := h.nodup_iff.2 hl
 
@@ -256,7 +266,8 @@ namespace QuartetSpeciesTree
 /-- **The forest leaving the root population of a quartet species tree** has the law
 `forestLaw S univ ⊤`. -/
 theorem pi_map_forestObs_rootLineages (S : QuartetSpeciesTree) :
-    (Measure.pi fun _ : Fin 3 => popLaw 3).map (fun η => forestObs (S.rootLineages η)) = S.forestLaw univ ⊤ := by
+    (Measure.pi fun _ : Fin 3 => popLaw 3).map (fun η => forestObs (S.rootLineages η)) =
+      S.forestLaw univ ⊤ := by
   cases S with
   | caterpillar f y₀ la lb lc ld =>
     have hpq : ∀ η : Fin 3 → PopSources 3, (lineageTaxa (popRun (f : WithTop ℝ) 0
@@ -325,13 +336,15 @@ theorem pi_map_forestObs_rootLineages (S : QuartetSpeciesTree) :
         have := length_popRun_le (x₀ : WithTop ℝ) (x₀ - y₀)
           [TimedTree.leaf (2 : Fin 4) (x₀ - y₀ - lc), .leaf 3 (x₀ - y₀ - ld)] (η 1)
         simp at *; omega) ⊤ x₀]
-    have hu : ((Measure.pi fun _ : Fin 3 => popLaw 3).map fun η => forestObs (popRun (x₀ : WithTop ℝ) 0
+    have hu : ((Measure.pi fun _ : Fin 3 => popLaw 3).map fun η =>
+        forestObs (popRun (x₀ : WithTop ℝ) 0
         [TimedTree.leaf (0 : Fin 4) (-la), .leaf 1 (-lb)] (η 0) ++
         popRun (x₀ : WithTop ℝ) (x₀ - y₀)
           [TimedTree.leaf (2 : Fin 4) (x₀ - y₀ - lc), .leaf 3 (x₀ - y₀ - ld)] (η 1))) =
         (((Measure.pi fun _ : Fin 3 => popLaw 3).map fun η => forestObs (popRun (x₀ : WithTop ℝ) 0
           [TimedTree.leaf (0 : Fin 4) (-la), .leaf 1 (-lb)] (η 0))).prod
-          ((Measure.pi fun _ : Fin 3 => popLaw 3).map fun η => forestObs (popRun (x₀ : WithTop ℝ) (x₀ - y₀)
+          ((Measure.pi fun _ : Fin 3 => popLaw 3).map fun η =>
+            forestObs (popRun (x₀ : WithTop ℝ) (x₀ - y₀)
             [TimedTree.leaf (2 : Fin 4) (x₀ - y₀ - lc), .leaf 3 (x₀ - y₀ - ld)] (η 1)))).map
           fun p => p.1.union p.2 := by
       simp_rw [forestObs_append]
