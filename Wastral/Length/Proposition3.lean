@@ -69,7 +69,8 @@ ASTRAL (equation (16)) and the constant of the naive model (`prop2Const`), for `
 theorem prop3Const_bounds {lam : ℝ} (hlam : 0 < lam) :
     Real.sqrt (3 / 2) < prop3Const lam ∧ prop3Const lam < prop2Const lam := by
   have hb : 0 < 1 + 4 * lam := by linarith
-  have hu : 1 - 4 * lam ^ 2 / (1 + 4 * lam) ^ 2 = (1 + 2 * lam) * (1 + 6 * lam) / (1 + 4 * lam) ^ 2 := by
+  have hu : 1 - 4 * lam ^ 2 / (1 + 4 * lam) ^ 2 =
+      (1 + 2 * lam) * (1 + 6 * lam) / (1 + 4 * lam) ^ 2 := by
     field_simp; ring
   have hu0 : 0 < 1 - 4 * lam ^ 2 / (1 + 4 * lam) ^ 2 := by rw [hu]; positivity
   have hu1 : 1 - 4 * lam ^ 2 / (1 + 4 * lam) ^ 2 < 1 := by
