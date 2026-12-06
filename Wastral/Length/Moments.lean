@@ -403,6 +403,38 @@ theorem integral_density_balanced_shallow {x₀ y₀ : ℝ} :
 
 end DensityProofs
 
+/-- The integrand of the densities of the unbalanced case, read off the waiting times and the
+choices of pairs. -/
+theorem cat_coalescesFirst_ae_eq {f y₀ la lb lc ld : ℝ}
+    (hS : (caterpillar f y₀ la lb lc ld).IsValid) (h : ℝ → ℝ → ℝ) :
+    (fun ω => if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+      h ((caterpillar f y₀ la lb lc ld).heightAB ω) ((caterpillar f y₀ la lb lc ld).heightCD ω)
+      else 0) =ᵐ[sourcesLaw]
+    fun ω => catFX h f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0) (ω.clock 2 1)
+      (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2) := by
+  have hn : (caterpillar f y₀ la lb lc ld).nodeHeight {2, 3} = f + y₀ := by
+    simp +decide [nodeHeight]
+  refine ae_posClocks.mono fun ω hω => ?_
+  have e1 := coalescesFirst01_of_term (geneTree_caterpillar f y₀ la lb lc ld ω)
+    (catTerm_wellTimed hS hω) (catHTree_leafs ..)
+  have e2 := caterpillar_mrcaHeight hS hω (P := {0, 1}) (insert_nonempty _ _)
+  have e3 := caterpillar_mrcaHeight hS hω (P := {2, 3}) (insert_nonempty _ _)
+  obtain ⟨hf, hy, -⟩ := hS
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hω
+  simp only [heightAB, heightCD, hn, e2, e3]
+  rw [if_congr e1 rfl rfl]
+  exact cat_fX hf hy h1 h2 h3 h4 h5 h6 _ _ _ h
+
+theorem aestronglyMeasurable_cat_coalescesFirst {f y₀ la lb lc ld : ℝ}
+    (hS : (caterpillar f y₀ la lb lc ld).IsValid) {h : ℝ → ℝ → ℝ}
+    (hm : Measurable (Function.uncurry h)) :
+    AEStronglyMeasurable (fun ω => if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst
+      {0, 1} then h ((caterpillar f y₀ la lb lc ld).heightAB ω)
+        ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) sourcesLaw := by
+  refine AEStronglyMeasurable.congr ?_ (cat_coalescesFirst_ae_eq hS h).symm
+  refine (measurable_from_prod_countable_left fun q => ?_).aestronglyMeasurable
+  exact (measurable_catFX hm f y₀ (q.1 1) (q.1 2) (q.2 2)).comp measurable_sixClocks
+
 /-- **The densities of the unbalanced case** (`supp:fX`). For the caterpillar, the joint
 (sub)density of the height `x` of `p'` and the height `z` of `r'` above `r`, on the event that `a`
 and `b` coalesce first, is `f_X(x) f_{Z|X}(z; x)`: for every bounded measurable `h`,
@@ -416,25 +448,9 @@ theorem supp_fX_caterpillar {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
   subst hcat
   obtain ⟨M, hM⟩ := hb
   have hS' := hS
-  obtain ⟨hf, hy, hla, hlb, hlc, hld⟩ := hS'
-  have hn : (caterpillar f y₀ la lb lc ld).nodeHeight {2, 3} = f + y₀ := by
-    simp +decide [nodeHeight]
-  -- the gene tree, read off the waiting times and the choices of pairs
-  have hL : ∫ ω, (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
-      h ((caterpillar f y₀ la lb lc ld).heightAB ω) ((caterpillar f y₀ la lb lc ld).heightCD ω)
-      else 0) ∂sourcesLaw =
-      ∫ ω, catFX h f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0) (ω.clock 2 1)
-        (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2) ∂sourcesLaw := by
-    refine integral_congr_ae (ae_posClocks.mono fun ω hω => ?_)
-    have e1 := coalescesFirst01_of_term (geneTree_caterpillar f y₀ la lb lc ld ω)
-      (catTerm_wellTimed hS hω) (catHTree_leafs ..)
-    have e2 := caterpillar_mrcaHeight hS hω (P := {0, 1}) (insert_nonempty _ _)
-    have e3 := caterpillar_mrcaHeight hS hω (P := {2, 3}) (insert_nonempty _ _)
-    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hω
-    simp only [heightAB, heightCD, hn, e2, e3]
-    rw [if_congr e1 rfl rfl]
-    exact cat_fX hf hy h1 h2 h3 h4 h5 h6 _ _ _ h
-  rw [hL, integral_sourcesLaw_coords' (fun a b c d e g i j k => catFX h f y₀ a b c d e g i j k)
+  obtain ⟨hf, hy, -⟩ := hS'
+  rw [integral_congr_ae (cat_coalescesFirst_ae_eq hS h)]
+  rw [integral_sourcesLaw_coords' (fun a b c d e g i j k => catFX h f y₀ a b c d e g i j k)
     (fun i j k => measurable_catFX hm f y₀ i j k) (abs_catFX_le hM f y₀)]
   simp_rw [pickAvg_catFX]
   rw [integral_catAvg hm hM, integral_catAvg_eq_normal hm hM hf hy,
@@ -776,6 +792,208 @@ theorem eq14 {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
   norm_num
 
 /-! ### The closed forms (`supp:prop2:integrals`) -/
+
+/-- The powers of the length weight of `ab|cd` read off a term. -/
+theorem HTree.weight_pow (T : HTree) (h : Fin 4 → ℝ) (lam : ℝ) {m : ℕ} (hm : m ≠ 0) :
+    T.weight h lam 0 1 2 3 ^ m = if {0, 1} ∈ T.clusters ∨ {2, 3} ∈ T.clusters then
+      exp (-(m * lam * ((2 * T.mrca h {0, 1} - h 0 - h 1) + (2 * T.mrca h {2, 3} - h 2 - h 3))))
+      else 0 := by
+  unfold HTree.weight
+  split_ifs
+  · rw [mul_one, ← Real.exp_natCast_mul]
+    ring_nf
+  · simp [hm]
+
+/-- The case analysis of `cat_scenario_mul_pow`, on the height `x` of the ancestor of `a, b`, the
+height `y` of that of `c, d`, and which pair coalesces first (`A`: `a, b`; `B`: `c, d`; `D`: the
+gene tree displays `ab|cd`). -/
+theorem scenario_cases_caterpillar {f y₀ x y κ L : ℝ} {A B D : Prop} [Decidable A] [Decidable B]
+    [Decidable D] (hy : 0 ≤ y₀) (hD : D ↔ A ∨ B) (hAB : ¬ (A ∧ B))
+    (hB : B → f + y₀ ≤ x) (hA : x < f → A) (hx : 0 < x) (hz : f + y₀ < y) :
+    (if (if x < f then 1 else if x < f + y₀ then 2 else 3) = 1 then (1 : ℝ) else 0) *
+        (if D then exp (-(κ * (2 * x + 2 * (y - (f + y₀)) + L))) else 0) =
+      (if A then expH (fun x => 0 ≤ x ∧ x < f) κ L x (y - (f + y₀)) else 0) ∧
+    (if (if x < f then 1 else if x < f + y₀ then 2 else 3) = 2 then (1 : ℝ) else 0) *
+        (if D then exp (-(κ * (2 * x + 2 * (y - (f + y₀)) + L))) else 0) =
+      (if A then expH (fun x => f ≤ x ∧ x < f + y₀) κ L x (y - (f + y₀)) else 0) ∧
+    (if (if x < f then 1 else if x < f + y₀ then 2 else 3) = 3 then (1 : ℝ) else 0) *
+        (if D then exp (-(κ * (2 * x + 2 * (y - (f + y₀)) + L))) else 0) =
+      (if A then expH (fun x => f + y₀ ≤ x) κ L x (y - (f + y₀)) else 0) +
+        (if B then expH (fun x => f + y₀ ≤ x) κ L x (y - (f + y₀)) else 0) := by
+  have hz' : 0 ≤ y - (f + y₀) := by linarith
+  unfold expH
+  refine ⟨?_, ?_, ?_⟩
+  · by_cases hxf : x < f
+    · have hA' := hA hxf
+      have hD' : D := hD.2 (Or.inl hA')
+      simp [hxf, hA', hD', hx.le, hz']
+    · by_cases hxr : x < f + y₀ <;> simp [hxf, hxr]
+  · by_cases hxf : x < f
+    · simp [hxf, not_le.2 hxf]
+    · by_cases hxr : x < f + y₀
+      · have hBn : ¬ B := fun hb => absurd (hB hb) (not_le.2 hxr)
+        have hDA : D ↔ A := ⟨fun d => (hD.1 d).resolve_right hBn, fun a => hD.2 (Or.inl a)⟩
+        by_cases ha : A
+        · simp [hxf, hxr, ha, hDA.2 ha, not_lt.1 hxf, hz']
+        · have : ¬ D := fun d => ha (hDA.1 d)
+          simp [hxf, hxr, ha, this]
+      · simp [hxf, hxr]
+  · by_cases hxr : x < f + y₀
+    · by_cases hxf : x < f
+      · simp [hxf, not_le.2 hxr]
+      · simp [hxf, hxr, not_le.2 hxr]
+    · have hxf : ¬ x < f := fun h' => hxr (by linarith)
+      have hxr' : f + y₀ ≤ x := not_lt.1 hxr
+      by_cases ha : A
+      · have hb : ¬ B := fun hb => hAB ⟨ha, hb⟩
+        simp [hxf, hxr, ha, hb, hD.2 (Or.inl ha), hxr', hz']
+      · by_cases hb : B
+        · simp [hxf, hxr, ha, hb, hD.2 (Or.inr hb), hxr', hz']
+        · have : ¬ D := fun d => (hD.1 d).elim ha hb
+          simp [hxf, hxr, ha, hb, this]
+
+/-- **The scenarios of the caterpillar and the length weight**: `δ_i w_G^m(ab|cd)` is the
+integrand of the densities (`a`, `b` coalesce first) on the range of the height `x` of the
+scenario, plus, for the third scenario, the same with `c`, `d` coalescing first. -/
+theorem cat_scenario_mul_pow {f y₀ la lb lc ld : ℝ} (hS : (caterpillar f y₀ la lb lc ld).IsValid)
+    {ω : Sources} (hω : PosClocks ω) (lam : ℝ) {m : ℕ} (hm0 : m ≠ 0) :
+    (caterpillar f y₀ la lb lc ld).scenarioIndicator 1 ω *
+        (caterpillar f y₀ la lb lc ld).naiveW lam ω ^ m =
+      (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+        expH (fun x => 0 ≤ x ∧ x < f) (m * lam) (caterpillar f y₀ la lb lc ld).L
+          ((caterpillar f y₀ la lb lc ld).heightAB ω) ((caterpillar f y₀ la lb lc ld).heightCD ω)
+        else 0) ∧
+    (caterpillar f y₀ la lb lc ld).scenarioIndicator 2 ω *
+        (caterpillar f y₀ la lb lc ld).naiveW lam ω ^ m =
+      (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+        expH (fun x => f ≤ x ∧ x < f + y₀) (m * lam) (caterpillar f y₀ la lb lc ld).L
+          ((caterpillar f y₀ la lb lc ld).heightAB ω) ((caterpillar f y₀ la lb lc ld).heightCD ω)
+        else 0) ∧
+    (caterpillar f y₀ la lb lc ld).scenarioIndicator 3 ω *
+        (caterpillar f y₀ la lb lc ld).naiveW lam ω ^ m =
+      (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+        expH (fun x => f + y₀ ≤ x) (m * lam) (caterpillar f y₀ la lb lc ld).L
+          ((caterpillar f y₀ la lb lc ld).heightAB ω) ((caterpillar f y₀ la lb lc ld).heightCD ω)
+        else 0) +
+      (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {2, 3} then
+        expH (fun x => f + y₀ ≤ x) (m * lam) (caterpillar f y₀ la lb lc ld).L
+          ((caterpillar f y₀ la lb lc ld).heightAB ω) ((caterpillar f y₀ la lb lc ld).heightCD ω)
+        else 0) := by
+  have hn : (caterpillar f y₀ la lb lc ld).nodeHeight {2, 3} = f + y₀ := by
+    simp +decide [nodeHeight]
+  have hG := geneTree_caterpillar f y₀ la lb lc ld ω
+  have hT := catTerm_wellTimed hS hω
+  have hl := catHTree_leafs f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
+    (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)
+  rw [caterpillar_scenarioIndicator hS hω, caterpillar_scenarioIndicator hS hω,
+    caterpillar_scenarioIndicator hS hω, caterpillar_naiveW hS hω, HTree.weight_pow _ _ _ hm0,
+    coalescesFirst01_of_term hG hT hl, coalescesFirst23_of_term hG hT hl]
+  simp only [heightAB, heightCD, hn, caterpillar_mrcaHeight hS hω (insert_nonempty _ _)]
+  obtain ⟨hf, hy, hla, hlb, hlc, hld⟩ := hS
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hω
+  have hD := cat_displays_abcd (la := la) (lb := lb) (lc := lc) (ld := ld) hf hy h1 h2 h3 h4 h5 h6
+    (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)
+  have hAB := cat_not_both (la := la) (lb := lb) (lc := lc) (ld := ld) hf hy h1 h2 h3 h4 h5 h6
+    (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)
+  have hB := cat_coalFirst23_le (la := la) (lb := lb) (lc := lc) (ld := ld) hf hy h1 h2 h3 h4 h5
+    h6 (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)
+  have hA := cat_coalFirst01_of_lt (la := la) (lb := lb) (lc := lc) (ld := ld) hf hy h1 h2 h3 h4
+    h5 h6 (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)
+  have hx := cat_mrca01_pos (la := la) (lb := lb) (lc := lc) (ld := ld) hf hy h1 h2 h3 h4 h5 h6
+    (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)
+  have hz := cat_mrca23_gt (la := la) (lb := lb) (lc := lc) (ld := ld) hf hy h1 h2 h3 h4 h5 h6
+    (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)
+  simp only [catTerm] at *
+  have hc : ∀ x y : ℝ, (2 * x - catLeafHeight f y₀ la lb lc ld 0 - catLeafHeight f y₀ la lb lc ld 1)
+      + (2 * y - catLeafHeight f y₀ la lb lc ld 2 - catLeafHeight f y₀ la lb lc ld 3) =
+      2 * x + 2 * (y - (f + y₀)) + (caterpillar f y₀ la lb lc ld).L := by
+    intro x y
+    simp only [catLeafHeight, QuartetSpeciesTree.L]
+    simp
+    ring
+  rw [hc]
+  exact scenario_cases_caterpillar hy hD hAB hB hA hx hz
+
+/-- **The symmetry of the third scenario of the caterpillar** ("either `p'` or `q'` must be the
+lowest point of coalescence, and by symmetry the two cases must have the same PDFs"): exchanging
+the first coalescing pairs `ab ↔ cd` among four lineages above the root. -/
+theorem cat_deep_symm {f y₀ la lb lc ld : ℝ} (hS : (caterpillar f y₀ la lb lc ld).IsValid)
+    (κ L : ℝ) :
+    ∫ ω, (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {2, 3} then
+      expH (fun x => f + y₀ ≤ x) κ L ((caterpillar f y₀ la lb lc ld).heightAB ω)
+        ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) ∂sourcesLaw =
+    ∫ ω, (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+      expH (fun x => f + y₀ ≤ x) κ L ((caterpillar f y₀ la lb lc ld).heightAB ω)
+        ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) ∂sourcesLaw := by
+  have hmp : MeasurePreserving (permPicksEquiv involutive_id_three involutive_rhoFour)
+      sourcesLaw sourcesLaw :=
+    measurePreserving_permPicks involutive_id_three involutive_rhoFour
+  have hn : (caterpillar f y₀ la lb lc ld).nodeHeight {2, 3} = f + y₀ := by
+    simp +decide [nodeHeight]
+  -- both integrands, read off the terms
+  have key : ∀ ω, PosClocks ω →
+      (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {2, 3} then
+        expH (fun x => f + y₀ ≤ x) κ L ((caterpillar f y₀ la lb lc ld).heightAB ω)
+          ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) =
+      (if (catTerm f y₀ ω).CoalFirst (catLeafHeight f y₀ la lb lc ld) 2 3 0 1 ∧
+        f + y₀ ≤ (catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1} then
+        (fun s => exp (-(κ * (2 * s - 2 * (f + y₀) + L)))) ((catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1} +
+          (catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {2, 3}) else 0) ∧
+      (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+        expH (fun x => f + y₀ ≤ x) κ L ((caterpillar f y₀ la lb lc ld).heightAB ω)
+          ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) =
+      (if (catTerm f y₀ ω).CoalFirst (catLeafHeight f y₀ la lb lc ld) 0 1 2 3 ∧
+        f + y₀ ≤ (catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1} then
+        (fun s => exp (-(κ * (2 * s - 2 * (f + y₀) + L)))) ((catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1} +
+          (catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {2, 3}) else 0) := by
+    intro ω hω
+    have hG := geneTree_caterpillar f y₀ la lb lc ld ω
+    have hT := catTerm_wellTimed hS hω
+    have hl := catHTree_leafs f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
+      (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)
+    rw [coalescesFirst01_of_term hG hT hl, coalescesFirst23_of_term hG hT hl]
+    simp only [heightAB, heightCD, hn, caterpillar_mrcaHeight hS hω (insert_nonempty _ _)]
+    obtain ⟨hf, hy, -⟩ := hS
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hω
+    have hz := cat_mrca23_gt (la := la) (lb := lb) (lc := lc) (ld := ld) hf hy h1 h2 h3 h4 h5 h6
+      (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)
+    simp only [catTerm] at *
+    have hz' : 0 ≤ (catHTree f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
+      (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)).mrca
+        (catLeafHeight f y₀ la lb lc ld) {2, 3} - (f + y₀) := by linarith
+    unfold expH
+    simp only [hz', and_true]
+    constructor
+    · by_cases hA : (catHTree f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
+          (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)).CoalFirst
+          (catLeafHeight f y₀ la lb lc ld) 2 3 0 1
+      · by_cases hB : f + y₀ ≤ (catHTree f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
+          (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)).mrca
+          (catLeafHeight f y₀ la lb lc ld) {0, 1}
+        · simp only [hA, hB, and_self, ite_true]
+          congr 1
+          ring
+        · simp [hA, hB]
+      · simp [hA]
+    · by_cases hA : (catHTree f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
+          (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)).CoalFirst
+          (catLeafHeight f y₀ la lb lc ld) 0 1 2 3
+      · by_cases hB : f + y₀ ≤ (catHTree f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
+          (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)).mrca
+          (catLeafHeight f y₀ la lb lc ld) {0, 1}
+        · simp only [hA, hB, and_self, ite_true]
+          congr 1
+          ring
+        · simp [hA, hB]
+      · simp [hA]
+  rw [← hmp.integral_comp']
+  refine integral_congr_ae (ae_posClocks.mono fun ω hω => ?_)
+  beta_reduce
+  rw [coe_permPicksEquiv, (key _ (posClocks_permPicks hω)).1, (key ω hω).2, catTerm_permPicks]
+  obtain ⟨hf, hy, -⟩ := hS
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hω
+  exact cat_rho (la := la) (lb := lb) (lc := lc) (ld := ld) hf hy h1 h2 h3 h4 h5 h6
+    (ω.pick3 1) (ω.pick3 2) (ω.pick4 2) (fun s => exp (-(κ * (2 * s - 2 * (f + y₀) + L))))
 
 /-- **The expectations of the unbalanced case** (`supp:prop2:integrals`, pp. 32-33), naive model,
 caterpillar, with `L = la + lb + lc + y₀ + ld`:

@@ -96,6 +96,8 @@ theorem measurePreserving_permPicks (h₃ : Function.Involutive π₃) (h₄ : F
 theorem posClocks_permPicks {ω : Sources} (hω : PosClocks ω) : PosClocks (permPicks π₃ π₄ ω) :=
   hω
 
+theorem involutive_id_three : Function.Involutive (id : Fin 3 → Fin 3) := fun _ => rfl
+
 theorem involutive_symThree : Function.Involutive symThree := by
   intro x
   fin_cases x <;> rfl
