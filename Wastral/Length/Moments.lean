@@ -2202,6 +2202,43 @@ theorem length_shorter (S : QuartetSpeciesTree) (hS : S.IsValid) (hf : 0 < S.f) 
         ∂(cond sourcesLaw {ω | (S.geneTree ω).toGeneTreeData.Displays quartetABCD}) <
       ∫ ω, (S.geneTree ω).toGeneTreeData.cherryLength quartetADBC
         ∂(cond sourcesLaw {ω | (S.geneTree ω).toGeneTreeData.Displays quartetADBC}) := by
-  sorry
+  -- the numbers `δ_G(s)`, as length weights for the multiplier `0`
+  have hDab : AEStronglyMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetABCD)
+      sourcesLaw := (aestronglyMeasurable_naiveW hS 0).congr (ae_of_all _ fun ω =>
+        (delta_eq_weightLength_scaleLength_zero _ _).symm)
+  have hDac : AEStronglyMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetACBD)
+      sourcesLaw := (aestronglyMeasurable_weight_acbd hS 0).congr (ae_of_all _ fun ω =>
+        (delta_eq_weightLength_scaleLength_zero _ _).symm)
+  have hDad : AEStronglyMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetADBC)
+      sourcesLaw := (aestronglyMeasurable_weight_adbc hS 0).congr (ae_of_all _ fun ω =>
+        (delta_eq_weightLength_scaleLength_zero _ _).symm)
+  -- the conditional expectations, from the expectations of the length weights
+  have eab := integral_cherryLength_cond hS quartetABCD_val (by decide) (by decide) (by decide)
+    hDab (Φ := fun t => naiveMean t S.L S.f + naiveAltWeight t S.L S.f)
+    (fun t ht => integral_naiveW S hS ht)
+    ((hasDerivAt_naiveMean S.L S.f).add (hasDerivAt_naiveAltWeight S.L S.f))
+  have eac := integral_cherryLength_cond hS quartetACBD_val (by decide) (by decide) (by decide)
+    hDac (Φ := fun t => naiveAltWeight t S.L S.f) (fun t ht => integral_weight_acbd S hS ht)
+    (hasDerivAt_naiveAltWeight S.L S.f)
+  have ead := integral_cherryLength_cond hS quartetADBC_val (by decide) (by decide) (by decide)
+    hDad (Φ := fun t => naiveAltWeight t S.L S.f) (fun t ht => integral_weight_adbc S hS ht)
+    (hasDerivAt_naiveAltWeight S.L S.f)
+  rw [eab, eac, ead]
+  simp only [naiveMean, naiveAltWeight, mul_zero, zero_mul, neg_zero, exp_zero, one_mul,
+    add_zero, sub_zero, one_pow, div_one, neg_mul]
+  -- the comparison: `1 - e^{-f} < f`
+  set e := exp (-S.f) with he
+  have he0 : 0 < e := exp_pos _
+  have ha : 1 - e < S.f := by
+    have := add_one_lt_exp (x := -S.f) (by linarith)
+    linarith
+  have ha0 : 0 < 1 - e := by
+    have : e < 1 := by rw [he, ← Real.exp_zero]; exact Real.exp_lt_exp.2 (by linarith)
+    linarith
+  have key : (1 - e + e / 3)⁻¹ * -(-(S.L * (1 - e)) + 2 * S.f * e - 4 * (1 - e) +
+      e / 3 * (-(2 * S.f) - S.L - 8 / 3)) < (e / 3)⁻¹ * -(e / 3 * (-(2 * S.f) - S.L - 8 / 3)) := by
+    rw [inv_mul_eq_div, inv_mul_eq_div, div_lt_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [mul_pos he0 ha0, mul_pos he0 (sub_pos.2 ha)]
+  exact ⟨key, key⟩
 
 end Wastral
