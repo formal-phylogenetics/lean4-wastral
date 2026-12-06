@@ -722,6 +722,402 @@ theorem mem_placements_aux (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS) 
 
 end SearchSpace
 
+/-! ### The table of `Place` -/
+
+section Invariant
+
+variable {k : ℕ} {𝒢 : Fin k → GeneTreeData X} {R : Finset (Finset X)} {LS : Finset X} {i : X}
+
+/-- The calls `ColorLeafSet(L*, X, T)` with `T ≠ ∅` that `ColorNode` makes at the node `w` itself,
+as pairs `(L*, T)`: those of lines 20, 21, 22 and 24, or of line 14 at a leaf. -/
+def nodeCalls (R : Finset (Finset X)) (LS I w : Finset X) : Finset (Finset X × Tripartition X) :=
+  if HasChildPair R w then
+    {((childPair R w).2, ((childPair R w).1, I ∪ (childPair R w).2, LS \ w)),
+      (I, (I ∪ (childPair R w).1, (childPair R w).2, LS \ w)),
+      (I, ((childPair R w).1, (childPair R w).2, I ∪ (LS \ w))),
+      ((childPair R w).2, (w, I, LS \ w))}
+  else {(w, (w, I, LS \ w))}
+
+/-- `ColorNode(w)` records the tripartition `t`: one of its calls at a node under `w` has the
+tripartition `t`, and its species meet the leaves of some gene tree. -/
+def IsRecorded (𝒢 : Fin k → GeneTreeData X) (R : Finset (Finset X)) (LS I w : Finset X)
+    (t : Tripartition X) : Prop :=
+  ∃ w' ∈ R.filter (· ⊆ w), ∃ c ∈ nodeCalls R LS I w', c.2 = t ∧
+    ∃ g, (c.1 ∩ (𝒢 g).leafSet).Nonempty
+
+/-- The leaves of the gene trees have the colors that `κ` gives their species. -/
+def ColoredAs (𝒢 : Fin k → GeneTreeData X) (σ : State X k) (κ : X → Option Color) : Prop :=
+  ∀ g, ∀ j ∈ (𝒢 g).leafSet, σ.color g j = κ j
+
+/-- The coloring on start of `ColorNode`: `I` colored `B`, `L_S` colored `C`, the other species
+not colored. -/
+def startColor (LS I : Finset X) : X → Option Color := recolor (recolor (fun _ => none) LS 2) I 1
+
+theorem nodeCalls_of_hasChildPair {I w : Finset X} (h : HasChildPair R w) :
+    nodeCalls R LS I w =
+      {((childPair R w).2, ((childPair R w).1, I ∪ (childPair R w).2, LS \ w)),
+        (I, (I ∪ (childPair R w).1, (childPair R w).2, LS \ w)),
+        (I, ((childPair R w).1, (childPair R w).2, I ∪ (LS \ w))),
+        ((childPair R w).2, (w, I, LS \ w))} := by
+  rw [nodeCalls, ite_eq_left h]
+
+theorem nodeCalls_of_not_hasChildPair {I w : Finset X} (h : ¬ HasChildPair R w) :
+    nodeCalls R LS I w = {(w, (w, I, LS \ w))} := by
+  rw [nodeCalls, ite_eq_right h]
+
+/-- The tripartitions of the calls of `ColorNode` at `w` are the entries of `placeEntries` at
+`w`. -/
+theorem mem_placeEntries_iff {I : Finset X} {t : Tripartition X} :
+    t ∈ placeEntries R LS I ↔ ∃ w ∈ R, ∃ c ∈ nodeCalls R LS I w, c.2 = t := by
+  unfold placeEntries
+  rw [mem_biUnion]
+  refine exists_congr fun w => and_congr_right fun _ => ?_
+  by_cases h : HasChildPair R w
+  · rw [nodeCalls_of_hasChildPair h, ite_eq_left h]
+    simp only [mem_insert, mem_singleton, exists_eq_or_imp, exists_eq_left]
+    tauto
+  · rw [nodeCalls_of_not_hasChildPair h, ite_eq_right h]
+    simp only [mem_singleton, exists_eq_left]
+    exact eq_comm
+
+/-- The sets `L*` of the calls of `ColorNode` at a node of `S` are nonempty subsets of
+`L_S ∪ {i}`, and the parts of their tripartitions lie in `L_S ∪ {i}`. -/
+theorem nodeCalls_subset (hR : IsBinaryClusterTree univ LS R) {w : Finset X} (hw : w ∈ R)
+    {c : Finset X × Tripartition X} (hc : c ∈ nodeCalls R LS {i} w) :
+    c.1.Nonempty ∧ c.1 ⊆ LS ∪ {i} ∧ c.2.1 ∪ c.2.2.1 ∪ c.2.2.2 ⊆ LS ∪ {i} := by
+  have hwL := hR.subset w hw
+  have hwne := hR.nonempty w hw
+  have hS : ∀ {S : Finset X}, S ⊆ LS → S ⊆ LS ∪ {i} := fun h => h.trans subset_union_left
+  have hI : ({i} : Finset X) ⊆ LS ∪ {i} := subset_union_right
+  by_cases h : HasChildPair R w
+  · obtain ⟨hu, hv, -, -⟩ := isChildPair_union hR hw (childPair_spec h)
+    have huL : (childPair R w).1 ⊆ LS := hR.subset _ hu
+    have hvL : (childPair R w).2 ⊆ LS := hR.subset _ hv
+    have hvne := hR.nonempty _ hv
+    rw [nodeCalls_of_hasChildPair h] at hc
+    simp only [mem_insert, mem_singleton] at hc
+    rcases hc with rfl | rfl | rfl | rfl
+    · exact ⟨hvne, hS hvL,
+        union_subset (union_subset (hS huL) (union_subset hI (hS hvL))) (hS sdiff_subset)⟩
+    · exact ⟨singleton_nonempty i, hI,
+        union_subset (union_subset (union_subset hI (hS huL)) (hS hvL)) (hS sdiff_subset)⟩
+    · exact ⟨singleton_nonempty i, hI,
+        union_subset (union_subset (hS huL) (hS hvL)) (union_subset hI (hS sdiff_subset))⟩
+    · exact ⟨hvne, hS hvL, union_subset (union_subset (hS hwL) hI) (hS sdiff_subset)⟩
+  · rw [nodeCalls_of_not_hasChildPair h, mem_singleton] at hc
+    subst hc
+    exact ⟨hwne, hS hwL, union_subset (union_subset (hS hwL) hI) (hS sdiff_subset)⟩
+
+/-- One call `ColorLeafSet(L*, X, T)` from a state satisfying the invariant, with the coloring
+`κ`: the invariant holds after it, `L*` is colored `X`, and when the call's precondition holds, the
+table is assigned `W[T] = W(T, 𝒢)` (Proposition 5) if `L*` meets some gene tree and is unchanged
+otherwise. -/
+theorem colorLeafSet_step (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) {σ : State X k} (hσ : Inv 𝒢 σ)
+    {κ : X → Option Color} (hκ : ColoredAs 𝒢 σ κ) (L : Finset X) (x : Color)
+    (T : Option (Tripartition X))
+    (hpre : ∀ t, T = some t → ∀ j c, recolor κ L x j = some c ↔ j ∈ t.part c) :
+    Inv 𝒢 (colorLeafSet 𝒢 L x T σ) ∧ ColoredAs 𝒢 (colorLeafSet 𝒢 L x T σ) (recolor κ L x) ∧
+      ∀ t, (colorLeafSet 𝒢 L x T σ).W t =
+        if T = some t ∧ ∃ g, (L ∩ (𝒢 g).leafSet).Nonempty then some (tripartitionScore 𝒢 t)
+        else σ.W t := by
+  refine ⟨Inv.colorLeafSet hG hσ L x T, fun g j hj => ?_, fun t => ?_⟩
+  · rw [colorLeafSet_color]
+    by_cases hjL : j ∈ L
+    · simp [recolor, hjL, hj]
+    · simp [recolor, hjL, hκ g j hj]
+  · by_cases hT : T = some t
+    · subst hT
+      by_cases hm : ∃ g, (L ∩ (𝒢 g).leafSet).Nonempty
+      · rw [ite_eq_left ⟨rfl, hm⟩]
+        refine colorLeafSet_W_eq hG hσ (fun g j hj c => ?_) hm
+        have : recolor (σ.color g) L x j = recolor κ L x j := by
+          by_cases hjL : j ∈ L
+          · simp [recolor, hjL]
+          · simp [recolor, hjL, hκ g j hj]
+        rw [this]
+        exact hpre t rfl j c
+      · rw [ite_eq_right (fun h => hm h.2)]
+        have hd : ∀ g, Disjoint L (𝒢 g).leafSet := fun g =>
+          disjoint_iff_inter_eq_empty.2 (not_nonempty_iff_eq_empty.1 fun h => hm ⟨g, h⟩)
+        rw [colorLeafSet_W_of_forall_disjoint 𝒢 hd]
+    · rw [ite_eq_right (fun h => hT h.1)]
+      exact colorLeafSet_W_of_ne 𝒢 L x T σ hT
+
+omit [Fintype X] in
+/-- The five kinds of species at a node `w` with children `u`, `v`: under `u`, under `v`, the new
+species, the other species of `S`, and the species of neither. -/
+theorem classify_species {u v : Finset X} (hu : u ⊆ LS) (hv : v ⊆ LS) (huv : Disjoint u v)
+    (hi : i ∉ LS) (j : X) :
+    (j ∈ u ∧ j ∉ v ∧ j ≠ i ∧ j ∈ LS) ∨ (j ∉ u ∧ j ∈ v ∧ j ≠ i ∧ j ∈ LS) ∨
+      (j = i ∧ i ∉ u ∧ i ∉ v ∧ i ∉ LS) ∨ (j ∉ u ∧ j ∉ v ∧ j ≠ i ∧ j ∈ LS) ∨
+      (j ∉ u ∧ j ∉ v ∧ j ≠ i ∧ j ∉ LS) := by
+  by_cases hju : j ∈ u
+  · exact Or.inl ⟨hju, fun h => disjoint_left.1 huv hju h, fun h => hi (h ▸ hu hju), hu hju⟩
+  by_cases hjv : j ∈ v
+  · exact Or.inr (Or.inl ⟨hju, hjv, fun h => hi (h ▸ hv hjv), hv hjv⟩)
+  by_cases hji : j = i
+  · subst hji
+    exact Or.inr (Or.inr (Or.inl ⟨rfl, hju, hjv, hi⟩))
+  by_cases hjL : j ∈ LS
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hju, hjv, hji, hjL⟩)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hju, hjv, hji, hjL⟩)))
+
+/-- The precondition of a call `ColorLeafSet(L*, X, T)` for the coloring `κ` before it: coloring
+`L*` with `X` makes the coloring match `T`. -/
+def PreMatches (κ : X → Option Color) (L : Finset X) (x : Color) (t : Tripartition X) : Prop :=
+  ∀ j c, recolor κ L x j = some c ↔ j ∈ t.part c
+
+section Colorings
+
+variable {u v : Finset X}
+
+omit [Fintype X] in
+/-- Line 18 restores the coloring on start. -/
+theorem recolor_line18 (hv : v ⊆ LS) (hi : i ∉ LS) :
+    recolor (recolor (startColor LS {i}) v 0) v 2 = startColor LS {i} := by
+  funext j
+  by_cases hjv : j ∈ v
+  · have hji : j ≠ i := fun h => hi (h ▸ hv hjv)
+    simp [recolor, startColor, hjv, hji, hv hjv]
+  · simp [recolor, hjv]
+
+omit [Fintype X] in
+/-- The precondition of line 20. -/
+theorem preMatches_line20 (hu : u ⊆ LS) (hv : v ⊆ LS) (huv : Disjoint u v) (hi : i ∉ LS) :
+    PreMatches (recolor (startColor LS {i}) u 0) v 1 (u, {i} ∪ v, LS \ (u ∪ v)) := by
+  intro j c
+  rcases classify_species hu hv huv hi j with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ |
+    ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ <;> fin_cases c <;>
+    simp [recolor, startColor, Tripartition.part, h1, h2, h3, h4]
+
+omit [Fintype X] in
+/-- The precondition of line 21. -/
+theorem preMatches_line21 (hu : u ⊆ LS) (hv : v ⊆ LS) (huv : Disjoint u v) (hi : i ∉ LS) :
+    PreMatches (recolor (recolor (startColor LS {i}) u 0) v 1) {i} 0
+      ({i} ∪ u, v, LS \ (u ∪ v)) := by
+  intro j c
+  rcases classify_species hu hv huv hi j with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ |
+    ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ <;> fin_cases c <;>
+    simp [recolor, startColor, Tripartition.part, h1, h2, h3, h4]
+
+omit [Fintype X] in
+/-- The precondition of line 22. -/
+theorem preMatches_line22 (hu : u ⊆ LS) (hv : v ⊆ LS) (huv : Disjoint u v) (hi : i ∉ LS) :
+    PreMatches (recolor (recolor (recolor (startColor LS {i}) u 0) v 1) {i} 0) {i} 2
+      (u, v, {i} ∪ (LS \ (u ∪ v))) := by
+  intro j c
+  rcases classify_species hu hv huv hi j with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ |
+    ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ <;> fin_cases c <;>
+    simp [recolor, startColor, Tripartition.part, h1, h2, h3, h4]
+
+omit [Fintype X] in
+/-- The precondition of line 24. -/
+theorem preMatches_line24 (hu : u ⊆ LS) (hv : v ⊆ LS) (huv : Disjoint u v) (hi : i ∉ LS) :
+    PreMatches (recolor (recolor (recolor (recolor (recolor (startColor LS {i}) u 0) v 1) {i} 0)
+      {i} 2) {i} 1) v 0 (u ∪ v, {i}, LS \ (u ∪ v)) := by
+  intro j c
+  rcases classify_species hu hv huv hi j with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ |
+    ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ <;> fin_cases c <;>
+    simp [recolor, startColor, Tripartition.part, h1, h2, h3, h4]
+
+omit [Fintype X] in
+/-- On exit from `ColorNode(w)`, the species under `w` are colored `A`, the others as on start. -/
+theorem recolor_line24 (hu : u ⊆ LS) (hv : v ⊆ LS) (huv : Disjoint u v) (hi : i ∉ LS) :
+    recolor (recolor (recolor (recolor (recolor (recolor (startColor LS {i}) u 0) v 1) {i} 0)
+      {i} 2) {i} 1) v 0 = recolor (startColor LS {i}) (u ∪ v) 0 := by
+  funext j
+  rcases classify_species hu hv huv hi j with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ |
+    ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ <;>
+    simp [recolor, startColor, h1, h2, h3, h4]
+
+omit [Fintype X] in
+/-- The precondition of line 14. -/
+theorem preMatches_line14 {x : X} (hx : x ∈ LS) (hi : i ∉ LS) :
+    PreMatches (startColor LS {i}) {x} 0 ({x}, {i}, LS \ {x}) := by
+  have hxi : x ≠ i := fun h => hi (h ▸ hx)
+  intro j c
+  by_cases hjx : j = x
+  · subst hjx
+    fin_cases c <;> simp [recolor, Tripartition.part, hxi, hx]
+  · by_cases hji : j = i
+    · subst hji
+      fin_cases c <;> simp [recolor, startColor, Tripartition.part, hi, hjx]
+    · fin_cases c <;> simp [recolor, startColor, Tripartition.part, hji, hjx]
+
+end Colorings
+
+/-- Eight nested conditionals with the same value in each branch, two of their conditions false. -/
+private theorem ite_chain {α : Type*} {p8 p7 p6 p5 p4 p3 p2 p1 q : Prop} {_ : Decidable p8}
+    {_ : Decidable p7} {_ : Decidable p6} {_ : Decidable p5} {_ : Decidable p4}
+    {_ : Decidable p3} {_ : Decidable p2} {_ : Decidable p1} {_ : Decidable q} (h7 : ¬ p7)
+    (h2 : ¬ p2) (hq : q ↔ (p4 ∨ p5 ∨ p6 ∨ p8) ∨ p3 ∨ p1) (a b : α) :
+    (if p8 then a else if p7 then a else if p6 then a else if p5 then a else if p4 then a
+      else if p3 then a else if p2 then a else if p1 then a else b) = if q then a else b := by
+  by_cases h : q
+  · rw [ite_eq_left h]
+    have := hq.1 h
+    split_ifs <;> first | rfl | (exfalso; tauto)
+  · rw [ite_eq_right h]
+    rw [hq] at h
+    split_ifs <;> first | rfl | (exfalso; tauto)
+
+
+/-- The recorded tripartitions under an internal node: those of its own calls, and those under its
+children. -/
+theorem isRecorded_iff_of_hasChildPair (hR : IsBinaryClusterTree univ LS R) {I w : Finset X}
+    (hw : w ∈ R) (hch : HasChildPair R w) (t : Tripartition X) :
+    IsRecorded 𝒢 R LS I w t ↔
+      ((((childPair R w).1, I ∪ (childPair R w).2, LS \ w) = t ∧
+          ∃ g, ((childPair R w).2 ∩ (𝒢 g).leafSet).Nonempty) ∨
+        ((I ∪ (childPair R w).1, (childPair R w).2, LS \ w) = t ∧
+          ∃ g, (I ∩ (𝒢 g).leafSet).Nonempty) ∨
+        (((childPair R w).1, (childPair R w).2, I ∪ (LS \ w)) = t ∧
+          ∃ g, (I ∩ (𝒢 g).leafSet).Nonempty) ∨
+        ((w, I, LS \ w) = t ∧ ∃ g, ((childPair R w).2 ∩ (𝒢 g).leafSet).Nonempty)) ∨
+        IsRecorded 𝒢 R LS I (childPair R w).1 t ∨ IsRecorded 𝒢 R LS I (childPair R w).2 t := by
+  have hown : (∃ c ∈ nodeCalls R LS I w, c.2 = t ∧ ∃ g, (c.1 ∩ (𝒢 g).leafSet).Nonempty) ↔
+      (((childPair R w).1, I ∪ (childPair R w).2, LS \ w) = t ∧
+          ∃ g, ((childPair R w).2 ∩ (𝒢 g).leafSet).Nonempty) ∨
+        ((I ∪ (childPair R w).1, (childPair R w).2, LS \ w) = t ∧
+          ∃ g, (I ∩ (𝒢 g).leafSet).Nonempty) ∨
+        (((childPair R w).1, (childPair R w).2, I ∪ (LS \ w)) = t ∧
+          ∃ g, (I ∩ (𝒢 g).leafSet).Nonempty) ∨
+        ((w, I, LS \ w) = t ∧ ∃ g, ((childPair R w).2 ∩ (𝒢 g).leafSet).Nonempty) := by
+    rw [nodeCalls_of_hasChildPair hch]
+    simp only [mem_insert, mem_singleton, exists_eq_or_imp, exists_eq_left]
+  unfold IsRecorded
+  rw [filter_subset_eq_of_isChildPair hR hw (childPair_spec hch), ← hown]
+  constructor
+  · rintro ⟨w', hw', hc⟩
+    rcases mem_insert.1 hw' with rfl | hw'
+    · exact Or.inl hc
+    · rcases mem_union.1 hw' with hw' | hw'
+      · exact Or.inr (Or.inl ⟨w', hw', hc⟩)
+      · exact Or.inr (Or.inr ⟨w', hw', hc⟩)
+  · rintro (hc | ⟨w', hw', hc⟩ | ⟨w', hw', hc⟩)
+    · exact ⟨w, mem_insert_self _ _, hc⟩
+    · exact ⟨w', mem_insert_of_mem (mem_union_left _ hw'), hc⟩
+    · exact ⟨w', mem_insert_of_mem (mem_union_right _ hw'), hc⟩
+
+/-- The recorded tripartitions under a leaf: that of line 14. -/
+theorem isRecorded_iff_of_not_hasChildPair (hR : IsBinaryClusterTree univ LS R) {I w : Finset X}
+    (hw : w ∈ R) (hch : ¬ HasChildPair R w) (t : Tripartition X) :
+    IsRecorded 𝒢 R LS I w t ↔ ((w, I, LS \ w) = t ∧ ∃ g, (w ∩ (𝒢 g).leafSet).Nonempty) := by
+  obtain ⟨x, rfl⟩ := eq_singleton_of_not_hasChildPair hR hw hch
+  unfold IsRecorded
+  rw [filter_subset_singleton hR hw]
+  simp only [mem_singleton, exists_eq_left]
+  rw [nodeCalls_of_not_hasChildPair hch]
+  simp
+
+/-- **`ColorNode` and its table** (the proof of Proposition 6, with the precondition of each call
+that the proof of Proposition 5 verifies). From a state satisfying the invariant, with `I = {i}`
+colored `B` and `L_S` colored `C`, `ColorNode(w)` keeps the invariant, ends with the species under
+`w` colored `A` and the others as on start, and assigns the table exactly at the recorded
+tripartitions, with their true scores. -/
+theorem colorNode_spec (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hR : IsBinaryClusterTree univ LS R)
+    (hi : i ∉ LS) : ∀ n, ∀ w ∈ R, w.card = n → ∀ σ : State X k, Inv 𝒢 σ →
+      ColoredAs 𝒢 σ (startColor LS {i}) →
+        Inv 𝒢 (colorNode 𝒢 R LS {i} w σ) ∧
+        ColoredAs 𝒢 (colorNode 𝒢 R LS {i} w σ) (recolor (startColor LS {i}) w 0) ∧
+        ∀ t, (colorNode 𝒢 R LS {i} w σ).W t =
+          if IsRecorded 𝒢 R LS {i} w t then some (tripartitionScore 𝒢 t) else σ.W t := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro w hw hn σ hσ hκ
+  have hwL : w ⊆ LS := hR.subset w hw
+  by_cases hch : HasChildPair R w
+  · obtain ⟨hu, hv, huv, hw'⟩ := isChildPair_union hR hw (childPair_spec hch)
+    have hrec := isRecorded_iff_of_hasChildPair (𝒢 := 𝒢) (I := {i}) hR hw hch
+    have hunf : colorNode 𝒢 R LS {i} w σ =
+        colorLeafSet 𝒢 (childPair R w).2 0 (some (w, {i}, LS \ w))
+          (colorLeafSet 𝒢 {i} 1 none
+            (colorLeafSet 𝒢 {i} 2
+              (some ((childPair R w).1, (childPair R w).2, {i} ∪ (LS \ w)))
+              (colorLeafSet 𝒢 {i} 0 (some ({i} ∪ (childPair R w).1, (childPair R w).2, LS \ w))
+                (colorLeafSet 𝒢 (childPair R w).2 1
+                  (some ((childPair R w).1, {i} ∪ (childPair R w).2, LS \ w))
+                  (colorNode 𝒢 R LS {i} (childPair R w).1
+                    (colorLeafSet 𝒢 (childPair R w).2 2 none
+                      (colorNode 𝒢 R LS {i} (childPair R w).2 σ))))))) := by
+      rw [colorNode, dite_eq_left hch]
+    have hcu : (childPair R w).1.card < n := hn ▸ card_lt_card (childPair_fst_ssubset hch)
+    have hcv : (childPair R w).2.card < n := hn ▸ card_lt_card (childPair_snd_ssubset hch)
+    rw [hunf]
+    set u := (childPair R w).1 with hu_def
+    set v := (childPair R w).2 with hv_def
+    have huL : u ⊆ LS := hR.subset u hu
+    have hvL : v ⊆ LS := hR.subset v hv
+    -- line 17
+    obtain ⟨h₁i, h₁c, h₁w⟩ := ih _ hcv v hv rfl σ hσ hκ
+    -- line 18
+    have s₂ := colorLeafSet_step hG h₁i h₁c v 2 none (by simp)
+    have hκ₂ := recolor_line18 (i := i) hvL hi ▸ s₂.2.1
+    -- line 19
+    obtain ⟨h₃i, h₃c, h₃w⟩ := ih _ hcu u hu rfl _ s₂.1 hκ₂
+    -- lines 20-24
+    have s₄ := colorLeafSet_step hG h₃i h₃c v 1 (some (u, {i} ∪ v, LS \ w)) (by
+      rintro t ht
+      cases ht
+      rw [← hw']
+      exact preMatches_line20 huL hvL huv hi)
+    have s₅ := colorLeafSet_step hG s₄.1 s₄.2.1 {i} 0 (some ({i} ∪ u, v, LS \ w)) (by
+      rintro t ht
+      cases ht
+      rw [← hw']
+      exact preMatches_line21 huL hvL huv hi)
+    have s₆ := colorLeafSet_step hG s₅.1 s₅.2.1 {i} 2 (some (u, v, {i} ∪ (LS \ w))) (by
+      rintro t ht
+      cases ht
+      rw [← hw']
+      exact preMatches_line22 huL hvL huv hi)
+    have s₇ := colorLeafSet_step hG s₆.1 s₆.2.1 {i} 1 none (by simp)
+    have s₈ := colorLeafSet_step hG s₇.1 s₇.2.1 v 0 (some (w, {i}, LS \ w)) (by
+      rintro t ht
+      cases ht
+      rw [← hw']
+      exact preMatches_line24 huL hvL huv hi)
+    refine ⟨s₈.1, ?_, fun t => ?_⟩
+    · have e := recolor_line24 huL hvL huv hi
+      rw [hw'] at e
+      rw [← e]
+      exact s₈.2.1
+    · rw [s₈.2.2, s₇.2.2, s₆.2.2, s₅.2.2, s₄.2.2, h₃w, s₂.2.2, h₁w]
+      refine ite_chain (by simp) (by simp) ?_ _ _
+      rw [hrec]
+      simp only [Option.some.injEq]
+  · obtain ⟨x, rfl⟩ := eq_singleton_of_not_hasChildPair hR hw hch
+    have hx : x ∈ LS := hwL (mem_singleton_self x)
+    have hunf : colorNode 𝒢 R LS {i} {x} σ =
+        colorLeafSet 𝒢 {x} 0 (some ({x}, {i}, LS \ {x})) σ := by
+      rw [colorNode, dite_eq_right hch]
+    rw [hunf]
+    have s := colorLeafSet_step hG hσ hκ {x} 0 (some ({x}, {i}, LS \ {x})) (by
+      rintro t ht
+      cases ht
+      exact preMatches_line14 hx hi)
+    refine ⟨s.1, s.2.1, fun t => ?_⟩
+    rw [s.2.2, isRecorded_iff_of_not_hasChildPair hR hw hch]
+    by_cases hc : ({x}, {i}, LS \ {x}) = t ∧ ∃ g, ({x} ∩ (𝒢 g).leafSet).Nonempty
+    · rw [ite_eq_left hc, ite_eq_left ⟨congrArg some hc.1, hc.2⟩]
+    · rw [ite_eq_right hc, ite_eq_right (fun h => hc ⟨Option.some.inj h.1, h.2⟩)]
+
+/-- **The table of `Place`** before line 6: it holds the true scores exactly at the recorded
+tripartitions. -/
+theorem placeState_W (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hR : IsBinaryClusterTree univ LS R)
+    (hi : i ∉ LS) (t : Tripartition X) :
+    (placeState 𝒢 R LS {i}).W t =
+      if IsRecorded 𝒢 R LS {i} LS t then some (tripartitionScore 𝒢 t) else none := by
+  have s₁ := colorLeafSet_step (κ := fun _ => none) hG (Inv.init 𝒢) (fun _ _ _ => rfl) LS 2 none
+    (by simp)
+  have s₂ := colorLeafSet_step hG s₁.1 s₁.2.1 {i} 1 none (by simp)
+  obtain ⟨-, -, hW⟩ := colorNode_spec hG hR hi _ LS hR.self_mem rfl _ s₂.1 s₂.2.1
+  rw [placeState, hW, s₂.2.2, s₁.2.2]
+  simp [State.init]
+
+end Invariant
+
 /-! ### Propositions 5 and 6, the search space, Theorem 3 -/
 
 section Claims
