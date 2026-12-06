@@ -266,8 +266,171 @@ them. -/
 def pathEdges (U V : Finset X) : Finset (Finset X) :=
   G.edges.filter fun C => (U ⊆ C ∧ ¬ V ⊆ C) ∨ (V ⊆ C ∧ ¬ U ⊆ C)
 
-variable {G} [Fintype X]
+variable {G}
 
+omit [DecidableEq X] in
+/-- The clusters of a gene tree with distinct leaf labels are pairwise nested or disjoint. -/
+theorem clusters_nested_or_disjoint [DecidableEq X] {t : GeneTree X} (ht : t.leaves.Nodup) :
+    ∀ C ∈ t.clusters, ∀ D ∈ t.clusters, C ⊆ D ∨ D ⊆ C ∨ Disjoint C D := by
+  induction t with
+  | leaf x =>
+    intro C hC D hD
+    rw [GeneTree.clusters, mem_singleton] at hC hD
+    rw [hC, hD]
+    exact Or.inl subset_rfl
+  | node l r ihl ihr =>
+    rw [GeneTree.leaves, List.nodup_append] at ht
+    obtain ⟨hl, hr, hlr⟩ := ht
+    have hdisj : Disjoint l.leafSet r.leafSet := disjoint_left.2 fun x hxl hxr =>
+      hlr x (GeneTree.mem_leafSet.1 hxl) x (GeneTree.mem_leafSet.1 hxr) rfl
+    have hsub : ∀ C ∈ (GeneTree.node l r).clusters, C ⊆ l.leafSet ∪ r.leafSet := fun C hC => by
+      have := GeneTree.subset_leafSet_of_mem_clusters hC
+      rwa [GeneTree.leafSet_node] at this
+    intro C hC D hD
+    have hC' := hC
+    have hD' := hD
+    rw [GeneTree.clusters, mem_insert, mem_union] at hC' hD'
+    rcases hC' with rfl | hCl | hCr
+    · exact Or.inr (Or.inl (hsub D hD))
+    · rcases hD' with rfl | hDl | hDr
+      · exact Or.inl (hsub C hC)
+      · exact ihl hl C hCl D hDl
+      · exact Or.inr (Or.inr (hdisj.mono (GeneTree.subset_leafSet_of_mem_clusters hCl)
+          (GeneTree.subset_leafSet_of_mem_clusters hDr)))
+    · rcases hD' with rfl | hDl | hDr
+      · exact Or.inl (hsub C hC)
+      · exact Or.inr (Or.inr (hdisj.symm.mono (GeneTree.subset_leafSet_of_mem_clusters hCr)
+          (GeneTree.subset_leafSet_of_mem_clusters hDl)))
+      · exact ihr hr C hCr D hDr
+
+/-- A node on the path between two leaves lies above one of them. -/
+theorem OnLeafPath.mem_or {U : Finset X} {x y : X} (h : G.OnLeafPath U x y) : x ∈ U ∨ y ∈ U := by
+  rcases h.2 with h | h | h
+  exacts [Or.inl h.1, Or.inr h.1, Or.inl h.1]
+
+/-- A node on the path between two leaves, above both, is their most recent common ancestor. -/
+theorem OnLeafPath.minimal {U : Finset X} {x y : X} (h : G.OnLeafPath U x y) (hx : x ∈ U)
+    (hy : y ∈ U) : ∀ W ∈ G.tree.clusters, W ⊂ U → ¬ (x ∈ W ∧ y ∈ W) := by
+  rcases h.2 with h | h | h
+  exacts [absurd hy h.2, absurd hx h.2, h.2.2]
+
+/-- Lying on the path between two leaves is symmetric in the two leaves. -/
+theorem OnLeafPath.symm {U : Finset X} {x y : X} (h : G.OnLeafPath U x y) : G.OnLeafPath U y x := by
+  obtain ⟨hU, h | h | ⟨hx, hy, hmin⟩⟩ := h
+  exacts [⟨hU, Or.inr (Or.inl h)⟩, ⟨hU, Or.inl h⟩,
+    ⟨hU, Or.inr (Or.inr ⟨hy, hx, fun V hV hVU hm => hmin V hV hVU ⟨hm.2, hm.1⟩⟩)⟩]
+
+/-- The case `{a, b}` of `anchorPath_eq_pathEdges`, for a cluster `C`. -/
+theorem cherry_iff_pathEdges_of_cherry_ab
+    (hlam : ∀ C ∈ G.tree.clusters, ∀ D ∈ G.tree.clusters, C ⊆ D ∨ D ⊆ C ∨ Disjoint C D)
+    {a b c d : X} {D : Finset X} (hD : D ∈ G.tree.clusters) (haD : a ∈ D) (hbD : b ∈ D)
+    (hcD : c ∉ D) (hdD : d ∉ D) {U V : Finset X}
+    (hU : G.OnLeafPath U a b ∧ G.OnLeafPath U a c ∧ G.OnLeafPath U b c)
+    (hV : G.OnLeafPath V b c ∧ G.OnLeafPath V b d ∧ G.OnLeafPath V c d) {C : Finset X}
+    (hC : C ∈ G.tree.clusters) :
+    ((a ∈ C ∧ b ∈ C ∧ c ∉ C ∧ d ∉ C) ∨ (c ∈ C ∧ d ∈ C ∧ a ∉ C ∧ b ∉ C)) ↔
+      ((U ⊆ C ∧ ¬ V ⊆ C) ∨ (V ⊆ C ∧ ¬ U ⊆ C)) := by
+  obtain ⟨hUab, hUac, hUbc⟩ := hU
+  obtain ⟨hVbc, hVbd, hVcd⟩ := hV
+  have hUcl := hUab.1
+  have hVcl := hVbc.1
+  -- `U` meets `{a, b, c, d}` in `{a, b}` and is the smallest cluster containing `a` and `b`
+  have hcU : c ∉ U := by
+    intro hcU
+    rcases hlam U hUcl D hD with hUD | hDU | hdisj
+    · exact hcD (hUD hcU)
+    · have hDU' : D ⊂ U := Finset.ssubset_iff_subset_ne.2 ⟨hDU, by rintro rfl; exact hcD hcU⟩
+      exact hUab.minimal (hDU haD) (hDU hbD) D hD hDU' ⟨haD, hbD⟩
+    · rcases hUab.mem_or with h | h
+      · exact disjoint_left.1 hdisj h haD
+      · exact disjoint_left.1 hdisj h hbD
+  have haU : a ∈ U := hUac.mem_or.resolve_right hcU
+  have hbU : b ∈ U := hUbc.mem_or.resolve_right hcU
+  have hU_sub : ∀ W ∈ G.tree.clusters, a ∈ W → b ∈ W → U ⊆ W := by
+    intro W hW haW hbW
+    rcases hlam U hUcl W hW with h | h | h
+    · exact h
+    · by_cases hWU : W = U
+      · exact hWU ▸ subset_rfl
+      · exact absurd ⟨haW, hbW⟩
+          (hUab.minimal haU hbU W hW (Finset.ssubset_iff_subset_ne.2 ⟨h, hWU⟩))
+    · exact absurd haW (disjoint_left.1 h haU)
+  have hdU : d ∉ U := fun h => hdD (hU_sub D hD haD hbD h)
+  -- a cluster containing `b` and another leaf of `V` but not `V` is impossible
+  have hV_not : ∀ x, G.OnLeafPath V b x → b ∈ C → x ∈ C → ¬ V ⊆ C → False := by
+    intro x hVbx hbC hxC hVC
+    rcases hlam V hVcl C hC with h | h | h
+    · exact hVC h
+    · by_cases hCV : C = V
+      · exact hVC (hCV ▸ subset_rfl)
+      · exact hVbx.minimal (h hbC) (h hxC) C hC (Finset.ssubset_iff_subset_ne.2 ⟨h, hCV⟩)
+          ⟨hbC, hxC⟩
+    · rcases hVbx.mem_or with hv | hv
+      · exact disjoint_left.1 h hv hbC
+      · exact disjoint_left.1 h hv hxC
+  constructor
+  · rintro (⟨haC, hbC, hcC, hdC⟩ | ⟨hcC, hdC, haC, -⟩)
+    · refine Or.inl ⟨hU_sub C hC haC hbC, fun hVC => ?_⟩
+      rcases hVcd.mem_or with h | h
+      · exact hcC (hVC h)
+      · exact hdC (hVC h)
+    · refine Or.inr ⟨?_, fun hUC => haC (hUC haU)⟩
+      rcases hlam V hVcl C hC with h | h | h
+      · exact h
+      · by_cases hCV : C = V
+        · exact hCV ▸ subset_rfl
+        · exact absurd ⟨hcC, hdC⟩ (hVcd.minimal (h hcC) (h hdC) C hC
+            (Finset.ssubset_iff_subset_ne.2 ⟨h, hCV⟩))
+      · exfalso
+        rcases hVcd.mem_or with hv | hv
+        · exact disjoint_left.1 h hv hcC
+        · exact disjoint_left.1 h hv hdC
+  · rintro (⟨hUC, hVC⟩ | ⟨hVC, hUC⟩)
+    · have hbC := hUC hbU
+      exact Or.inl ⟨hUC haU, hbC, fun hcC => hV_not c hVbc hbC hcC hVC,
+        fun hdC => hV_not d hVbd hbC hdC hVC⟩
+    · rcases hlam U hUcl C hC with h | h | h
+      · exact absurd h hUC
+      · exfalso
+        rcases hVcd.mem_or with hv | hv
+        · exact hcU (h (hVC hv))
+        · exact hdU (h (hVC hv))
+      · have haC : a ∉ C := disjoint_left.1 h haU
+        have hbC : b ∉ C := disjoint_left.1 h hbU
+        have hbV : b ∉ V := fun hb => hbC (hVC hb)
+        exact Or.inr ⟨hVC (hVbc.mem_or.resolve_left hbV), hVC (hVbd.mem_or.resolve_left hbV),
+          haC, hbC⟩
+
+/-- The trace of a set on four distinct taxa is the pair of the first two exactly when it contains
+these and not the other two. -/
+theorem inter_four_eq_pair_iff {C : Finset X} {x y z t : X} (hxz : x ≠ z) (hxt : x ≠ t)
+    (hyz : y ≠ z) (hyt : y ≠ t) :
+    C ∩ {x, y, z, t} = {x, y} ↔ x ∈ C ∧ y ∈ C ∧ z ∉ C ∧ t ∉ C := by
+  constructor
+  · intro h
+    have hm : ∀ u, u ∈ C ∩ {x, y, z, t} ↔ u ∈ ({x, y} : Finset X) := fun u => by rw [h]
+    simp only [mem_inter, mem_insert, mem_singleton] at hm
+    refine ⟨((hm x).2 (Or.inl rfl)).1, ((hm y).2 (Or.inr rfl)).1, fun hz => ?_, fun ht => ?_⟩
+    · rcases (hm z).1 ⟨hz, Or.inr (Or.inr (Or.inl rfl))⟩ with h | h
+      exacts [hxz h.symm, hyz h.symm]
+    · rcases (hm t).1 ⟨ht, Or.inr (Or.inr (Or.inr rfl))⟩ with h | h
+      exacts [hxt h.symm, hyt h.symm]
+  · rintro ⟨hx, hy, hz, ht⟩
+    ext u
+    simp only [mem_inter, mem_insert, mem_singleton]
+    constructor
+    · rintro ⟨hu, rfl | rfl | rfl | rfl⟩
+      · exact Or.inl rfl
+      · exact Or.inr rfl
+      · exact absurd hu hz
+      · exact absurd hu ht
+    · rintro (rfl | rfl)
+      · exact ⟨hx, Or.inl rfl⟩
+      · exact ⟨hy, Or.inr (Or.inl rfl)⟩
+
+variable [Fintype X]
+
+set_option linter.unusedSectionVars false in
 /-- `P_G(Q)` is the path between the anchors: for `G↾{a, b, c, d} = ab|cd`, `anchorPath` is the set
 of the edges between the node on `P_G(a, b) ∩ P_G(a, c) ∩ P_G(b, c)` and the node on
 `P_G(b, c) ∩ P_G(b, d) ∩ P_G(c, d)`. -/
@@ -276,7 +439,34 @@ theorem anchorPath_eq_pathEdges (hG : G.tree.leaves.Nodup) {a b c d : X}
     {U V : Finset X} (hU : G.OnLeafPath U a b ∧ G.OnLeafPath U a c ∧ G.OnLeafPath U b c)
     (hV : G.OnLeafPath V b c ∧ G.OnLeafPath V b d ∧ G.OnLeafPath V c d) :
     G.anchorPath (quartetTree a b c d h) = G.pathEdges U V := by
-  sorry
+  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := ne_of_card_four h
+  have hlam := clusters_nested_or_disjoint hG
+  have hq : ({a, b, c, d} : Finset X) = {c, d, a, b} := by
+    ext x
+    simp only [mem_insert, mem_singleton]
+    tauto
+  have hmem : ∀ C : Finset X, C ∩ (quartetTree a b c d h).taxa ∈ (quartetTree a b c d h).val ↔
+      ((a ∈ C ∧ b ∈ C ∧ c ∉ C ∧ d ∉ C) ∨ (c ∈ C ∧ d ∈ C ∧ a ∉ C ∧ b ∉ C)) := fun C => by
+    rw [quartetTree_taxa, quartetTree_val, mem_insert, mem_singleton,
+      inter_four_eq_pair_iff hac had hbc hbd, hq,
+      inter_four_eq_pair_iff hac.symm hbc.symm had.symm hbd.symm]
+  obtain ⟨-, D, hD, hDs⟩ := hs
+  rw [hmem] at hDs
+  refine filter_congr fun C hC => ?_
+  rw [hmem]
+  have hC' := mem_of_mem_erase hC
+  rcases hDs with ⟨haD, hbD, hcD, hdD⟩ | ⟨hcD, hdD, haD, hbD⟩
+  · exact cherry_iff_pathEdges_of_cherry_ab hlam hD haD hbD hcD hdD hU hV hC'
+  · have := cherry_iff_pathEdges_of_cherry_ab hlam hD hdD hcD hbD haD
+      ⟨hV.2.2.symm, hV.2.1.symm, hV.1.symm⟩ ⟨hU.2.2.symm, hU.2.1.symm, hU.1.symm⟩ hC'
+    constructor
+    · rintro (⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩)
+      · exact (this.1 (Or.inr ⟨h2, h1, h4, h3⟩)).symm
+      · exact (this.1 (Or.inl ⟨h2, h1, h4, h3⟩)).symm
+    · intro h'
+      rcases this.2 h'.symm with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩
+      · exact Or.inr ⟨h2, h1, h4, h3⟩
+      · exact Or.inl ⟨h2, h1, h4, h3⟩
 
 end Anchors
 
