@@ -133,6 +133,77 @@ theorem integral_catAvg (f y₀ : ℝ) :
   · simp only [ha, ite_false]
     simp
 
+/-- The average of `balDeep` over the choices of pairs. -/
+def balDeepAvg (h : ℝ → ℝ → ℝ) (x₀ y₀ a b d e g : ℝ) : ℝ :=
+  if a < x₀ then 0 else if b < y₀ then 0
+  else 1 / 6 * (1 / 3 * h (x₀ + g) (y₀ + g + e) + 2 / 3 * h (x₀ + g) (y₀ + g + e + d))
+
+omit hm hM in
+theorem pickAvg_balDeep (x₀ y₀ a b d e g : ℝ) :
+    pickAvg (fun (_ : Fin 3) (j : Fin 3) (k : Fin 6) => balDeep h x₀ y₀ a b d e g j k) =
+      balDeepAvg h x₀ y₀ a b d e g := by
+  unfold pickAvg balDeep balDeepAvg
+  by_cases h1 : a < x₀
+  · simp [h1]
+  · by_cases h2 : b < y₀
+    · simp [h1, h2]
+    · simp only [h1, h2, ite_false]
+      simp [Fin.sum_univ_succ]
+      ring
+
+/-- `z ↦ h(x₀ + x, y₀ + x + z)`. -/
+def deepH (h : ℝ → ℝ → ℝ) (x₀ y₀ : ℝ) (x z : ℝ) : ℝ := h (x₀ + x) (y₀ + x + z)
+
+include hm in
+theorem measurable_deepH (x₀ y₀ : ℝ) : Measurable (Function.uncurry (deepH h x₀ y₀)) :=
+  hm.comp ((measurable_const.add measurable_fst).prodMk
+    ((measurable_const.add measurable_fst).add measurable_snd))
+
+include hm hM in
+/-- **The expectation of `balDeep` as an iterated integral**. -/
+theorem integral_balDeepAvg (x₀ y₀ : ℝ) (hx : 0 ≤ x₀) (hy : 0 ≤ y₀) :
+    ∫ a, ∫ b, ∫ _, ∫ g, ∫ d, ∫ e, balDeepAvg h x₀ y₀ a b d e g ∂expMeasure 3 ∂expMeasure 1
+        ∂expMeasure 6 ∂expMeasure 3 ∂expMeasure 1 ∂expMeasure 1 =
+      exp (-x₀) * exp (-y₀) * (1 / 6 * ∫ g, expAvg (deepH h x₀ y₀) g ∂expMeasure 6) := by
+  have := isProbabilityMeasure_expMeasure (r := 1) one_pos
+  have := isProbabilityMeasure_expMeasure (r := 3) (by norm_num)
+  have := isProbabilityMeasure_expMeasure (r := 6) (by norm_num)
+  have hde : ∀ a b g, ∫ d, ∫ e, balDeepAvg h x₀ y₀ a b d e g ∂expMeasure 3 ∂expMeasure 1 =
+      if a < x₀ then 0 else if b < y₀ then 0 else 1 / 6 * expAvg (deepH h x₀ y₀) g := by
+    intro a b g
+    unfold balDeepAvg
+    split_ifs
+    · simp
+    · simp
+    · have : ∀ d e, (1 / 3 * h (x₀ + g) (y₀ + g + e) + 2 / 3 * h (x₀ + g) (y₀ + g + e + d)) =
+          1 / 3 * deepH h x₀ y₀ g e + 2 / 3 * deepH h x₀ y₀ g (e + d) := by
+        intro d e
+        simp only [deepH, add_assoc]
+      simp_rw [this, integral_const_mul]
+      rw [integral_pair_mix (measurable_deepH hm _ _) (fun x z => hM _ _)]
+  simp_rw [hde, integral_ite_of_isProbability, integral_const_mul]
+  simp only [integral_const, probReal_univ, one_smul]
+  set K := 1 / 6 * ∫ g, expAvg (deepH h x₀ y₀) g ∂expMeasure 6
+  have h1 : ∀ a : ℝ, (if a < x₀ then (0 : ℝ) else ∫ b, (if b < y₀ then 0 else K) ∂expMeasure 1) =
+      if x₀ ≤ a then exp (-y₀) * K else 0 := by
+    intro a
+    have : ∫ b, (if b < y₀ then (0 : ℝ) else K) ∂expMeasure 1 = exp (-y₀) * K := by
+      have e := integral_expMeasure_ite_le one_pos hy (fun _ => K)
+      simp only [integral_const, probReal_univ, one_smul, one_mul] at e
+      rw [← e]
+      refine integral_congr_ae (Filter.Eventually.of_forall fun b => ?_)
+      by_cases hb : b < y₀
+      · simp [hb, not_le.2 hb]
+      · simp [hb, not_lt.1 hb]
+    rw [this]
+    by_cases ha : a < x₀
+    · simp [ha, not_le.2 ha]
+    · simp [ha, not_lt.1 ha]
+  simp_rw [h1]
+  rw [integral_expMeasure_ite_le one_pos hx (fun _ => exp (-y₀) * K)]
+  simp only [integral_const, probReal_univ, one_smul, one_mul]
+  ring
+
 end Bounded
 
 end Wastral

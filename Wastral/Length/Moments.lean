@@ -320,6 +320,51 @@ theorem integral_density_caterpillar_eq_normal {f y₀ : ℝ} (hf : 0 ≤ f) (hy
   linear_combination (1 / 3 * ∫ c, (if c < y₀ then expAvg h (f + c) else 0) ∂expMeasure 3) * k1 +
     (1 / 6 * ∫ g, expAvg (shiftedH h (f + y₀)) g ∂expMeasure 6) * k2
 
+include hm in
+theorem measurable_balDeep (x₀ y₀ : ℝ) (j : Fin 3) (k : Fin 6) :
+    Measurable fun v : Fin 6 → ℝ => balDeep h x₀ y₀ (v 0) (v 1) (v 3) (v 4) (v 5) j k := by
+  have m : ∀ n : Fin 6, Measurable fun v : Fin 6 → ℝ => v n := fun n => measurable_pi_apply n
+  unfold balDeep
+  refine Measurable.ite (measurableSet_lt (m 0) measurable_const) measurable_const
+    (Measurable.ite (measurableSet_lt (m 1) measurable_const) measurable_const
+      (Measurable.ite (MeasurableSet.const _) (Measurable.ite (MeasurableSet.const _)
+        (measurable_comp₂ hm (measurable_const.add (m 5)) ((measurable_const.add (m 5)).add (m 4)))
+        (measurable_comp₂ hm (measurable_const.add (m 5))
+          (((measurable_const.add (m 5)).add (m 4)).add (m 3)))) measurable_const))
+
+include hM in
+theorem abs_balDeep_le (x₀ y₀ a b d e g : ℝ) (j : Fin 3) (k : Fin 6) :
+    |balDeep h x₀ y₀ a b d e g j k| ≤ M := by
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0 0)
+  unfold balDeep
+  split_ifs <;> first | exact hM _ _ | simpa using hM0
+
+/-- The right side of the densities of the deep scenario of the balanced tree, computed. -/
+theorem integral_density_balanced_deep {x₀ y₀ : ℝ} :
+    ∫ x in Set.Ioi x₀, ∫ y in Set.Ioi (y₀ + (x - x₀)),
+        h x y * exp (-x₀ - y₀) * exp (-6 * (x - x₀)) * exp (-((y - y₀) - (x - x₀))) =
+      exp (-x₀) * exp (-y₀) * (1 / 6 * ∫ g, expAvg (deepH h x₀ y₀) g ∂expMeasure 6) := by
+  have hin : ∀ x, ∫ y in Set.Ioi (y₀ + (x - x₀)),
+      h x y * exp (-x₀ - y₀) * exp (-6 * (x - x₀)) * exp (-((y - y₀) - (x - x₀))) =
+      exp (-x₀ - y₀) * exp (-6 * (x - x₀)) *
+        expAvg (fun x u => h x (y₀ + (x - x₀) + u)) x := by
+    intro x
+    rw [setIntegral_Ioi_eq_add, expAvg, integral_expMeasure one_pos, ← integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ioi fun u _ => ?_
+    rw [show -((y₀ + (x - x₀) + u - y₀) - (x - x₀)) = -(1 * u) by ring]
+    ring
+  simp_rw [hin]
+  rw [setIntegral_Ioi_eq_add]
+  have hg : ∀ g, exp (-x₀ - y₀) * exp (-6 * (x₀ + g - x₀)) *
+      expAvg (fun x u => h x (y₀ + (x - x₀) + u)) (x₀ + g) =
+      exp (-x₀ - y₀) * (exp (-(6 * g) + 0) * expAvg (deepH h x₀ y₀) g) := by
+    intro g
+    simp only [expAvg, deepH, add_sub_cancel_left, add_zero]
+    ring_nf
+  simp_rw [hg]
+  rw [integral_const_mul, setIntegral_exp_mul_eq_integral_expMeasure (by norm_num : (0 : ℝ) < 6),
+    exp_zero, show -x₀ - y₀ = -x₀ + -y₀ by ring, exp_add]
+
 end DensityProofs
 
 /-- **The densities of the unbalanced case** (`supp:fX`). For the caterpillar, the joint
@@ -385,7 +430,31 @@ theorem supp_fX_balanced_deep {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesT
           h (S.heightAB ω) (S.heightCD ω) else 0) ∂sourcesLaw =
       ∫ x in Set.Ioi x₀, ∫ y in Set.Ioi (y₀ + (x - x₀)),
         h x y * exp (-x₀ - y₀) * exp (-6 * (x - x₀)) * exp (-((y - y₀) - (x - x₀))) := by
-  sorry
+  subst hbal
+  obtain ⟨M, hM⟩ := hb
+  have hS' := hS
+  obtain ⟨hx, hy, hla, hlb, hlc, hld⟩ := hS'
+  have hn : (balanced x₀ y₀ la lb lc ld).nodeHeight {2, 3} = x₀ - y₀ := by
+    simp +decide [nodeHeight]
+  have hL : ∫ ω, (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} ∧
+      x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧ y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω
+      then h ((balanced x₀ y₀ la lb lc ld).heightAB ω) ((balanced x₀ y₀ la lb lc ld).heightCD ω)
+      else 0) ∂sourcesLaw =
+      ∫ ω, (fun a b (_ : ℝ) d e g (_ : Fin 3) (j : Fin 3) (k : Fin 6) =>
+        balDeep h x₀ y₀ a b d e g j k) (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
+        (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2) ∂sourcesLaw := by
+    refine integral_congr_ae (ae_posClocks.mono fun ω hω => ?_)
+    have e1 := coalescesFirst01_of_term (geneTree_balanced x₀ y₀ la lb lc ld ω)
+      (balTerm_wellTimed hS hω) (balHTree_leafs ..)
+    have e2 := balanced_mrcaHeight hS hω (P := {0, 1}) (insert_nonempty _ _)
+    have e3 := balanced_mrcaHeight hS hω (P := {2, 3}) (insert_nonempty _ _)
+    obtain ⟨h1, h2, -, h4, h5, h6⟩ := hω
+    simp only [heightAB, heightCD, hn, e2, e3, e1]
+    exact bal_deep hx hy h1 h2 h4 h5 h6 _ _ h
+  rw [hL, integral_sourcesLaw_coords' _ (fun i j k => measurable_balDeep hm x₀ y₀ j k)
+    (fun a b c d e g i j k => abs_balDeep_le hM x₀ y₀ a b d e g j k)]
+  simp_rw [pickAvg_balDeep]
+  rw [integral_balDeepAvg hm hM x₀ y₀ hx hy, integral_density_balanced_deep]
 
 /-! ### Symmetry and equations (11)-(14) -/
 
