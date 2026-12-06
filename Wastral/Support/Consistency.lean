@@ -297,25 +297,14 @@ theorem inconsistent_of_reversed_gap (hX : Fintype.card X = 4) {P : Measure Ω}
 
 /-! ### Samples of the support model -/
 
-/-- A random quantity of the support model is measurable when it is measurable in the quality `α`
-for each pair of topologies. -/
-theorem measurable_onSample {f : ℝ → Fin 3 → Fin 3 → ℝ}
-    (hf : ∀ t e, Measurable fun α => f α t e) : Measurable (onSample f) :=
-  measurable_from_prod_countable_left fun y => hf y.1 y.2
-
 /-- The indicator `δ_G(j)` is measurable on the sample space of the support model. -/
 theorem measurable_onSample_deltaEst (j : Fin 3) : Measurable (onSample (deltaEst j)) :=
-  measurable_onSample fun _ _ => measurable_const
+  (continuous_onSample (continuous_deltaEst j)).measurable
 
 /-- The weight `w_G(j)` is measurable on the sample space of the support model. -/
 theorem measurable_onSample_weightEst (p : Fin 3 → ℝ) (j : Fin 3) :
-    Measurable (onSample (weightEst p j)) := by
-  refine measurable_onSample fun t e => ?_
-  by_cases h : e = j
-  · simp only [weightEst, estProb, h, ↓reduceIte]
-    fun_prop
-  · simp only [weightEst, h, ↓reduceIte]
-    exact measurable_const
+    Measurable (onSample (weightEst p j)) :=
+  (continuous_onSample (continuous_weightEst p j)).measurable
 
 /-- The indicator `δ_G(j)` is at most `1` in absolute value. -/
 theorem abs_onSample_deltaEst_le (j : Fin 3) (x : ℝ × Fin 3 × Fin 3) :
@@ -327,15 +316,13 @@ theorem abs_onSample_deltaEst_le (j : Fin 3) (x : ℝ × Fin 3 × Fin 3) :
 theorem abs_onSample_weightEst_le {p : Fin 3 → ℝ} {β : ℝ} (hp : IsBiasBounded p β) (j : Fin 3)
     {x : ℝ × Fin 3 × Fin 3} (hx : x.1 ∈ Set.Icc (0 : ℝ) 1) :
     |onSample (weightEst p j) x| ≤ 1 := by
-  obtain ⟨hx0, hx1⟩ := hx
-  have hpe : p x.2.2 ≤ 1 := by
-    rw [← hp.sum_eq_one]
-    exact single_le_sum (fun i _ => hp.nonneg i) (mem_univ _)
-  have hpe0 := hp.nonneg x.2.2
-  have h1 : 0 ≤ (1 - x.1) * p x.2.2 := mul_nonneg (by linarith) hpe0
-  have h2 : (1 - x.1) * p x.2.2 ≤ 1 - x.1 := by nlinarith
-  simp only [onSample, weightEst, estProb]
-  split_ifs <;> rw [abs_le] <;> constructor <;> nlinarith
+  have h0 := estProb_nonneg hp hx x.2.1 x.2.2
+  have h1 := estProb_le_one hp hx x.2.1 x.2.2
+  simp only [onSample, weightEst]
+  split_ifs
+  · rw [abs_of_nonneg h0]
+    exact h1
+  · simp
 
 /-- The outcome `(α, t, e)` with its quality clamped to `[0, 1]`. -/
 def clampSample (x : ℝ × Fin 3 × Fin 3) : ℝ × Fin 3 × Fin 3 := (max 0 (min x.1 1), x.2)
@@ -354,36 +341,30 @@ theorem clampSample_of_mem {x : ℝ × Fin 3 × Fin 3} (h : x.1 ∈ Set.Icc (0 :
   obtain ⟨a, b⟩ := x
   simp only [clampSample, min_eq_left h.2, max_eq_right h.1]
 
-/-- Under the support model, the quality is almost surely in `[0, 1]`. -/
-theorem ae_mem_Icc_supportModel {μ : Measure ℝ} (hμ : μ (Set.Icc 0 1)ᶜ = 0) (θ : ℝ)
-    (p : Fin 3 → ℝ) : ∀ᵐ x ∂supportModel μ θ p, x.1 ∈ Set.Icc (0 : ℝ) 1 := by
-  rw [ae_iff]
-  have hm : MeasurableSet {x : ℝ × Fin 3 × Fin 3 | ¬ x.1 ∈ Set.Icc (0 : ℝ) 1} :=
-    measurable_fst measurableSet_Icc.compl
-  simp only [supportModel, _root_.sum_apply]
-  refine sum_eq_zero fun t _ => sum_eq_zero fun e _ => ?_
-  rw [Measure.map_apply (by fun_prop) hm]
-  exact withDensity_absolutelyContinuous _ _ hμ
-
 /-- Under the support model, clamping changes the outcome only on a null set. -/
-theorem ae_clampSample_eq {μ : Measure ℝ} (hμ : μ (Set.Icc 0 1)ᶜ = 0) (θ : ℝ)
-    (p : Fin 3 → ℝ) : ∀ᵐ x ∂supportModel μ θ p, clampSample x = x :=
-  (ae_mem_Icc_supportModel hμ θ p).mono fun _ hx => clampSample_of_mem hx
+theorem ae_clampSample_eq {μ : Measure ℝ} (hμ : μ (Set.Icc 0 1)ᶜ = 0) {θ β : ℝ}
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {p : Fin 3 → ℝ} (hp : IsBiasBounded p β) :
+    ∀ᵐ x ∂supportModel μ θ p, clampSample x = x :=
+  (ae_supportModel_mem_Icc hμ hθ hp).mono fun _ hx => clampSample_of_mem hx
 
 /-- A measurable random quantity of the support model that is at most `1` in absolute value for
 the qualities in `[0, 1]` is integrable. -/
-theorem integrable_onSample {μ : Measure ℝ} (hμ : μ (Set.Icc 0 1)ᶜ = 0) {θ : ℝ}
-    {p : Fin 3 → ℝ} [IsFiniteMeasure (supportModel μ θ p)] {f : ℝ → Fin 3 → Fin 3 → ℝ}
+theorem integrable_onSample {μ : Measure ℝ} (hμ : μ (Set.Icc 0 1)ᶜ = 0) {θ β : ℝ}
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {p : Fin 3 → ℝ} (hp : IsBiasBounded p β)
+    [IsFiniteMeasure (supportModel μ θ p)] {f : ℝ → Fin 3 → Fin 3 → ℝ}
     (hf : Measurable (onSample f))
     (hb : ∀ x : ℝ × Fin 3 × Fin 3, x.1 ∈ Set.Icc (0 : ℝ) 1 → |onSample f x| ≤ 1) :
     Integrable (onSample f) (supportModel μ θ p) :=
   Integrable.of_bound hf.aestronglyMeasurable 1
-    ((ae_mem_Icc_supportModel hμ θ p).mono fun x hx => by rw [Real.norm_eq_abs]; exact hb x hx)
+    ((ae_supportModel_mem_Icc hμ hθ hp).mono fun x hx => by
+      rw [Real.norm_eq_abs]
+      exact hb x hx)
 
 /-- The expectation of a random quantity of a clamped outcome of the support model is its
 expectation under the support model. -/
 theorem integral_onSample_clampSample {P : Measure Ω} {μ : Measure ℝ}
-    (hμ : μ (Set.Icc 0 1)ᶜ = 0) {θ : ℝ} {p : Fin 3 → ℝ} {g : Ω → ℝ × Fin 3 × Fin 3}
+    (hμ : μ (Set.Icc 0 1)ᶜ = 0) {θ β : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {p : Fin 3 → ℝ}
+    (hp : IsBiasBounded p β) {g : Ω → ℝ × Fin 3 × Fin 3}
     (hg : Measurable g) (hlaw : P.map g = supportModel μ θ p) {f : ℝ → Fin 3 → Fin 3 → ℝ}
     (hf : Measurable (onSample f)) :
     ∫ ω, onSample f (clampSample (g ω)) ∂P = ∫ x, onSample f x ∂supportModel μ θ p := by
@@ -392,7 +373,7 @@ theorem integral_onSample_clampSample {P : Measure Ω} {μ : Measure ℝ}
         (integral_map hg.aemeasurable (hf.comp measurable_clampSample).aestronglyMeasurable).symm
     _ = ∫ x, onSample f x ∂supportModel μ θ p := by
         rw [hlaw]
-        exact integral_congr_ae ((ae_clampSample_eq hμ θ p).mono fun x hx => by simp only [hx])
+        exact integral_congr_ae ((ae_clampSample_eq hμ hθ hp).mono fun x hx => by simp only [hx])
 
 omit [Fintype X] in
 /-- Samples of quartet weights that agree almost surely give the same probabilities to every
@@ -526,7 +507,7 @@ theorem theorem1_four_taxa {P : Measure Ω} [IsProbabilityMeasure P] {μ : Measu
   -- the outcomes with their qualities clamped to `[0, 1]`, equal to them almost surely
   let g' : ℕ → Ω → ℝ × Fin 3 × Fin 3 := fun i ω => clampSample (g i ω)
   have hae : ∀ᵐ ω ∂P, ∀ i, g' i ω = g i ω := ae_all_iff.2 fun i =>
-    ae_of_ae_map (hg i).aemeasurable (by rw [hlaw i]; exact ae_clampSample_eq hμ _ _)
+    ae_of_ae_map (hg i).aemeasurable (by rw [hlaw i]; exact ae_clampSample_eq hμ hθ hp)
   have hcongr : ∀ (f : Fin 3 → ℝ → Fin 3 → Fin 3 → ℝ) (Φ : (QuartetTree (Fin 4) → ℝ) → Prop)
       (k : ℕ), P {ω | Φ (sampleScore (fun i ω => quartetWeights4 f (g i ω)) k ω)} =
         P {ω | Φ (sampleScore (fun i ω => quartetWeights4 f (g' i ω)) k ω)} := fun f Φ k =>
@@ -550,7 +531,7 @@ theorem theorem1_four_taxa {P : Measure Ω} [IsProbabilityMeasure P] {μ : Measu
         ∫ x, onSample (f j) x ∂supportModel μ (1 / 4) p := by
     intro f hfm j
     simp only [g', quartetWeights4_quartet4]
-    exact integral_onSample_clampSample hμ (hg 0) (hlaw 0) (hfm j)
+    exact integral_onSample_clampSample hμ hθ hp (hg 0) (hlaw 0) (hfm j)
   have hd := hsample deltaEst measurable_onSample_deltaEst
     (fun j x _ => abs_onSample_deltaEst_le j x)
   have hw := hsample (weightEst p) (measurable_onSample_weightEst p)
@@ -567,8 +548,8 @@ theorem theorem1_four_taxa {P : Measure Ω} [IsProbabilityMeasure P] {μ : Measu
         ∫ x, onSample (deltaEst 1) x ∂supportModel μ (1 / 4) p = -1 / 120 := by
       have hb : ∀ j (x : ℝ × Fin 3 × Fin 3), x.1 ∈ Set.Icc (0 : ℝ) 1 →
           |onSample (deltaEst j) x| ≤ 1 := fun j x _ => abs_onSample_deltaEst_le j x
-      rw [← integral_sub (integrable_onSample hμ (measurable_onSample_deltaEst 0) (hb 0))
-        (integrable_onSample hμ (measurable_onSample_deltaEst 1) (hb 1))]
+      rw [← integral_sub (integrable_onSample hμ hθ hp (measurable_onSample_deltaEst 0) (hb 0))
+        (integrable_onSample hμ hθ hp (measurable_onSample_deltaEst 1) (hb 1))]
       have hF : Measurable fun x => onSample (deltaEst 0) x - onSample (deltaEst 1) x :=
         (measurable_onSample_deltaEst 0).sub (measurable_onSample_deltaEst 1)
       rw [integral_supportModel hμ hθ hp hF ⟨2, fun x => by
@@ -606,8 +587,8 @@ theorem theorem1_four_taxa {P : Measure Ω} [IsProbabilityMeasure P] {μ : Measu
       have h2 : ∫ x, onSample (weightEst p 0 - weightEst p j) x ∂supportModel μ (1 / 4) p =
           ∫ x, onSample (weightEst p 0) x ∂supportModel μ (1 / 4) p -
             ∫ x, onSample (weightEst p j) x ∂supportModel μ (1 / 4) p :=
-        integral_sub (integrable_onSample hμ (measurable_onSample_weightEst p 0) (hb 0))
-          (integrable_onSample hμ (measurable_onSample_weightEst p j) (hb j))
+        integral_sub (integrable_onSample hμ hθ hp (measurable_onSample_weightEst p 0) (hb 0))
+          (integrable_onSample hμ hθ hp (measurable_onSample_weightEst p j) (hb j))
       have hv := variance_nonneg id μ
       rw [h2] at h1
       nlinarith
@@ -709,9 +690,9 @@ theorem theorem1_consistency {P : Measure Ω} [IsProbabilityMeasure P] {S : Fins
           ∂supportModel (μ s) (θ s) (p s) =
         ∫ x, onSample (weightEst (p s) 0) x ∂supportModel (μ s) (θ s) (p s) -
           ∫ x, onSample (weightEst (p s) j) x ∂supportModel (μ s) (θ s) (p s) :=
-      integral_sub (integrable_onSample (hmodel.support s hs)
+      integral_sub (integrable_onSample (hmodel.support s hs) ⟨hθ0, hθ1⟩ (hmodel.bias s hs)
         (measurable_onSample_weightEst _ 0) (hb 0)) (integrable_onSample (hmodel.support s hs)
-          (measurable_onSample_weightEst _ j) (hb j))
+          ⟨hθ0, hθ1⟩ (hmodel.bias s hs) (measurable_onSample_weightEst _ j) (hb j))
     rw [h2] at h1
     rw [boundWeighted, Real.sq_sqrt (variance_nonneg _ _)] at hpos
     linarith
@@ -836,6 +817,6 @@ theorem exists_followsSupportModel {S : Finset (Finset X)} (hS : IsBinaryTree S)
       (measurePreserving_eval ν (e d)).map_eq]
     have hνd : ν (e d) = supportModel (μ s) (θ s) (p s) := by
       simp only [ν, Equiv.symm_apply_apply, d]
-    rw [hνd, Measure.map_congr (ae_clampSample_eq (hμ1 s hs) (θ s) (p s)), Measure.map_id']
+    rw [hνd, Measure.map_congr (ae_clampSample_eq (hμ1 s hs) (hθ s hs) (hp s hs)), Measure.map_id']
 
 end Wastral
