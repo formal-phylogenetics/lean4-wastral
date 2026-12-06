@@ -516,7 +516,7 @@ theorem theorem1_four_taxa {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 /-! ### Weighting by length -/
 
 /-- **The coalescent construction gives the multispecies coalescent's quartet probabilities.**
-For a valid species tree with internal branch `f > 0`, the true gene tree displays `ab|cd` with
+For a valid species tree with internal branch `f`, the true gene tree displays `ab|cd` with
 probability `1 - (2/3) e^{-f}` and each of `ac|bd`, `ad|bc` with probability `(1/3) e^{-f}`. -/
 theorem quartet_probabilities (S : QuartetSpeciesTree) (hS : S.IsValid) :
     sourcesLaw.real {ω | (S.geneTree ω).tree.Displays {0, 1} {2, 3}} =
