@@ -39,9 +39,9 @@ name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.37.0-rc1"
 
-# Every module of the project is in Wastral/, but its Challenge, its Solution and the bridge
-# between them, which are in palomar/ (lean4-phylogenetics, docs/CONVENTIONS.md, Sections 2 and 3).
-# Lake fails on a glob whose directory, or a root whose file, does not exist.
+# Every module of the project is in Wastral/, but its Challenge and its Solution, which are in
+# palomar/ (lean4-phylogenetics, docs/CONVENTIONS.md, Sections 2 and 3). Lake fails on a glob whose
+# directory, or a root whose file, does not exist.
 
 # The paper's library, in the namespace Wastral: general mathematics in Wastral/Basic/, the
 # results the paper cites in Wastral/External/, the definitions of the Challenge in
@@ -51,10 +51,9 @@ name = "Wastral"
 globs = ["Wastral.+"]
 
 # The paper's Challenge and Solution, the modules Wastral.Challenge and Wastral.Solution of
-# the source directory palomar/ (Comparator: palomar/Wastral/comparator.json), with the modules
-# under the root Wastral.Challenge (Wastral.Challenge.Bridge, which ties the Challenge's
-# definitions to the library's). Declared last: Lake gives a module to the last library whose
-# patterns match it, and the glob above matches these names when the paper's name is the root.
+# the source directory palomar/ (Comparator: palomar/Wastral/comparator.json). Declared last:
+# Lake gives a module to the last library whose patterns match it, and the glob above matches
+# these names when the paper's name is the root.
 [[lean_lib]]
 name = "Palomar"
 srcDir = "palomar"

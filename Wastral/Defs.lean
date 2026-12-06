@@ -11,7 +11,7 @@ are in the namespace `WastralChallenge`, with the Challenge's theorems.
 
 This module imports exactly what the Challenge imports: Lean, Mathlib, and nothing from this
 project, from `Phylogenetics` or from any other repository of the collection. The library proves
-that these definitions agree with its own (`Wastral.Challenge.Bridge`).
+that these definitions agree with its own (`Wastral.ChallengeBridge`).
 
 ## Conventions
 

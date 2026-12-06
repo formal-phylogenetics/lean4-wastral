@@ -1,7 +1,7 @@
 module
 
 public import Wastral.Defs
-public import Wastral.Challenge.Bridge
+public import Wastral.ChallengeBridge
 public import Wastral.Score.Defs
 public import Wastral.Support.Model
 public import Wastral.Support.Theorem1
@@ -17,7 +17,7 @@ public import Wastral.Length.Theorem2
 
 Restates each theorem of `Wastral.Challenge` word for word, in the namespace `WastralChallenge`,
 and proves it from the library's corresponding theorem (formalize-math-paper, Phase 6), through the
-agreement of the Challenge's definitions with those of the library (`Wastral.Challenge.Bridge`). It
+agreement of the Challenge's definitions with those of the library (`Wastral.ChallengeBridge`). It
 is the entry point of the library's results on weighting.
 
 * `prop1_unweighted`, `prop1_weighted`, `prop1_weighted_false`: `Wastral.prop1_unweighted`,
