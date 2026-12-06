@@ -27,6 +27,13 @@ name = "Allman2011"
 git = "https://github.com/formal-phylogenetics/lean4-allman2011"
 rev = "d4ada2c6cbbb5b8629eb9740dc5d5a9984a06a78"
 
+# ASTRAL (Mirarab et al. 2014), formalized: the four-taxon reductions of the multispecies
+# coalescent, renaming species, and the NP-hardness of MQSST, which this paper's Discussion uses.
+[[require]]
+name = "Astral"
+git = "https://github.com/formal-phylogenetics/lean4-astral"
+rev = "c11115348625d6d5ef6ddac4ccaf24526cc93424"
+
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
