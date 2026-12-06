@@ -2,6 +2,7 @@ module
 
 public import Wastral.Length.Model
 public import Wastral.Length.Densities
+public import Wastral.Basic.Probability.LaplaceDerivative
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.IdentDistrib
 
@@ -2047,6 +2048,145 @@ theorem topoY_standardizedMean :
   exact abs_topo_ratio_sub_le hf hf1
 
 /-! ### Matching gene trees have shorter terminal branches (`length:shorter`) -/
+
+theorem hasDerivAt_naiveMean (L f : ℝ) :
+    HasDerivAt (fun lam => naiveMean lam L f)
+      (-L * (1 - exp (-f)) + 2 * f * exp (-f) - 4 * (1 - exp (-f))) 0 := by
+  unfold naiveMean
+  have h1 : HasDerivAt (fun lam : ℝ => exp (-lam * L)) (-L) 0 := by
+    have := ((hasDerivAt_id' (0 : ℝ)).neg.mul_const L).exp
+    convert this using 1
+    simp
+  have h2 : HasDerivAt (fun lam : ℝ => 1 - exp (-(1 + 2 * lam) * f)) (2 * f * exp (-f)) 0 := by
+    have := ((((((hasDerivAt_id' (0 : ℝ)).const_mul 2).const_add 1).neg).mul_const f).exp
+      ).const_sub 1
+    convert this using 1
+    simp; ring
+  have h3 : HasDerivAt (fun lam : ℝ => (1 + 2 * lam) ^ 2) 4 0 := by
+    have := (((hasDerivAt_id' (0 : ℝ)).const_mul 2).const_add 1).pow 2
+    convert this using 1
+    simp; ring
+  have := (h1.mul h2).div h3 (by norm_num)
+  convert this using 1
+  simp
+  ring
+
+theorem hasDerivAt_naiveAltWeight (L f : ℝ) :
+    HasDerivAt (fun lam => naiveAltWeight lam L f)
+      (exp (-f) / 3 * (-2 * f - L - 8 / 3)) 0 := by
+  unfold naiveAltWeight
+  have h1 : HasDerivAt (fun lam : ℝ => exp (-((1 + 2 * lam) * f) - lam * L))
+      ((-2 * f - L) * exp (-f)) 0 := by
+    have := ((((((hasDerivAt_id' (0 : ℝ)).const_mul 2).const_add 1).mul_const f).neg).sub
+      ((hasDerivAt_id' (0 : ℝ)).mul_const L)).exp
+    convert this using 1
+    simp; ring
+  have h2 : HasDerivAt (fun lam : ℝ => (1 + 2 * lam) * (3 + 2 * lam)) 8 0 := by
+    have := (((hasDerivAt_id' (0 : ℝ)).const_mul 2).const_add 1).mul
+      (((hasDerivAt_id' (0 : ℝ)).const_mul 2).const_add 3)
+    convert this using 1
+    simp; ring
+  have := h1.div h2 (by norm_num)
+  convert this using 1
+  simp
+  ring
+
+
+
+theorem cherryLength_scaleLength (G : GeneTreeData (Fin 4)) (t : ℝ) (s : QuartetTree (Fin 4)) :
+    (G.scaleLength t).cherryLength s = t * G.cherryLength s := by
+  simp only [GeneTreeData.cherryLength, GeneTreeData.pairLength, GeneTreeData.scaleLength,
+    GeneTreeData.edges, Finset.mul_sum]
+
+theorem weightLength_scaleLength (G : GeneTreeData (Fin 4)) (t : ℝ) (s : QuartetTree (Fin 4)) :
+    (G.scaleLength t).weightLength s = exp (-(t * G.cherryLength s)) * G.delta s := by
+  rw [GeneTreeData.weightLength, cherryLength_scaleLength]
+  rfl
+
+/-- The CU cherry lengths of the true gene tree are almost surely nonnegative. -/
+theorem ae_cherryLength_nonneg {S : QuartetSpeciesTree} (hS : S.IsValid)
+    (s : QuartetTree (Fin 4)) :
+    ∀ᵐ ω ∂sourcesLaw, 0 ≤ (S.geneTree ω).toGeneTreeData.cherryLength s := by
+  filter_upwards [(S.geneTree_isValid hS).2] with ω hω
+  refine Finset.sum_nonneg fun P _ => Finset.sum_nonneg fun C hC => ?_
+  exact hω.len_nonneg C (Finset.mem_filter.1 hC).1
+
+theorem aestronglyMeasurable_cherryLength {S : QuartetSpeciesTree} (hS : S.IsValid)
+    {s : QuartetTree (Fin 4)} {a b c d : Fin 4} (hs : s.val = {{a, b}, {c, d}}) (hab : a ≠ b)
+    (hcd : c ≠ d) (hne : ({a, b} : Finset (Fin 4)) ≠ {c, d}) :
+    AEStronglyMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.cherryLength s) sourcesLaw := by
+  refine ((measurable_term (Ψ := fun T => (2 * T.mrca S.leafH {a, b} - S.leafH a - S.leafH b) +
+    (2 * T.mrca S.leafH {c, d} - S.leafH c - S.leafH d)) (fun hF =>
+      ((((hF.measurable_mrca _ _).const_mul 2).sub_const _).sub_const _).add
+        ((((hF.measurable_mrca _ _).const_mul 2).sub_const _).sub_const _)) S
+    ).aestronglyMeasurable).congr (ae_posClocks.mono fun ω hω => ?_)
+  beta_reduce
+  rw [S.geneTree_eq_term ω, (term_wellTimed hS hω).cherryLength (S.term_leafs ω) hs hab hcd hne]
+
+/-- The expectation against the law conditioned on a null measurable set. -/
+theorem integral_cond_eq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {s : Set Ω}
+    (hs : NullMeasurableSet s μ) (g : Ω → ℝ) :
+    ∫ x, g x ∂(ProbabilityTheory.cond μ s) = (μ.real s)⁻¹ * ∫ x, g x * s.indicator 1 x ∂μ := by
+  rw [ProbabilityTheory.cond, integral_smul_measure, smul_eq_mul, ENNReal.toReal_inv, ← measureReal_def,
+    ← integral_indicator₀ hs]
+  congr 2
+  funext x
+  by_cases hx : x ∈ s <;> simp [hx]
+
+/-- **The expectation of the CU cherry length on the event that the gene tree displays a quartet
+tree**, from the derivative at `0` of the expectation of its length weight as a function of the
+multiplier. -/
+theorem integral_cherryLength_mul_delta {S : QuartetSpeciesTree} (hS : S.IsValid)
+    {s : QuartetTree (Fin 4)} {a b c d : Fin 4} (hs : s.val = {{a, b}, {c, d}}) (hab : a ≠ b)
+    (hcd : c ≠ d) (hne : ({a, b} : Finset (Fin 4)) ≠ {c, d})
+    (hDm : AEStronglyMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta s) sourcesLaw)
+    {Φ : ℝ → ℝ} {Φ' : ℝ}
+    (hΦ : ∀ t, 0 ≤ t → ∫ ω, (S.naiveGeneTree t ω).weightLength s ∂sourcesLaw = Φ t)
+    (hd : HasDerivAt Φ Φ' 0) :
+    ∫ ω, (S.geneTree ω).toGeneTreeData.cherryLength s *
+      (S.geneTree ω).toGeneTreeData.delta s ∂sourcesLaw = -Φ' := by
+  refine (integral_mul_eq_neg_deriv (aestronglyMeasurable_cherryLength hS hs hab hcd hne) hDm
+    (ae_cherryLength_nonneg hS s) (Filter.Eventually.of_forall fun ω => ?_)
+    (Filter.Eventually.of_forall fun ω => ?_) (fun t ht => ?_) hd).2
+  · simp only [GeneTreeData.delta]; split_ifs <;> norm_num
+  · simp only [GeneTreeData.delta]; split_ifs <;> norm_num
+  · rw [← hΦ t ht]
+    simp only [naiveGeneTree, weightLength_scaleLength]
+
+/-- The conditional expectation of the CU cherry length given that the gene tree displays a
+quartet tree. -/
+theorem integral_cherryLength_cond {S : QuartetSpeciesTree} (hS : S.IsValid)
+    {s : QuartetTree (Fin 4)} {a b c d : Fin 4} (hs : s.val = {{a, b}, {c, d}}) (hab : a ≠ b)
+    (hcd : c ≠ d) (hne : ({a, b} : Finset (Fin 4)) ≠ {c, d})
+    (hDm : AEStronglyMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta s) sourcesLaw)
+    {Φ : ℝ → ℝ} {Φ' : ℝ}
+    (hΦ : ∀ t, 0 ≤ t → ∫ ω, (S.naiveGeneTree t ω).weightLength s ∂sourcesLaw = Φ t)
+    (hd : HasDerivAt Φ Φ' 0) :
+    ∫ ω, (S.geneTree ω).toGeneTreeData.cherryLength s
+        ∂(ProbabilityTheory.cond sourcesLaw {ω | (S.geneTree ω).toGeneTreeData.Displays s}) =
+      (Φ 0)⁻¹ * -Φ' := by
+  have hs' : NullMeasurableSet {ω | (S.geneTree ω).toGeneTreeData.Displays s} sourcesLaw := by
+    have h := hDm.aemeasurable.nullMeasurable (measurableSet_singleton (1 : ℝ))
+    have hset : (fun ω => (S.geneTree ω).toGeneTreeData.delta s) ⁻¹' {1} =
+        {ω | (S.geneTree ω).toGeneTreeData.Displays s} := by
+      ext ω
+      simp [GeneTreeData.delta]
+    rwa [hset] at h
+  have hind : ∀ ω, {ω | (S.geneTree ω).toGeneTreeData.Displays s}.indicator 1 ω =
+      (S.geneTree ω).toGeneTreeData.delta s := fun ω => by
+    simp [Set.indicator, GeneTreeData.delta]
+  have hP : sourcesLaw.real {ω | (S.geneTree ω).toGeneTreeData.Displays s} = Φ 0 := by
+    rw [← hΦ 0 le_rfl]
+    have : ∫ ω, (S.naiveGeneTree 0 ω).weightLength s ∂sourcesLaw =
+        ∫ ω, {ω | (S.geneTree ω).toGeneTreeData.Displays s}.indicator 1 ω ∂sourcesLaw := by
+      refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
+      simp only [naiveGeneTree, weightLength_scaleLength, zero_mul, neg_zero, exp_zero, one_mul]
+      exact (hind ω).symm
+    rw [this, integral_indicator₀ hs']
+    simp
+  rw [integral_cond_eq hs', hP]
+  simp_rw [hind]
+  rw [integral_cherryLength_mul_delta hS hs hab hcd hne hDm hΦ hd]
 
 /-- **Gene trees that match the species tree have shorter CU terminal branch lengths on average**
 (`length:shorter`, "Weighting by length"). In coalescent units, the expected total length
