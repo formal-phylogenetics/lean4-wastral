@@ -26,17 +26,21 @@ def catSwapAB (f y₀ : ℝ) (ω : Sources) : Sources :=
       else ω.2.1 P),
     fun P => if P = 2 then swapAB4 (ω.2.2 2) else ω.2.2 P)
 
+/-- `catSwapAB` keeps the waiting times. -/
 @[simp] theorem catSwapAB_clock (f y₀ : ℝ) (ω : Sources) (P k : Fin 3) :
     (catSwapAB f y₀ ω).clock P k = ω.clock P k := rfl
 
+/-- `catSwapAB` on the pair chosen among three lineages in `q–r`. -/
 theorem catSwapAB_pick3_one (f y₀ : ℝ) (ω : Sources) :
     (catSwapAB f y₀ ω).pick3 1 = swap12 (ω.pick3 1) := rfl
 
+/-- `catSwapAB` on the pair chosen among three lineages in the root population. -/
 theorem catSwapAB_pick3_two (f y₀ : ℝ) (ω : Sources) :
     (catSwapAB f y₀ ω).pick3 2 = if ¬ ω.clock 0 0 < f ∧ ¬ ω.clock 1 1 < y₀ ∧ ω.pick4 2 = 5 then
       swap12 (ω.pick3 2) else ω.pick3 2 := by
   simp [catSwapAB, Sources.pick3, Sources.pick4]
 
+/-- `catSwapAB` on the pair chosen among four lineages in the root population. -/
 theorem catSwapAB_pick4_two (f y₀ : ℝ) (ω : Sources) :
     (catSwapAB f y₀ ω).pick4 2 = swapAB4 (ω.pick4 2) := rfl
 
@@ -48,15 +52,18 @@ def balSwapAB (x₀ y₀ : ℝ) (ω : Sources) : Sources :=
       else ω.2.1 P),
     fun P => if P = 2 then swapAB4 (ω.2.2 2) else ω.2.2 P)
 
+/-- `balSwapAB` keeps the waiting times. -/
 @[simp] theorem balSwapAB_clock (x₀ y₀ : ℝ) (ω : Sources) (P k : Fin 3) :
     (balSwapAB x₀ y₀ ω).clock P k = ω.clock P k := rfl
 
+/-- `balSwapAB` on the pair chosen among three lineages in the root population. -/
 theorem balSwapAB_pick3_two (x₀ y₀ : ℝ) (ω : Sources) :
     (balSwapAB x₀ y₀ ω).pick3 2 = if ¬ ω.clock 0 0 < x₀ ∧
       (ω.clock 1 0 < y₀ ∨ (¬ ω.clock 1 0 < y₀ ∧ ω.pick4 2 = 5)) then
       swap12 (ω.pick3 2) else ω.pick3 2 := by
   simp [balSwapAB, Sources.pick3, Sources.pick4]
 
+/-- `balSwapAB` on the pair chosen among four lineages in the root population. -/
 theorem balSwapAB_pick4_two (x₀ y₀ : ℝ) (ω : Sources) :
     (balSwapAB x₀ y₀ ω).pick4 2 = swapAB4 (ω.pick4 2) := rfl
 
@@ -157,6 +164,7 @@ end Wastral
 
 namespace Wastral
 
+/-- `catSwapAB` is an involution. -/
 theorem catSwapAB_involutive (f y₀ : ℝ) : Function.Involutive (catSwapAB f y₀) := by
   intro ω
   obtain ⟨c, p3, p4⟩ := ω
@@ -173,6 +181,7 @@ theorem catSwapAB_involutive (f y₀ : ℝ) : Function.Involutive (catSwapAB f y
     · subst h2; simp [swapAB4_involutive _]
     · simp [h2]
 
+/-- `catSwapAB` is measurable. -/
 theorem measurable_catSwapAB (f y₀ : ℝ) : Measurable (catSwapAB f y₀) := by
   have := measurable_sources_of_decide
     (g := fun q p => ((fun P => if P = 1 then swap12 (p.1 1)
@@ -184,6 +193,7 @@ theorem measurable_catSwapAB (f y₀ : ℝ) : Measurable (catSwapAB f y₀) := b
   convert this using 2 with ω
   simp [catSwapAB, decide_eq_false_iff_not]
 
+/-- `balSwapAB` is an involution. -/
 theorem balSwapAB_involutive (x₀ y₀ : ℝ) : Function.Involutive (balSwapAB x₀ y₀) := by
   intro ω
   obtain ⟨c, p3, p4⟩ := ω
@@ -198,6 +208,7 @@ theorem balSwapAB_involutive (x₀ y₀ : ℝ) : Function.Involutive (balSwapAB 
     · subst h2; simp [swapAB4_involutive _]
     · simp [h2]
 
+/-- `balSwapAB` is measurable. -/
 theorem measurable_balSwapAB (x₀ y₀ : ℝ) : Measurable (balSwapAB x₀ y₀) := by
   have := measurable_sources_of_decide
     (g := fun q p => ((fun P => if P = 2 ∧ q.1 = false ∧ (q.2 = true ∨ (q.2 = false ∧

@@ -86,6 +86,7 @@ def CatIntegrable : Prop :=
 
 variable {f y₀ la lb lc ld r}
 
+/-- An interval integral of the rate along a lineage as a difference of `catPrim`. -/
 theorem integral_eq_catPrim (hr : CatIntegrable f y₀ la lb lc ld r) (C : Finset (Fin 4))
     (a b : ℝ) :
     ∫ h in a..b, r ((caterpillar f y₀ la lb lc ld).branchAt C h) h =
@@ -105,15 +106,20 @@ theorem catPrim_upper (hy : 0 ≤ y₀)
   rw [branchAt_caterpillar_upper hC hfh (fun h3C => (le_min le_rfl (h3 h3C)).trans hh'),
     branchAt_caterpillar_upper (by decide) hfh (fun h => absurd h (by decide))]
 
+/-- `catPrim` at the leaf `a`, kept apart. -/
 theorem catPrim_leaf_a :
     catPrim f y₀ la lb lc ld r {0} (-la) = catLow f y₀ la lb lc ld r {0} (-la) := rfl
+/-- `catPrim` at the leaf `b`, kept apart. -/
 theorem catPrim_leaf_b :
     catPrim f y₀ la lb lc ld r {1} (-lb) = catLow f y₀ la lb lc ld r {1} (-lb) := rfl
+/-- `catPrim` at the leaf `c`, kept apart. -/
 theorem catPrim_leaf_c :
     catPrim f y₀ la lb lc ld r {2} (f - lc) = catLow f y₀ la lb lc ld r {2} (f - lc) := rfl
+/-- `catPrim` at the leaf `d`, kept apart. -/
 theorem catPrim_leaf_d :
     catPrim f y₀ la lb lc ld r {3} (f + y₀ - ld) = catLow f y₀ la lb lc ld r {3} (f + y₀ - ld) :=
   rfl
+/-- `catPrim` at a coalescence in the branch `p–q`, kept apart. -/
 theorem catPrim_low (C : Finset (Fin 4)) (ω : Sources) :
     catPrim f y₀ la lb lc ld r C (ω.clock 0 0) = catLow f y₀ la lb lc ld r C (ω.clock 0 0) := rfl
 

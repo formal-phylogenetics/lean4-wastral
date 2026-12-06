@@ -51,18 +51,23 @@ variable {X : Type*} [DecidableEq X]
 /-- The height of the root of a timed tree. -/
 def rootHeight (T : TimedTree X) : ℝ := T.height T.tree.leafSet
 
+/-- The tree of a join. -/
 @[simp] theorem tree_join (u v : TimedTree X) (t : ℝ) : (u.join v t).tree = .node u.tree v.tree :=
   rfl
 
 omit [DecidableEq X] in
+/-- The tree of a leaf. -/
 @[simp] theorem tree_leaf (x : X) (h : ℝ) : (leaf x h).tree = .leaf x := rfl
 
 omit [DecidableEq X] in
+/-- The heights of a leaf. -/
 @[simp] theorem height_leaf (x : X) (h : ℝ) (C : Finset X) : (leaf x h).height C = h := rfl
 
+/-- The root of a join is at the height of the join. -/
 theorem rootHeight_join (u v : TimedTree X) (t : ℝ) : (u.join v t).rootHeight = t := by
   simp [rootHeight, join, GeneTree.leafSet_node]
 
+/-- The root of a leaf is at its height. -/
 @[simp] theorem rootHeight_leaf (x : X) (h : ℝ) : (leaf x h).rootHeight = h := rfl
 
 section Join
@@ -70,6 +75,7 @@ section Join
 variable (u v : TimedTree X) (t : ℝ) (hd : Disjoint u.tree.leafSet v.tree.leafSet)
 include hd
 
+/-- The taxa of a join are not a cluster of its left subtree. -/
 theorem union_notMem_clusters_left :
     u.tree.leafSet ∪ v.tree.leafSet ∉ u.tree.clusters := by
   intro h
@@ -78,6 +84,7 @@ theorem union_notMem_clusters_left :
   have := h1 (Finset.mem_union_right _ hx)
   exact Finset.disjoint_left.1 hd this hx
 
+/-- The taxa of a join are not a cluster of its right subtree. -/
 theorem union_notMem_clusters_right :
     u.tree.leafSet ∪ v.tree.leafSet ∉ v.tree.clusters := by
   intro h
@@ -86,6 +93,7 @@ theorem union_notMem_clusters_right :
   have := h1 (Finset.mem_union_left _ hx)
   exact Finset.disjoint_left.1 hd hx this
 
+/-- A cluster of the left subtree is not one of the right subtree. -/
 theorem notMem_clusters_right_of_mem_left {C : Finset X} (hC : C ∈ u.tree.clusters) :
     C ∉ v.tree.clusters := by
   intro h
@@ -93,12 +101,14 @@ theorem notMem_clusters_right_of_mem_left {C : Finset X} (hC : C ∈ u.tree.clus
   exact Finset.disjoint_left.1 hd (GeneTree.subset_leafSet_of_mem_clusters hC hx)
     (GeneTree.subset_leafSet_of_mem_clusters h hx)
 
+/-- A join keeps the heights of the clusters of its left subtree. -/
 theorem height_join_left {C : Finset X} (hC : C ∈ u.tree.clusters) :
     (u.join v t).height C = u.height C := by
   have : C ≠ u.tree.leafSet ∪ v.tree.leafSet := fun h =>
     union_notMem_clusters_left u v hd (h ▸ hC)
   simp [join, this, hC]
 
+/-- A join keeps the heights of the clusters of its right subtree. -/
 theorem height_join_right {C : Finset X} (hC : C ∈ v.tree.clusters) :
     (u.join v t).height C = v.height C := by
   have : C ≠ u.tree.leafSet ∪ v.tree.leafSet := fun h =>
@@ -174,9 +184,11 @@ theorem parentHeight_join_leafSet_left :
   simp [join]
 
 omit hd in
+/-- The order of a join does not change its clusters. -/
 theorem clusters_join_comm : (v.join u t).tree.clusters = (u.join v t).tree.clusters := by
   simp only [tree_join, GeneTree.clusters, Finset.union_comm]
 
+/-- The order of a join does not change the heights of its clusters. -/
 theorem height_join_comm {C : Finset X} (hC : C ∈ (u.join v t).tree.clusters) :
     (v.join u t).height C = (u.join v t).height C := by
   simp only [tree_join, GeneTree.clusters, Finset.mem_insert, Finset.mem_union] at hC
@@ -185,6 +197,7 @@ theorem height_join_comm {C : Finset X} (hC : C ∈ (u.join v t).tree.clusters) 
   · rw [height_join_left u v t hd hC, height_join_right v u t hd.symm hC]
   · rw [height_join_right u v t hd hC, height_join_left v u t hd.symm hC]
 
+/-- The order of a join does not change the heights of the parents. -/
 theorem parentHeight_join_comm (C : Finset X) :
     (v.join u t).parentHeight C = (u.join v t).parentHeight C := by
   unfold parentHeight
@@ -192,12 +205,14 @@ theorem parentHeight_join_comm (C : Finset X) :
   exact congrArg sInf (Set.image_congr fun D (hD : D ∈ (u.join v t).tree.clusters ∧ C ⊂ D) =>
     height_join_comm u v t hd hD.1)
 
+/-- The parent of a node of `v` other than its root keeps its height in `u.join v t`. -/
 theorem parentHeight_join_right (hv : v.rootHeight ≤ t) {C : Finset X}
     (hC : C ∈ v.tree.clusters) (hCv : C ≠ v.tree.leafSet) :
     (u.join v t).parentHeight C = v.parentHeight C := by
   rw [← parentHeight_join_comm u v t hd]
   exact parentHeight_join_left v u t hd.symm hv hC hCv
 
+/-- The parent of the root of `v` in `u.join v t` is the new root. -/
 theorem parentHeight_join_leafSet_right :
     (u.join v t).parentHeight v.tree.leafSet = t := by
   rw [← parentHeight_join_comm u v t hd]

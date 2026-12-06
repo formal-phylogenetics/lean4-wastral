@@ -49,6 +49,7 @@ def balK (t : ℝ) : ℝ := balPrim x₀ y₀ la lb lc ld r univ t
 
 variable {x₀ y₀ la lb lc ld r}
 
+/-- An interval integral of the rate along a lineage as a difference of `balPrim`. -/
 theorem integral_eq_balPrim (hr : RateIntegrable (balanced x₀ y₀ la lb lc ld) r)
     (C : Finset (Fin 4)) (a b : ℝ) :
     ∫ h in a..b, r ((balanced x₀ y₀ la lb lc ld).branchAt C h) h =
@@ -64,17 +65,23 @@ theorem balPrim_upper {C : Finset (Fin 4)} {t : ℝ} (ht : x₀ ≤ t) :
   have hxh : x₀ ≤ h := (Set.mem_uIcc.1 hh).elim (fun h1 => h1.1) (fun h1 => ht.trans h1.1)
   rw [branchAt_balanced_upper C hxh, branchAt_balanced_upper univ hxh]
 
+/-- `balPrim` at the leaf `a`, kept apart. -/
 theorem balPrim_leaf_a :
     balPrim x₀ y₀ la lb lc ld r {0} (-la) = balLow x₀ y₀ la lb lc ld r {0} (-la) := rfl
+/-- `balPrim` at the leaf `b`, kept apart. -/
 theorem balPrim_leaf_b :
     balPrim x₀ y₀ la lb lc ld r {1} (-lb) = balLow x₀ y₀ la lb lc ld r {1} (-lb) := rfl
+/-- `balPrim` at the leaf `c`, kept apart. -/
 theorem balPrim_leaf_c : balPrim x₀ y₀ la lb lc ld r {2} (x₀ - y₀ - lc) =
     balLow x₀ y₀ la lb lc ld r {2} (x₀ - y₀ - lc) := rfl
+/-- `balPrim` at the leaf `d`, kept apart. -/
 theorem balPrim_leaf_d : balPrim x₀ y₀ la lb lc ld r {3} (x₀ - y₀ - ld) =
     balLow x₀ y₀ la lb lc ld r {3} (x₀ - y₀ - ld) := rfl
+/-- `balPrim` at a coalescence below `r` in the branch `p–r`, kept apart. -/
 theorem balPrim_low_p (C : Finset (Fin 4)) (ω : Sources) :
     balPrim x₀ y₀ la lb lc ld r C (ω.clock 0 0) = balLow x₀ y₀ la lb lc ld r C (ω.clock 0 0) :=
   rfl
+/-- `balPrim` at a coalescence below `r` in the branch `q–r`, kept apart. -/
 theorem balPrim_low_q (C : Finset (Fin 4)) (ω : Sources) :
     balPrim x₀ y₀ la lb lc ld r C (x₀ - y₀ + ω.clock 1 0) =
       balLow x₀ y₀ la lb lc ld r C (x₀ - y₀ + ω.clock 1 0) := rfl

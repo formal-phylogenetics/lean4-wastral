@@ -18,6 +18,7 @@ open scoped ENNReal
 
 namespace Wastral
 
+/-- An exponential random variable is almost surely nonnegative. -/
 theorem ae_nonneg_expMeasure (r : ℝ) : ∀ᵐ x ∂expMeasure r, 0 ≤ x := by
   rw [ae_iff]
   simp only [not_le]

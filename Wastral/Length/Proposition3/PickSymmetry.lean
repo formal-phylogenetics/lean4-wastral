@@ -26,9 +26,11 @@ def picksLaw : Measure ((Fin 3 → Fin 3) × (Fin 3 → Fin 6)) :=
 instance : IsProbabilityMeasure picksLaw := by
   unfold picksLaw; infer_instance
 
+/-- The law of the sources is that of the waiting times times that of the choices. -/
 theorem sourcesLaw_eq : sourcesLaw = (Measure.pi fun _ : Fin 3 => Measure.pi fun k : Fin 3 =>
     expMeasure (coalescenceRate ((k : ℕ) + 2))).prod picksLaw := rfl
 
+/-- The uniform law on `Fin n` gives the same mass to every point. -/
 theorem uniformOn_univ_singleton {n : ℕ} [NeZero n] (a : Fin n) :
     uniformOn (Set.univ : Set (Fin n)) {a} = (Measure.count (Set.univ : Set (Fin n)))⁻¹ := by
   rw [uniformOn, cond_apply MeasurableSet.univ, Set.univ_inter, Measure.count_singleton, mul_one]

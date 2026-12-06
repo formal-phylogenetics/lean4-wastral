@@ -41,17 +41,21 @@ def catSwapBC (f y₀ : ℝ) (ω : Sources) : Sources :=
       else ω.2.1 P),
     fun P => if P = 2 then swapBC4 (ω.2.2 2) else ω.2.2 P)
 
+/-- `catSwapBC` keeps the waiting times. -/
 @[simp] theorem catSwapBC_clock (f y₀ : ℝ) (ω : Sources) (P k : Fin 3) :
     (catSwapBC f y₀ ω).clock P k = ω.clock P k := rfl
 
+/-- `catSwapBC` on the pair chosen among three lineages in `q–r`. -/
 theorem catSwapBC_pick3_one (f y₀ : ℝ) (ω : Sources) :
     (catSwapBC f y₀ ω).pick3 1 = swap01 (ω.pick3 1) := rfl
 
+/-- `catSwapBC` on the pair chosen among three lineages in the root population. -/
 theorem catSwapBC_pick3_two (f y₀ : ℝ) (ω : Sources) :
     (catSwapBC f y₀ ω).pick3 2 = if ¬ ω.clock 0 0 < f ∧ ¬ ω.clock 1 1 < y₀ ∧ ω.pick4 2 = 3 then
       swap12 (ω.pick3 2) else ω.pick3 2 := by
   simp [catSwapBC, Sources.pick3, Sources.pick4]
 
+/-- `catSwapBC` on the pair chosen among four lineages in the root population. -/
 theorem catSwapBC_pick4_two (f y₀ : ℝ) (ω : Sources) :
     (catSwapBC f y₀ ω).pick4 2 = swapBC4 (ω.pick4 2) := rfl
 
@@ -148,15 +152,22 @@ end Wastral
 
 namespace Wastral
 
+/-- `swap01` is an involution. -/
 theorem swap01_involutive : Function.Involutive swap01 := by intro m; fin_cases m <;> rfl
+/-- `swap12` is an involution. -/
 theorem swap12_involutive : Function.Involutive swap12 := by intro m; fin_cases m <;> rfl
+/-- `swapBC4` is an involution. -/
 theorem swapBC4_involutive : Function.Involutive swapBC4 := by intro m; fin_cases m <;> rfl
+/-- `swapAB4` is an involution. -/
 theorem swapAB4_involutive : Function.Involutive swapAB4 := by intro m; fin_cases m <;> rfl
+/-- `swapBC4` maps only the pair `3` to `3`. -/
 theorem swapBC4_eq_three (m : Fin 6) : swapBC4 m = 3 ↔ m = 3 := by
   fin_cases m <;> simp [swapBC4]
+/-- `swapAB4` maps only the pair `5` to `5`. -/
 theorem swapAB4_eq_five (m : Fin 6) : swapAB4 m = 5 ↔ m = 5 := by
   fin_cases m <;> simp [swapAB4]
 
+/-- `catSwapBC` is an involution. -/
 theorem catSwapBC_involutive (f y₀ : ℝ) : Function.Involutive (catSwapBC f y₀) := by
   intro ω
   obtain ⟨c, p3, p4⟩ := ω
@@ -197,6 +208,7 @@ theorem measurable_sources_of_decide {g : Bool × Bool → (Fin 3 → Fin 3) × 
   exact (measurable_of_countable (fun q : (Bool × Bool) × ((Fin 3 → Fin 3) × (Fin 3 → Fin 6)) =>
     g q.1 q.2)).comp hN
 
+/-- `catSwapBC` is measurable. -/
 theorem measurable_catSwapBC (f y₀ : ℝ) : Measurable (catSwapBC f y₀) := by
   have := measurable_sources_of_decide
     (g := fun q p => ((fun P => if P = 1 then swap01 (p.1 1)

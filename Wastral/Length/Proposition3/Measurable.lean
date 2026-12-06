@@ -31,11 +31,13 @@ variable {X : Type*} [DecidableEq X]
 /-- The shape of a timed tree: its set of taxa and its clusters. -/
 def shape (T : TimedTree X) : Finset X × Finset (Finset X) := (T.tree.leafSet, T.tree.clusters)
 
+/-- The shape of a join. -/
 theorem shape_join (u v : TimedTree X) (t : ℝ) :
     (u.join v t).shape = (u.shape.1 ∪ v.shape.1, insert (u.shape.1 ∪ v.shape.1)
       (u.shape.2 ∪ v.shape.2)) := by
   simp [shape, join, GeneTree.leafSet_node, GeneTree.clusters]
 
+/-- The heights of a join. -/
 theorem height_join (u v : TimedTree X) (t : ℝ) (C : Finset X) :
     (u.join v t).height C =
       if C = u.shape.1 ∪ v.shape.1 then t else if C ∈ u.shape.2 then u.height C
@@ -314,12 +316,15 @@ def parentHeightOf (s : Finset X × Finset (Finset X)) (hv : Finset X → ℝ) (
 def mrcaHeightOf (s : Finset X × Finset (Finset X)) (hv : Finset X → ℝ) (S : Finset X) : ℝ :=
   sInf (hv '' {C | C ∈ s.2 ∧ S ⊆ C})
 
+/-- The height of a parent from the shape and the heights. -/
 theorem parentHeight_eq (T : TimedTree X) (C : Finset X) :
     T.parentHeight C = parentHeightOf T.shape T.height C := rfl
 
+/-- The height of a most recent common ancestor from the shape and the heights. -/
 theorem mrcaHeight_eq (T : TimedTree X) (S : Finset X) :
     T.mrcaHeight S = mrcaHeightOf T.shape T.height S := rfl
 
+/-- `parentHeightOf` is measurable in the heights. -/
 theorem measurable_parentHeightOf [Fintype X] (s : Finset X × Finset (Finset X))
     (C : Finset X) : Measurable fun hv : Finset X → ℝ => parentHeightOf s hv C := by
   have e : {D | D ∈ s.2 ∧ C ⊂ D} = ((s.2.filter (C ⊂ ·) : Finset (Finset X)) : Set _) := by
@@ -328,6 +333,7 @@ theorem measurable_parentHeightOf [Fintype X] (s : Finset X × Finset (Finset X)
   simp_rw [e]
   exact Finset.measurable_sInf_image _ fun D _ => measurable_pi_apply D
 
+/-- `mrcaHeightOf` is measurable in the heights. -/
 theorem measurable_mrcaHeightOf [Fintype X] (s : Finset X × Finset (Finset X))
     (S : Finset X) : Measurable fun hv : Finset X → ℝ => mrcaHeightOf s hv S := by
   have e : {C | C ∈ s.2 ∧ S ⊆ C} = ((s.2.filter (S ⊆ ·) : Finset (Finset X)) : Set _) := by
@@ -472,6 +478,7 @@ def suWeightOf (S : QuartetSpeciesTree) (q : QuartetTree (Fin 4))
       ∫ h in hv C..TimedTree.parentHeightOf s hv C, r (S.branchAt C h) h) *
     @ite ℝ (q.taxa ⊆ s.1 ∧ ∃ C ∈ s.2, C ∩ q.taxa ∈ q.val) (Classical.propDecidable _) 1 0
 
+/-- The length weight of the variable-rate model through `suWeightOf`. -/
 theorem weightLength_suGeneTree (S : QuartetSpeciesTree) (r : RateField)
     (T : TimedTree (Fin 4)) (q : QuartetTree (Fin 4)) :
     (S.suGeneTree r T).weightLength q = S.suWeightOf q T.shape T.height r := rfl
@@ -508,6 +515,7 @@ def naiveWeightOf (lam : ℝ) (q : QuartetTree (Fin 4))
       lam * (TimedTree.parentHeightOf s hv C - hv C)) *
     @ite ℝ (q.taxa ⊆ s.1 ∧ ∃ C ∈ s.2, C ∩ q.taxa ∈ q.val) (Classical.propDecidable _) 1 0
 
+/-- The length weight of the naive model through `naiveWeightOf`. -/
 theorem weightLength_naiveGeneTree (S : QuartetSpeciesTree) (lam : ℝ) (ω : Sources)
     (q : QuartetTree (Fin 4)) :
     (S.naiveGeneTree lam ω).weightLength q =

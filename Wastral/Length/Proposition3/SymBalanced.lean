@@ -27,17 +27,21 @@ def balSwapBC (x₀ y₀ : ℝ) (ω : Sources) : Sources :=
       swap12 (ω.2.1 2) else ω.2.1 P),
     fun P => if P = 2 then swapBC4 (ω.2.2 2) else ω.2.2 P)
 
+/-- `balSwapBC` keeps the waiting times. -/
 @[simp] theorem balSwapBC_clock (x₀ y₀ : ℝ) (ω : Sources) (P k : Fin 3) :
     (balSwapBC x₀ y₀ ω).clock P k = ω.clock P k := rfl
 
+/-- `balSwapBC` on the pair chosen among three lineages in the root population. -/
 theorem balSwapBC_pick3_two (x₀ y₀ : ℝ) (ω : Sources) :
     (balSwapBC x₀ y₀ ω).pick3 2 = if ¬ ω.clock 0 0 < x₀ ∧ ¬ ω.clock 1 0 < y₀ ∧ ω.pick4 2 = 3
       then swap12 (ω.pick3 2) else ω.pick3 2 := by
   simp [balSwapBC, Sources.pick3, Sources.pick4]
 
+/-- `balSwapBC` on the pair chosen among four lineages in the root population. -/
 theorem balSwapBC_pick4_two (x₀ y₀ : ℝ) (ω : Sources) :
     (balSwapBC x₀ y₀ ω).pick4 2 = swapBC4 (ω.pick4 2) := rfl
 
+/-- `a - b + c < a ↔ c < b`. -/
 theorem sub_add_lt_self_iff (a b c : ℝ) : a - b + c < a ↔ c < b := by
   constructor <;> intro h <;> linarith
 
@@ -126,6 +130,7 @@ end Wastral
 
 namespace Wastral
 
+/-- `balSwapBC` is an involution. -/
 theorem balSwapBC_involutive (x₀ y₀ : ℝ) : Function.Involutive (balSwapBC x₀ y₀) := by
   intro ω
   obtain ⟨c, p3, p4⟩ := ω
@@ -140,6 +145,7 @@ theorem balSwapBC_involutive (x₀ y₀ : ℝ) : Function.Involutive (balSwapBC 
     · subst h2; simp [swapBC4_involutive _]
     · simp [h2]
 
+/-- `balSwapBC` is measurable. -/
 theorem measurable_balSwapBC (x₀ y₀ : ℝ) : Measurable (balSwapBC x₀ y₀) := by
   have := measurable_sources_of_decide
     (g := fun q p => ((fun P => if P = 2 ∧ q.1 = false ∧ q.2 = false ∧ p.2 2 = 3 then

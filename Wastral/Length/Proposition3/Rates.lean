@@ -101,6 +101,7 @@ def cherryField (ρ : Ω' → RateField) (ω' : Ω') (y : (Finset (Fin 4) × Fin
   ρ ω' (S.branchAt y.1.2 y.2) y.2
 
 omit [IsProbabilityMeasure ν] in
+/-- The rate field along the cherry paths is jointly measurable. -/
 theorem measurable_cherryField (hρ : IsRateLaw ν ρ lam ε) :
     Measurable (Function.uncurry (S.cherryField ρ)) := by
   have hN : ∀ D, MeasurableSet

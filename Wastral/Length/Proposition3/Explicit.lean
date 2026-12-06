@@ -83,10 +83,13 @@ def merge3 (m : Fin 3) (u v x : TimedTree X) (t : ℝ) : List (TimedTree X) :=
   | 1 => [v, u.join x t]
   | 2 => [u, v.join x t]
 
+/-- The pair `0` of three lineages is the first two. -/
 @[simp] theorem merge3_zero (u v x : TimedTree X) (t : ℝ) :
     merge3 0 u v x t = [x, u.join v t] := rfl
+/-- The pair `1` of three lineages is the first and the third. -/
 @[simp] theorem merge3_one (u v x : TimedTree X) (t : ℝ) :
     merge3 1 u v x t = [v, u.join x t] := rfl
+/-- The pair `2` of three lineages is the last two. -/
 @[simp] theorem merge3_two (u v x : TimedTree X) (t : ℝ) :
     merge3 2 u v x t = [u, v.join x t] := rfl
 
@@ -106,16 +109,22 @@ def merge4 (m : Fin 6) (u v x y : TimedTree X) (t : ℝ) : List (TimedTree X) :=
   | 4 => [u, x, v.join y t]
   | 5 => [u, v, x.join y t]
 
+/-- The pair `0` of four lineages is the first and the second. -/
 @[simp] theorem merge4_zero (u v x y : TimedTree X) (t : ℝ) :
     merge4 0 u v x y t = [x, y, u.join v t] := rfl
+/-- The pair `1` of four lineages is the first and the third. -/
 @[simp] theorem merge4_one (u v x y : TimedTree X) (t : ℝ) :
     merge4 1 u v x y t = [v, y, u.join x t] := rfl
+/-- The pair `2` of four lineages is the second and the third. -/
 @[simp] theorem merge4_two (u v x y : TimedTree X) (t : ℝ) :
     merge4 2 u v x y t = [u, y, v.join x t] := rfl
+/-- The pair `3` of four lineages is the first and the fourth. -/
 @[simp] theorem merge4_three (u v x y : TimedTree X) (t : ℝ) :
     merge4 3 u v x y t = [v, x, u.join y t] := rfl
+/-- The pair `4` of four lineages is the second and the fourth. -/
 @[simp] theorem merge4_four (u v x y : TimedTree X) (t : ℝ) :
     merge4 4 u v x y t = [u, x, v.join y t] := rfl
+/-- The pair `5` of four lineages is the third and the fourth. -/
 @[simp] theorem merge4_five (u v x y : TimedTree X) (t : ℝ) :
     merge4 5 u v x y t = [u, v, x.join y t] := rfl
 
@@ -280,15 +289,21 @@ theorem mrcaHeight_join (u v : TimedTree X) (t : ℝ)
 
 end TimedTree
 
+/-- `δ_G(s) = 1` unfolded. -/
 theorem GeneTreeData.displays_iff (G : GeneTreeData (Fin 4)) (q : QuartetTree (Fin 4)) :
     G.Displays q ↔ q.taxa ⊆ G.tree.leafSet ∧ ∃ C ∈ G.tree.clusters, C ∩ q.taxa ∈ q.val :=
   Iff.rfl
 
+/-- The cherries of `ab|cd`. -/
 theorem quartetABCD_val : quartetABCD.val = {{0, 1}, {2, 3}} := rfl
+/-- The cherries of `ac|bd`. -/
 theorem quartetACBD_val : quartetACBD.val = {{0, 2}, {1, 3}} := rfl
+/-- The cherries of `ad|bc`. -/
 theorem quartetADBC_val : quartetADBC.val = {{0, 3}, {1, 2}} := rfl
 
+/-- The elements of `Fin 3`. -/
 theorem fin3_cases (m : Fin 3) : m = 0 ∨ m = 1 ∨ m = 2 := by fin_cases m <;> simp
+/-- The elements of `Fin 6`. -/
 theorem fin6_cases (m : Fin 6) : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 := by
   fin_cases m <;> simp
 
