@@ -2,6 +2,7 @@ module
 
 public import Wastral.Algorithm.Quartets
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # The divide-and-conquer algorithm `TwoStepPlacement` (Algorithm S3; Theorems 5, 6, Proposition 8)
@@ -1873,6 +1874,122 @@ theorem subsampleProb_exists_pathSpecies_le_exp {n : ℕ} (hn : 1 ≤ n)
         gcongr
         exact h1.trans h2
     _ = 4 * n ^ 2 * Real.exp (-(x / Real.sqrt n)) := by ring
+
+/-- The arithmetic of Theorem 5: on the good event (`4 ≤ |T_i| < K √n`, every `C_e` with fewer than
+`3 √n log n + 1` species), the bound of `dacRound_cost_le` is at most
+`(54 K² + 38 K + 95) n √n (log n + 1)² Σ_G (H_G + 1)`. -/
+theorem dacRound_bound_le {S K : ℝ} (hS : 1 ≤ S) (hK : 0 < K) {n t c r' : ℕ} (hn : 1 ≤ n)
+    (ht4 : 4 ≤ t) (htn : t ≤ n) (htK : (t : ℝ) < K * Real.sqrt n) (hcn : c ≤ n)
+    (hc : (c : ℝ) ≤ t + (3 * Real.sqrt n * Real.log n + 1)) (hr' : (r' : ℝ) ≤ Real.sqrt n + 1) :
+    r' * t ^ 2 * (Real.log t + 1) * (11 * S + 16) + n * placeCostBound S t + n * placeCostBound S c +
+        (S * (n + 1 + 9 * n * (Real.log n + 1)) + 4 * (2 * n)) ≤
+      (54 * K ^ 2 + 38 * K + 95) * (n * Real.sqrt n * (Real.log n + 1) ^ 2 * S) := by
+  set s := Real.sqrt n
+  set L := Real.log n + 1
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hs1 : 1 ≤ s := by
+    rw [Real.le_sqrt zero_le_one (by positivity), one_pow]
+    exact hn'
+  have hss : s * s = n := Real.mul_self_sqrt (by positivity)
+  have hlogn : 0 ≤ Real.log n := Real.log_natCast_nonneg n
+  have hL1 : 1 ≤ L := by simp only [L]; linarith
+  have hLL : L ≤ L ^ 2 := by nlinarith
+  have ht0 : (0 : ℝ) < t := by exact_mod_cast (by omega : 0 < t)
+  have htn' : (t : ℝ) ≤ n := by exact_mod_cast htn
+  have hlogt : Real.log t ≤ Real.log n := Real.log_le_log ht0 htn'
+  have hlogc : Real.log c ≤ Real.log n := by
+    rcases Nat.eq_zero_or_pos c with h | h
+    · rw [h, Nat.cast_zero, Real.log_zero]; exact hlogn
+    · exact Real.log_le_log (by exact_mod_cast h) (by exact_mod_cast hcn)
+  have hc0 : (0 : ℝ) ≤ c := c.cast_nonneg
+  have hS0 : 0 ≤ S := by linarith
+  set P := (n : ℝ) * s * L ^ 2 * S
+  have hP : 0 ≤ (n : ℝ) * s * L * S := by positivity
+  -- each term
+  have A1 : r' * t ^ 2 * (Real.log t + 1) * (11 * S + 16) ≤ 54 * K ^ 2 * P := by
+    have h1 : (r' : ℝ) ≤ 2 * s := by linarith
+    have h2 : (t : ℝ) ^ 2 ≤ K ^ 2 * n := by
+      rw [← hss]
+      have : (0 : ℝ) ≤ t := t.cast_nonneg
+      nlinarith
+    have h3 : Real.log t + 1 ≤ L := by simp only [L]; linarith
+    have h4 : 11 * S + 16 ≤ 27 * S := by linarith
+    have hlt : 0 ≤ Real.log t + 1 := by have := Real.log_natCast_nonneg t; linarith
+    calc (r' : ℝ) * t ^ 2 * (Real.log t + 1) * (11 * S + 16)
+        ≤ (2 * s) * (K ^ 2 * n) * L * (27 * S) := by gcongr
+      _ = 54 * K ^ 2 * (n * s * L * S) := by ring
+      _ ≤ 54 * K ^ 2 * P := by
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        simp only [P]
+        have : (n : ℝ) * s * L * S * 1 ≤ n * s * L * S * L := mul_le_mul_of_nonneg_left hL1 hP
+        nlinarith
+  have hB : ∀ (u : ℕ), Real.log u ≤ Real.log n →
+      placeCostBound S u ≤ 19 * S * L * u := by
+    intro u hu
+    unfold placeCostBound
+    have hu0 : (0 : ℝ) ≤ u := u.cast_nonneg
+    have : S * (11 * u * (Real.log u + 1)) ≤ S * (11 * u * L) := by
+      apply mul_le_mul_of_nonneg_left _ hS0
+      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      simp only [L]; linarith
+    have : 8 * (u : ℝ) ≤ 8 * S * L * u := by
+      have : 1 ≤ S * L := by nlinarith
+      nlinarith
+    nlinarith
+  have A2 : n * placeCostBound S t ≤ 19 * K * P := by
+    have := hB t hlogt
+    calc (n : ℝ) * placeCostBound S t ≤ n * (19 * S * L * t) :=
+          mul_le_mul_of_nonneg_left this (by positivity)
+      _ ≤ n * (19 * S * L * (K * s)) := by gcongr
+      _ = 19 * K * (n * s * L * S) := by ring
+      _ ≤ 19 * K * P := by
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        simp only [P]
+        have : (n : ℝ) * s * L * S * 1 ≤ n * s * L * S * L := mul_le_mul_of_nonneg_left hL1 hP
+        nlinarith
+  have A3 : n * placeCostBound S c ≤ 19 * (K + 4) * P := by
+    have := hB c hlogc
+    have hcs : (c : ℝ) ≤ s * ((K + 4) * L) := by
+      have : (t : ℝ) + (3 * s * Real.log n + 1) ≤ s * ((K + 4) * L) := by
+        simp only [L]
+        nlinarith
+      linarith
+    calc (n : ℝ) * placeCostBound S c ≤ n * (19 * S * L * c) :=
+          mul_le_mul_of_nonneg_left this (by positivity)
+      _ ≤ n * (19 * S * L * (s * ((K + 4) * L))) := by gcongr
+      _ = 19 * (K + 4) * P := by simp only [P]; ring
+  have A4 : S * (n + 1 + 9 * n * L) + 4 * (2 * n) ≤ 19 * P := by
+    have h1 : (n : ℝ) + 1 ≤ 2 * n * L := by nlinarith
+    have h2 : 8 * (n : ℝ) ≤ 8 * n * L * S := by
+      have : 1 ≤ L * S := by nlinarith
+      nlinarith
+    have h3 : (n : ℝ) * L * S ≤ P := by
+      simp only [P]
+      have : (n : ℝ) * L * S * 1 ≤ n * L * S * s := mul_le_mul_of_nonneg_left hs1 (by positivity)
+      have : (n : ℝ) * L * S * s * 1 ≤ n * L * S * s * L :=
+        mul_le_mul_of_nonneg_left hL1 (by positivity)
+      nlinarith
+    nlinarith
+  linarith
+
+/-- `(log n + 1)² ≤ n^ε` for all large `n`. -/
+theorem eventually_log_add_one_sq_le_rpow {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, (Real.log n + 1) ^ 2 ≤ (n : ℝ) ^ ε := by
+  have h1 := (isLittleO_log_rpow_atTop (half_pos hε)).bound (by norm_num : (0 : ℝ) < 1 / 2)
+  have h2 := (tendsto_rpow_atTop (half_pos hε)).eventually_ge_atTop 2
+  have h3 := (Filter.tendsto_atTop.1 (tendsto_id : Tendsto (fun x : ℝ => x) atTop atTop)) 1
+  have h := (h1.and (h2.and h3))
+  refine (tendsto_natCast_atTop_atTop.eventually h).mono fun n hn => ?_
+  obtain ⟨hlog, hrpow, hn1⟩ := hn
+  simp only [Real.norm_eq_abs] at hlog
+  have hn0 : (0 : ℝ) ≤ n := n.cast_nonneg
+  have hlog0 : 0 ≤ Real.log n := Real.log_nonneg hn1
+  rw [abs_of_nonneg hlog0, abs_of_nonneg (Real.rpow_nonneg hn0 _)] at hlog
+  have : Real.log n + 1 ≤ (n : ℝ) ^ (ε / 2) := by linarith
+  calc (Real.log n + 1) ^ 2 ≤ ((n : ℝ) ^ (ε / 2)) ^ 2 := by gcongr
+    _ = (n : ℝ) ^ ε := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hn0]
+      norm_num
 
 /-! ### Theorem 5 -/
 
