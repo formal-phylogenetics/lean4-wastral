@@ -42,7 +42,7 @@ open scoped NNReal ENNReal
 
 namespace Wastral
 
-open QuartetSpeciesTree
+open QuartetSpeciesTree Phylogenetics
 
 universe u
 
@@ -313,6 +313,192 @@ theorem prop3_variance_le (S : QuartetSpeciesTree) (hS : S.IsValid) (hlam : 0 < 
 
 end Identities
 
+/-! ### The bounds that Proposition 3 rests on -/
+
+/-- `R(λ) = (2/3)(1+6λ)/((1+4λ)²(1+2λ))`: the variance at which the naive mean `f/(1+2λ)` gives
+the constant of Proposition 3. -/
+def prop3R (lam : ℝ) : ℝ := 2 / 3 * (1 + 6 * lam) / ((1 + 4 * lam) ^ 2 * (1 + 2 * lam))
+
+theorem prop3R_pos {lam : ℝ} (hlam : 0 ≤ lam) : 0 < prop3R lam := by
+  unfold prop3R; positivity
+
+/-- `R(λ) - 2/((1+4λ)(3+4λ)) = 8λ/(3(1+4λ)²(1+2λ)(3+4λ))`. -/
+theorem prop3R_sub_naiveVarLimit {lam : ℝ} (hlam : 0 ≤ lam) :
+    prop3R lam - naiveVarLimit lam =
+      8 * lam / (3 * (1 + 4 * lam) ^ 2 * (1 + 2 * lam) * (3 + 4 * lam)) := by
+  unfold prop3R naiveVarLimit
+  have : 0 < 1 + 2 * lam := by linarith
+  have : 0 < 1 + 4 * lam := by linarith
+  have : 0 < 3 + 4 * lam := by linarith
+  field_simp
+  ring
+
+/-- The constant of Proposition 3 is `(1/(1+2λ))/sqrt(R(λ))`. -/
+theorem prop3Const_eq {lam : ℝ} (hlam : 0 ≤ lam) :
+    prop3Const lam = 1 / (1 + 2 * lam) / sqrt (prop3R lam) := by
+  have ha : 0 < 1 + 2 * lam := by linarith
+  have hb : 0 < 1 + 4 * lam := by linarith
+  have hu : 1 - 4 * lam ^ 2 / (1 + 4 * lam) ^ 2 =
+      (1 + 2 * lam) * (1 + 6 * lam) / (1 + 4 * lam) ^ 2 := by
+    field_simp; ring
+  have hR := prop3R_pos hlam
+  unfold prop3Const
+  rw [hu, show 1 / (1 + 2 * lam) = sqrt ((1 / (1 + 2 * lam)) ^ 2) from
+    (sqrt_sq (by positivity)).symm, ← sqrt_div' _ hR.le, ← sqrt_div' _ (by positivity)]
+  congr 1
+  unfold prop3R
+  field_simp
+
+/-- **The polynomial inequality of Proposition 3**: with the proof's `ε`,
+`ε²/λ² ≤ e^{-2λL}(R(λ) - 2/((1+4λ)(3+4λ)))`; the left side is at least twenty times smaller. -/
+theorem proofEps_sq_div_le {lam L : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤ L) :
+    proofEps lam L ^ 2 / lam ^ 2 ≤
+      exp (-lam * L) ^ 2 * (prop3R lam - naiveVarLimit lam) := by
+  rcases hlam.eq_or_lt with rfl | hlam
+  · simp [prop3R, naiveVarLimit]
+  set a := 1 + 2 * lam with ha_def
+  have ha : 1 ≤ a := by rw [ha_def]; linarith
+  have ha0 : 0 < a := by linarith
+  set g := prop3G lam with hg_def
+  have hg0 : 0 ≤ g := by rw [hg_def]; unfold prop3G; positivity
+  have hC : 16 * a ≤ prop3C lam L := by
+    unfold prop3C; rw [ha_def]; nlinarith [mul_nonneg (by positivity : (0 : ℝ) ≤ 6 + 32 * lam +
+      32 * lam ^ 2) hL]
+  have hC0 : 0 < prop3C lam L := by linarith
+  have heps : proofEps lam L ^ 2 = exp (-lam * L) ^ 2 * (g ^ 3 / prop3C lam L ^ 2) := by
+    unfold proofEps
+    rw [← hg_def]
+    have : (g * sqrt g) ^ 2 = g ^ 3 := by
+      rw [mul_pow, sq_sqrt hg0]; ring
+    rw [div_mul_eq_mul_div, div_pow, mul_pow, this]
+    ring
+  rw [heps, mul_div_assoc, prop3R_sub_naiveVarLimit hlam.le]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  have hgl : g ^ 3 = 8000 * lam ^ 3 * (1 + lam) ^ 3 / (729 * a ^ 6) := by
+    rw [hg_def]; unfold prop3G; rw [← ha_def]; field_simp; ring
+  calc g ^ 3 / prop3C lam L ^ 2 / lam ^ 2 ≤ g ^ 3 / (16 * a) ^ 2 / lam ^ 2 := by
+        gcongr
+    _ = 8000 * lam * (1 + lam) ^ 3 / (729 * 256 * a ^ 8) := by
+        rw [hgl]; field_simp; ring
+    _ ≤ 8 * lam / (3 * (1 + 4 * lam) ^ 2 * a * (3 + 4 * lam)) := by
+        rw [div_le_div_iff₀ (by positivity) (by positivity)]
+        have h1 : 1 + lam ≤ a := by rw [ha_def]; linarith
+        have h2 : 1 + 4 * lam ≤ 2 * a := by rw [ha_def]; linarith
+        have h3 : 3 + 4 * lam ≤ 3 * a := by rw [ha_def]; linarith
+        have key : 8000 * (1 + lam) ^ 3 * (3 * (1 + 4 * lam) ^ 2 * a * (3 + 4 * lam)) ≤
+            8 * (729 * 256 * a ^ 8) := by
+          calc 8000 * (1 + lam) ^ 3 * (3 * (1 + 4 * lam) ^ 2 * a * (3 + 4 * lam))
+              ≤ 8000 * a ^ 3 * (3 * (2 * a) ^ 2 * a * (3 * a)) := by gcongr
+            _ = 288000 * a ^ 7 := by ring
+            _ ≤ 288000 * a ^ 8 := by
+                have : a ^ 7 ≤ a ^ 8 := pow_le_pow_right₀ ha (by norm_num)
+                linarith
+            _ ≤ 8 * (729 * 256 * a ^ 8) := by nlinarith [pow_pos ha0 8]
+        nlinarith [mul_le_mul_of_nonneg_left key hlam.le]
+
+section Bounds
+
+variable {Ω' : Type*} [MeasurableSpace Ω'] {ν : Measure Ω'} [IsProbabilityMeasure ν]
+  {ρ : Ω' → RateField} {lam ε : ℝ}
+
+/-- The length weight of the naive model with multiplier `0` is `δ`. -/
+theorem naiveWeight_zero (S : QuartetSpeciesTree) (ω : Sources) (q : QuartetTree (Fin 4)) :
+    (S.naiveGeneTree 0 ω).weightLength q = (S.geneTree ω).toGeneTreeData.delta q := by
+  rw [S.naiveWeight_eq]; simp
+
+/-- `E[X_G] ≤ 1 - e^{-f}` under the variable-rate model: `E[X_G] = E[F w]` with `F` the shallow
+scenarios, and `w ≤ δ`. -/
+theorem integral_variableX_le (S : QuartetSpeciesTree) (hS : S.IsValid)
+    (hρ : IsRateLaw ν ρ lam ε) :
+    ∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν) ≤ naiveMean 0 S.L S.f := by
+  obtain ⟨f, y₀, la, lb, lc, ld, hcat⟩ | ⟨x₀, y₀, la, lb, lc, ld, hbal⟩ :
+      (∃ f y₀ la lb lc ld, S = .caterpillar f y₀ la lb lc ld) ∨
+        ∃ x₀ y₀ la lb lc ld, S = .balanced x₀ y₀ la lb lc ld := by
+    cases S
+    · exact Or.inl ⟨_, _, _, _, _, _, rfl⟩
+    · exact Or.inr ⟨_, _, _, _, _, _, rfl⟩
+  · rw [(eq11_eq12_variable S hcat hS hρ).1, ← naive_mean S hS le_rfl, eq11 S hcat hS le_rfl]
+    simp_rw [naiveW, naiveWeight_zero]
+    exact S.integral_mul_variableWeight_le_delta hS hρ quartetABCD
+      (S.measurable_scenarioIndicator 1) (S.scenarioIndicator_nonneg 1)
+      (S.scenarioIndicator_le_one 1)
+  · rw [(eq13_eq14_variable S hbal hS hρ).1, ← naive_mean S hS le_rfl, eq13 S hbal hS le_rfl]
+    simp_rw [naiveW, naiveWeight_zero]
+    exact S.integral_mul_variableWeight_le_delta hS hρ quartetABCD
+      (F := fun ω => S.scenarioIndicator 1 ω + S.scenarioIndicator 2 ω)
+      ((S.measurable_scenarioIndicator 1).add (S.measurable_scenarioIndicator 2))
+      (fun ω => add_nonneg (S.scenarioIndicator_nonneg 1 ω) (S.scenarioIndicator_nonneg 2 ω))
+      (fun ω => by linarith [S.scenarioIndicator_add ω, S.scenarioIndicator_nonneg 3 ω])
+
+/-- `E[X_G²] = E[w_G(ab|cd)²] + E[w_G(ac|bd)²]` under the naive model. -/
+theorem naiveSecondMoment_eq (S : QuartetSpeciesTree) (hS : S.IsValid) (hlam : 0 ≤ lam) :
+    naiveSecondMoment lam S.L S.f =
+      ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetABCD ^ 2 ∂sourcesLaw +
+        ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetACBD ^ 2 ∂sourcesLaw := by
+  have hF : Measurable fun _ : Sources => (1 : ℝ) := measurable_const
+  have hn1 := S.integrable_mul_naiveWeight_pow hS hlam quartetABCD hF (fun _ => zero_le_one)
+    (fun _ => le_rfl) 2
+  have hn2 := S.integrable_mul_naiveWeight_pow hS hlam quartetACBD hF (fun _ => zero_le_one)
+    (fun _ => le_rfl) 2
+  simp only [one_mul] at hn1 hn2
+  rw [← naive_second_moment S hS hlam, ← integral_add hn1 hn2]
+  congr 1
+  funext ω
+  exact S.naiveX_sq hS lam ω
+
+/-- `Var[X_G] ≥ E_naive[X_G²] - E[X_G]²` under the variable-rate model (Jensen). -/
+theorem variance_variableX_ge (S : QuartetSpeciesTree) (hS : S.IsValid) (hlam : 0 ≤ lam)
+    (hρ : IsRateLaw ν ρ lam ε) :
+    naiveSecondMoment lam S.L S.f - (∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν)) ^ 2 ≤
+      variance (S.variableX ρ) (sourcesLaw.prod ν) := by
+  have hF : Measurable fun _ : Sources => (1 : ℝ) := measurable_const
+  have hab := S.integral_mul_naiveWeight_sq_le hS hρ hlam quartetABCD hF
+    (fun _ => zero_le_one) (fun _ => le_rfl)
+  have hac := S.integral_mul_naiveWeight_sq_le hS hρ hlam quartetACBD hF
+    (fun _ => zero_le_one) (fun _ => le_rfl)
+  simp only [one_mul] at hab hac
+  rw [S.variance_variableX hS hρ, naiveSecondMoment_eq S hS hlam]
+  linarith
+
+/-- `Var[X_G] ≤ Var_naive[X_G] + ε²/λ²` under the variable-rate model, for `λ ≥ 0` (for `λ = 0`
+the last term is `0`: the weights are at most `δ`, the naive weights with multiplier `0`). -/
+theorem variance_variableX_le (S : QuartetSpeciesTree) (hS : S.IsValid) (hlam : 0 ≤ lam)
+    (hρ : IsRateLaw ν ρ lam ε) :
+    variance (S.variableX ρ) (sourcesLaw.prod ν) ≤
+      variance (S.naiveX lam) sourcesLaw + ε ^ 2 / lam ^ 2 := by
+  rcases hlam.eq_or_lt with rfl | hlam
+  · simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, div_zero, add_zero]
+    have hF : Measurable fun _ : Sources => (1 : ℝ) := measurable_const
+    have hf0 : 0 ≤ S.f := by
+      cases S <;> simp only [IsValid, QuartetSpeciesTree.f] at hS ⊢ <;> linarith
+    have hNM0 : 0 ≤ naiveMean 0 S.L S.f := by
+      rw [naiveMean_eq]; exact mul_nonneg (exp_pos _).le (naiveMeanCore_nonneg le_rfl hf0)
+    have hmean := prop3_mean_ge S hS le_rfl hρ
+    have hsq : naiveMean 0 S.L S.f ^ 2 ≤ (∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν)) ^ 2 :=
+      pow_le_pow_left₀ hNM0 hmean 2
+    -- the squared weights are at most `δ`
+    have hw : ∀ q : QuartetTree (Fin 4),
+        ∫ p, (S.variableGeneTree ρ p).weightLength q ^ 2 ∂(sourcesLaw.prod ν) ≤
+          ∫ ω, (S.naiveGeneTree 0 ω).weightLength q ^ 2 ∂sourcesLaw := by
+      intro q
+      have hint := S.integrable_variableWeight_pow hS hρ q 2
+      have hn := S.integrable_mul_naiveWeight_pow hS le_rfl q hF (fun _ => zero_le_one)
+        (fun _ => le_rfl) 2
+      simp only [one_mul] at hn
+      have hn' : Integrable (fun p : Sources × Ω' => (S.naiveGeneTree 0 p.1).weightLength q ^ 2)
+          (sourcesLaw.prod ν) := hn.comp_fst ν
+      calc _ ≤ ∫ p, (S.naiveGeneTree 0 p.1).weightLength q ^ 2 ∂(sourcesLaw.prod ν) := by
+            refine integral_mono_ae hint hn' ?_
+            filter_upwards [S.ae_variableWeight_bounds hS hρ q] with p hp
+            rw [naiveWeight_zero]
+            exact pow_le_pow_left₀ hp.1 hp.2 2
+        _ = _ := by rw [integral_prod _ hn']; simp
+    rw [S.variance_variableX hS hρ, naive_variance S hS le_rfl, naiveSecondMoment_eq S hS le_rfl]
+    linarith [hw quartetABCD, hw quartetACBD]
+  · exact prop3_variance_le S hS hlam hρ
+
+end Bounds
+
 /-! ### Proposition 3 -/
 
 /-- **Proposition 3** (`prop:3`), with the proof's `ε`. Under the variable-rate model with mean
@@ -338,7 +524,130 @@ theorem prop3 {lam L : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤ L) :
         (ρ : Ω' → RateField), IsRateLaw ν ρ lam (proofEps lam L) →
           prop3Const lam * S.f - C * S.f ^ 2 ≤
             standardizedMean (S.variableX ρ) (sourcesLaw.prod ν) := by
-  sorry
+  set a := 1 + 2 * lam with ha_def
+  set b := 1 + 4 * lam with hb_def
+  have ha : 0 < a := by rw [ha_def]; linarith
+  have hb : 1 ≤ b := by rw [hb_def]; linarith
+  set v₀ := naiveVarLimit lam with hv₀_def
+  set R := prop3R lam with hR_def
+  set E := exp (-lam * L) with hE_def
+  have hv₀ : 0 < v₀ := naiveVarLimit_pos hlam
+  have hR : 0 < R := prop3R_pos hlam
+  have hRv : v₀ ≤ R := by
+    have := prop3R_sub_naiveVarLimit hlam
+    have : 0 ≤ 8 * lam / (3 * (1 + 4 * lam) ^ 2 * (1 + 2 * lam) * (3 + 4 * lam)) := by
+      positivity
+    linarith
+  have hE : 0 < E := exp_pos _
+  set f₀ := min (min 1 (R / 6)) (min (1 / (4 * b)) (E * sqrt v₀ / 2)) with hf₀_def
+  have hf₀ : 0 < f₀ := by
+    have : 0 < sqrt v₀ := sqrt_pos.2 hv₀
+    positivity
+  -- the bounds on the mean and the variance, for `0 < f < f₀`
+  have key : ∀ S : QuartetSpeciesTree, S.IsValid → S.L = L → 0 < S.f → S.f < f₀ →
+      ∀ (Ω' : Type u) [MeasurableSpace Ω'] (ν : Measure Ω') [IsProbabilityMeasure ν]
+        (ρ : Ω' → RateField), IsRateLaw ν ρ lam (proofEps lam L) →
+          naiveMean lam L S.f ≤ ∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν) ∧
+          E ^ 2 * (v₀ / 2) ≤ variance (S.variableX ρ) (sourcesLaw.prod ν) ∧
+          variance (S.variableX ρ) (sourcesLaw.prod ν) ≤ E ^ 2 * (R + 3 * S.f) := by
+    intro S hS hSL hf hff Ω' _ ν _ ρ hρ
+    have hf1 : S.f ≤ 1 := (hff.trans_le ((min_le_left _ _).trans (min_le_left _ _))).le
+    have hfb : S.f ≤ 1 / (4 * b) :=
+      (hff.trans_le ((min_le_right _ _).trans (min_le_left _ _))).le
+    have hfE : S.f ≤ E * sqrt v₀ / 2 :=
+      (hff.trans_le ((min_le_right _ _).trans (min_le_right _ _))).le
+    have hmean := prop3_mean_ge S hS hlam hρ
+    rw [hSL] at hmean
+    refine ⟨hmean, ?_, ?_⟩
+    · -- lower bound: `Var ≥ E_naive[X²] - E[X]² ≥ E² v₀ (1 - bf) - f²`
+      have h1 := variance_variableX_ge S hS hlam hρ
+      have h2 := integral_variableX_le S hS hρ
+      have hNM0 : 0 ≤ naiveMean lam L S.f := by
+        rw [naiveMean_eq]; exact mul_nonneg hE.le (naiveMeanCore_nonneg hlam hf.le)
+      have h3 : naiveMean 0 S.L S.f ≤ S.f := by
+        unfold naiveMean; simp only [neg_zero, zero_mul, exp_zero, one_mul, mul_zero,
+          add_zero, one_pow, div_one]
+        have := one_sub_exp_neg_le S.f
+        simpa using this
+      have hX0 : 0 ≤ ∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν) := hNM0.trans hmean
+      have hXf : (∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν)) ^ 2 ≤ S.f ^ 2 :=
+        pow_le_pow_left₀ hX0 (h2.trans h3) 2
+      have hSM : E ^ 2 * (v₀ * (3 / 4)) ≤ naiveSecondMoment lam S.L S.f := by
+        unfold naiveSecondMoment
+        rw [hSL]
+        have he : exp (-2 * lam * L) = E ^ 2 := by
+          rw [hE_def, ← exp_natCast_mul]; ring_nf
+        rw [he]
+        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+        have hx : 1 - b * S.f ≤ exp (-(1 + 4 * lam) * S.f) := by
+          have := add_one_le_exp (-(1 + 4 * lam) * S.f)
+          rw [hb_def]; linarith
+        have hbf : b * S.f ≤ 1 / 4 := by
+          rw [le_div_iff₀ (by positivity)] at hfb; linarith
+        have hexp0 : exp (-(1 + 4 * lam) * S.f) ≤ 1 := exp_le_one_iff.2 (by nlinarith)
+        have hA : 0 ≤ (1 - exp (-(1 + 4 * lam) * S.f)) / (1 + 4 * lam) ^ 2 := by
+          have : 0 ≤ 1 - exp (-(1 + 4 * lam) * S.f) := by linarith
+          positivity
+        have hB : v₀ * (3 / 4) ≤ 2 * exp (-(1 + 4 * lam) * S.f) / ((1 + 4 * lam) *
+            (3 + 4 * lam)) := by
+          rw [hv₀_def]; unfold naiveVarLimit
+          rw [mul_comm, ← mul_div_assoc, div_le_div_iff_of_pos_right (by positivity)]
+          linarith
+        linarith
+      have hf2 : S.f ^ 2 ≤ E ^ 2 * (v₀ / 4) := by
+        have : S.f ^ 2 ≤ (E * sqrt v₀ / 2) ^ 2 := pow_le_pow_left₀ hf.le hfE 2
+        rw [div_pow, mul_pow, sq_sqrt hv₀.le] at this
+        linarith
+      nlinarith
+    · -- upper bound: `Var ≤ Var_naive + ε²/λ² ≤ E² (R + 3f)`
+      have h1 := variance_variableX_le S hS hlam hρ
+      have h2 := proofEps_sq_div_le hlam hL
+      rw [naive_variance S hS hlam, naiveSecondMoment_sub_eq, hSL] at h1
+      have h3 := (abs_le.1 (abs_naiveVarCore_sub_le hlam hf.le hf1)).2
+      have : E ^ 2 * naiveVarCore lam S.f ≤ E ^ 2 * (v₀ + 3 * S.f) :=
+        mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+      nlinarith
+  refine ⟨⟨E ^ 2 * (v₀ / 2), by positivity, E ^ 2 * (R + 3), by positivity, f₀, hf₀,
+      fun S hS hSL hf hff Ω' _ ν _ ρ hρ => ?_⟩, ?_⟩
+  · obtain ⟨-, h1, h2⟩ := key S hS hSL hf hff Ω' ν ρ hρ
+    have hf1 : S.f ≤ 1 := (hff.trans_le ((min_le_left _ _).trans (min_le_left _ _))).le
+    refine ⟨h1, h2.trans ?_⟩
+    gcongr
+    linarith
+  · refine ⟨(1 / 2 + 1 / a * 3 / R) / sqrt (R / 2), by positivity, f₀, hf₀,
+      fun S hS hSL hf hff Ω' _ ν _ ρ hρ => ?_⟩
+    obtain ⟨h0, h1, h2⟩ := key S hS hSL hf hff Ω' ν ρ hρ
+    have hfR : S.f ≤ R / 6 := (hff.trans_le ((min_le_left _ _).trans (min_le_right _ _))).le
+    have hV : 0 < variance (S.variableX ρ) (sourcesLaw.prod ν) := lt_of_lt_of_le
+      (by positivity) h1
+    have hNM : naiveMean lam L S.f = E * naiveMeanCore lam S.f := naiveMean_eq _ _ _
+    have hcore0 := naiveMeanCore_nonneg hlam hf.le
+    -- `E[X]/sqrt(Var) ≥ core/sqrt(R + 3f)`
+    have hratio : naiveMeanCore lam S.f / sqrt (R + 3 * S.f) ≤
+        standardizedMean (S.variableX ρ) (sourcesLaw.prod ν) := by
+      unfold standardizedMean
+      have hsV : sqrt (variance (S.variableX ρ) (sourcesLaw.prod ν)) ≤
+          E * sqrt (R + 3 * S.f) := by
+        rw [← sqrt_sq hE.le, ← sqrt_mul (by positivity)]
+        exact sqrt_le_sqrt h2
+      have hpos : 0 < sqrt (variance (S.variableX ρ) (sourcesLaw.prod ν)) := sqrt_pos.2 hV
+      calc naiveMeanCore lam S.f / sqrt (R + 3 * S.f)
+          = E * naiveMeanCore lam S.f / (E * sqrt (R + 3 * S.f)) := by
+            rw [mul_div_mul_left _ _ hE.ne']
+        _ ≤ (∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν)) / (E * sqrt (R + 3 * S.f)) := by
+            gcongr
+            rw [← hNM]; exact h0
+        _ ≤ (∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν)) /
+              sqrt (variance (S.variableX ρ) (sourcesLaw.prod ν)) := by
+            have : 0 ≤ ∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν) := by
+              rw [hNM] at h0; exact (mul_nonneg hE.le hcore0).trans h0
+            gcongr
+    have hest := abs_div_sqrt_sub_le (m := naiveMeanCore lam S.f) (v := R + 3 * S.f)
+      (v₀ := R) (α := 1 / a) (A := 1 / 2) (B := 3) hR (by positivity) hf.le (by norm_num)
+      (abs_naiveMeanCore_sub_le hlam hf.le) (by simp [abs_of_nonneg hf.le]) (by linarith)
+    rw [← prop3Const_eq hlam] at hest
+    have := (abs_le.1 hest).1
+    linarith
 
 /-- **Proposition 3** (`prop:3`) for the paper's segment model, with the proof's `ε`: the
 multipliers `Λ D n` of the segments of the species tree's branches (cut at the heights `cuts D`)
