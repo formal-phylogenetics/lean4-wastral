@@ -199,6 +199,32 @@ theorem mscLineages_eq (σ : SpeciesTree X) (ω : MSCSources X) (A : Finset X) :
         (childClusters σ.clusters A).toList.attach.flatMap fun B => mscLineages σ ω B.1) := by
   rw [mscLineages]
 
+/-- The taxa of the children of a cluster with at least two taxa, listed child by child, are the
+taxa of the cluster. -/
+theorem perm_flatMap_childClusters (σ : SpeciesTree X) {A : Finset X} (hA2 : 2 ≤ A.card) :
+    ((childClusters σ.clusters A).toList.attach.flatMap fun B => B.1.toList).Perm A.toList := by
+  have hch : ∀ B : {B // B ∈ (childClusters σ.clusters A).toList},
+      B.1 ∈ childClusters σ.clusters A := fun B => mem_toList.1 B.2
+  have hnd : ((childClusters σ.clusters A).toList.attach.flatMap
+      fun B => B.1.toList).Nodup := by
+    refine List.nodup_flatMap.2 ⟨fun B _ => nodup_toList _, ?_⟩
+    refine List.nodup_attach.2 (nodup_toList _) |>.pairwise_of_forall_ne fun B _ C _ hBC => ?_
+    have hne : B.1 ≠ C.1 := fun h => hBC (Subtype.ext h)
+    have hd := σ.isHierarchy.disjoint_of_mem_childClusters (hch B) (hch C) hne
+    intro x hxB hxC
+    exact disjoint_left.1 hd (mem_toList.1 hxB) (mem_toList.1 hxC)
+  refine List.perm_of_nodup_nodup_toFinset_eq hnd (nodup_toList A) ?_
+  rw [toList_toFinset]
+  ext x
+  simp only [List.mem_toFinset, List.mem_flatMap, List.mem_attach, true_and, mem_toList,
+    Subtype.exists]
+  constructor
+  · rintro ⟨B, hB, hxB⟩
+    exact (mem_childClusters.1 hB).2.1.subset hxB
+  · intro hx
+    obtain ⟨B, hB, hxB⟩ := σ.isHierarchy.exists_mem_childClusters hA2 hx
+    exact ⟨B, hB, hxB⟩
+
 /-- **The lineages leaving a population** (`eq:10`). When the waiting times are nonnegative, the
 lineages leaving the population of a cluster `A` are built, fit `σ` below `A`, leave no higher
 than the top of the population, and their taxa are those of `A`. -/
@@ -258,27 +284,7 @@ theorem mscLineages_spec (σ : SpeciesTree X) {ω : MSCSources X} (hw : ∀ A n,
           ((childClusters σ.clusters A).toList.attach.flatMap fun B => B.1.toList) := by
         rw [lineageTaxa, List.flatMap_assoc]
         exact List.Perm.flatMap_left _ fun B _ => (hIH B).choose_spec.2.2
-      have hnd : ((childClusters σ.clusters A).toList.attach.flatMap
-          fun B => B.1.toList).Nodup := by
-        refine List.nodup_flatMap.2 ⟨fun B _ => nodup_toList _, ?_⟩
-        refine List.nodup_attach.2 (nodup_toList _) |>.pairwise_of_forall_ne fun B _ C _ hBC => ?_
-        have hne : B.1 ≠ C.1 := fun h => hBC (Subtype.ext h)
-        have hd := σ.isHierarchy.disjoint_of_mem_childClusters (hch B) (hch C) hne
-        intro x hxB hxC
-        exact disjoint_left.1 hd (mem_toList.1 hxB) (mem_toList.1 hxC)
-      have hA' : ((childClusters σ.clusters A).toList.attach.flatMap
-          fun B => B.1.toList).Perm A.toList := by
-        refine List.perm_of_nodup_nodup_toFinset_eq hnd (nodup_toList A) ?_
-        rw [toList_toFinset]
-        ext x
-        simp only [List.mem_toFinset, List.mem_flatMap, List.mem_attach, true_and, mem_toList,
-          Subtype.exists]
-        constructor
-        · rintro ⟨B, hB, hxB⟩
-          exact (mem_childClusters.1 hB).2.1.subset hxB
-        · intro hx
-          obtain ⟨B, hB, hxB⟩ := σ.isHierarchy.exists_mem_childClusters hA2 hx
-          exact ⟨B, hB, hxB⟩
+      have hA' := perm_flatMap_childClusters σ hA2
       refine ⟨⟨fun T hT => ?_, (hperm.trans hA').nodup_iff.2 (nodup_toList A)⟩, hperm.trans hA'⟩
       obtain ⟨B, -, hTB⟩ := List.mem_flatMap.1 hT
       obtain ⟨t', ht', hB, -⟩ := hIH B
@@ -291,6 +297,48 @@ theorem mscLineages_spec (σ : SpeciesTree X) {ω : MSCSources X} (hw : ∀ A n,
     (fun u v s hu hv hd _ _ hs => hu.join hv hd hs) ent.length hent.1 le_rfl
     (speciesHeight_le_populationTop σ hA)
   exact ⟨t', ht', h', hperm.trans hent.2⟩
+
+omit [Fintype X] in
+/-- Kingman's coalescent in one population keeps the taxa of the lineages. -/
+theorem lineageTaxa_coalesceIn_perm (wait : ℕ → ℝ) (pick : ℕ → ℕ) (top : WithTop ℝ) :
+    ∀ (steps : ℕ) (t : ℝ) (ls : List (TimedTree X)),
+      (lineageTaxa (coalesceIn wait pick top steps t ls)).Perm (lineageTaxa ls)
+  | 0, _, _ => List.Perm.refl _
+  | s + 1, t, ls => by
+    rw [coalesceIn]
+    split_ifs with hc
+    · have hp := pairOf_lt pick hc.1
+      exact (lineageTaxa_coalesceIn_perm wait pick top s _ _).trans
+        (lineageTaxa_mergeLineages_perm hp.1 hp.2 _)
+    · exact List.Perm.refl _
+
+/-- The taxa of the lineages leaving the population of a cluster are the taxa of the cluster,
+whatever the sources. -/
+theorem mscLineages_perm (σ : SpeciesTree X) (ω : MSCSources X) (A : Finset X)
+    (hA : A ∈ σ.clusters) : (lineageTaxa (mscLineages σ ω A)).Perm A.toList := by
+  induction hn : A.card using Nat.strong_induction_on generalizing A with
+  | _ n ih =>
+  rw [mscLineages_eq]
+  refine (lineageTaxa_coalesceIn_perm _ _ _ _ _ _).trans ?_
+  by_cases hA1 : A.card = 1
+  · obtain ⟨x, rfl⟩ := card_eq_one.1 hA1
+    have hnil : ((childClusters σ.clusters {x}).toList.attach.flatMap
+        fun B => mscLineages σ ω B.1) = [] := by
+      refine List.flatMap_eq_nil_iff.2 fun B _ => absurd B.2 fun h => ?_
+      have key : ∀ C, C ∉ childClusters σ.clusters {x} := by
+        rw [σ.isHierarchy.childClusters_singleton x]
+        exact fun C => notMem_empty C
+      exact key _ (mem_toList.1 h)
+    rw [ite_eq_left hA1, hnil, List.append_nil, toList_singleton, List.map_singleton]
+    simp [lineageTaxa, GeneTree.leaves]
+  · have hA2 : 2 ≤ A.card := by
+      have := card_pos.2 (σ.nonempty_of_mem A hA)
+      omega
+    rw [ite_eq_right hA1, List.nil_append, lineageTaxa, List.flatMap_assoc]
+    refine List.Perm.trans (List.Perm.flatMap_left _ fun B _ => ?_)
+      (perm_flatMap_childClusters σ hA2)
+    have hB := mem_childClusters.1 (mem_toList.1 B.2)
+    exact ih _ (hn ▸ card_lt_card hB.2.1) B.1 hB.1 rfl
 
 end Lineages
 
@@ -351,6 +399,35 @@ theorem ae_mscGeneTree_spec (σ : SpeciesTree X) :
     ∀ᵐ ω ∂(mscSourcesLaw X), (mscGeneTree σ ω).Built ∧ (mscGeneTree σ ω).tree.leafSet = univ ∧
       ∀ C ∈ (mscGeneTree σ ω).tree.clusters, speciesHeight σ C ≤ (mscGeneTree σ ω).height C := by
   filter_upwards [ae_mscWait_nonneg] with ω hω using mscGeneTree_spec σ hω
+
+/-- The taxa of the gene tree are all the taxa, each at one leaf, whatever the sources. -/
+theorem mscGeneTree_leaves (σ : SpeciesTree X) (ω : MSCSources X) :
+    (mscGeneTree σ ω).tree.leaves.Nodup ∧ (mscGeneTree σ ω).tree.leafSet = univ := by
+  have hperm := mscLineages_perm σ ω univ σ.univ_mem
+  have hX := σ.nonempty_of_mem univ σ.univ_mem
+  have hne : mscLineages σ ω univ ≠ [] := by
+    intro h
+    rw [h] at hperm
+    have := hperm.length_eq
+    simp only [lineageTaxa, List.flatMap_nil, List.length_nil, length_toList] at this
+    exact absurd this.symm (card_pos.2 hX).ne'
+  have hlen : (mscLineages σ ω univ).length = 1 := by
+    rw [mscLineages_eq] at hne ⊢
+    rw [populationTop, ite_eq_left rfl] at hne ⊢
+    refine length_coalescePopulation_top _ _ _ fun h => hne ?_
+    rw [h]
+    rfl
+  obtain ⟨T, hT⟩ := List.length_eq_one_iff.1 hlen
+  have hg : mscGeneTree σ ω = T := by
+    rw [mscGeneTree, hT]
+    rfl
+  rw [hg]
+  rw [hT] at hperm
+  simp only [lineageTaxa, List.flatMap_cons, List.flatMap_nil, List.append_nil] at hperm
+  refine ⟨hperm.nodup_iff.2 (nodup_toList _), ?_⟩
+  have := List.toFinset_eq_of_perm _ _ hperm
+  rw [toList_toFinset] at this
+  exact this
 
 end GeneTree
 

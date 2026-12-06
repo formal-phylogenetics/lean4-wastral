@@ -166,7 +166,8 @@ theorem speciesHeight_lt_of_trace (σ : SpeciesTree X) (e : Fin 4 ↪ X) {D D' :
     {i : Fin 4} (hi : i ∈ D') (hiD : i ∉ D) :
     speciesHeight σ (D.map e) < speciesHeight σ (D'.map e) := by
   refine speciesHeight_lt σ (map_subset_map.2 hDD') hA (hAD ▸ inter_subset_left) fun h => hiD ?_
-  have : e i ∈ A ∩ univ.map e := mem_inter.2 ⟨h (mem_map_of_mem e hi), mem_map_of_mem e (mem_univ i)⟩
+  have : e i ∈ A ∩ univ.map e :=
+    mem_inter.2 ⟨h (mem_map_of_mem e hi), mem_map_of_mem e (mem_univ i)⟩
   rw [hAD] at this
   exact (mem_map' e).1 this
 
@@ -191,7 +192,8 @@ theorem QuartetSpeciesTree.IsInducedBy.isValid {σ : SpeciesTree X} {e : Fin 4 �
     have n3 := hN {3} (by decide)
     have n012 := hN {0, 1, 2} (by decide)
     have nu := hN univ (by decide)
-    simp (config := {decide := true}) only [QuartetSpeciesTree.nodeHeight, ↓reduceIte] at n0 n1 n2 n3 n012 nu
+    simp (config := {decide := true}) only [QuartetSpeciesTree.nodeHeight, ↓reduceIte]
+      at n0 n1 n2 n3 n012 nu
     obtain ⟨-, A, hA, hAD⟩ := (hS.mem_clusters {0, 1}).1 (hc ▸ by decide)
     have hlt := speciesHeight_lt_of_trace σ e (D' := {0, 1, 2}) (by decide) hA hAD (i := 2)
       (by decide) (by decide)
@@ -217,7 +219,8 @@ theorem QuartetSpeciesTree.IsInducedBy.isValid {σ : SpeciesTree X} {e : Fin 4 �
     have n3 := hN {3} (by decide)
     have n23 := hN {2, 3} (by decide)
     have nu := hN univ (by decide)
-    simp (config := {decide := true}) only [QuartetSpeciesTree.nodeHeight, ↓reduceIte] at n0 n1 n2 n3 n23 nu
+    simp (config := {decide := true}) only [QuartetSpeciesTree.nodeHeight, ↓reduceIte]
+      at n0 n1 n2 n3 n23 nu
     obtain ⟨-, A, hA, hAD⟩ := (hS.mem_clusters {0, 1}).1 (hc ▸ by decide)
     obtain ⟨-, A', hA', hAD'⟩ := (hS.mem_clusters {2, 3}).1 (hc ▸ by decide)
     have hlt := speciesHeight_lt_of_trace σ e (D' := univ) (by decide) hA hAD (i := 2)
