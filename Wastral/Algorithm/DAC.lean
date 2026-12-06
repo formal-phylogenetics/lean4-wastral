@@ -1712,6 +1712,168 @@ theorem dacRound_cost_le (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinary
   simp only [Nat.cast_add] at hmg
   linarith
 
+/-! ### The subsamples: sizes and rounds -/
+
+/-- The weights of the subsamples add up to `1`. -/
+theorem sum_subsampleWeight (n : ℕ) :
+    ∑ T : Finset (Fin n), (1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card) = 1 := by
+  have h := subsampleProb_disjoint n ∅
+  rw [card_empty, pow_zero, subsampleProb] at h
+  refine Eq.trans ?_ h
+  exact sum_congr (by ext T; simp) fun _ _ => rfl
+
+/-- The probability of an event and that of its complement add up to `1`. -/
+theorem subsampleProb_add_not (n : ℕ) (E : Finset (Fin n) → Prop) :
+    subsampleProb n E + subsampleProb n (fun T => ¬ E T) = 1 := by
+  unfold subsampleProb
+  rw [sum_filter_add_sum_filter_not]
+  exact sum_subsampleWeight n
+
+/-- The union bound for two events. -/
+theorem subsampleProb_or_le (n : ℕ) (E F : Finset (Fin n) → Prop) :
+    subsampleProb n (fun T => E T ∨ F T) ≤ subsampleProb n E + subsampleProb n F := by
+  have hq0 : 0 ≤ 1 - 1 / Real.sqrt n := by have := one_div_sqrt_le_one n; linarith
+  unfold subsampleProb
+  rw [sum_filter, sum_filter, sum_filter, ← sum_add_distrib]
+  refine sum_le_sum fun T _ => ?_
+  have hw : 0 ≤ (1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card) := by positivity
+  split_ifs <;> simp_all
+
+/-- **The expected size of the subsample** is `n · (1/√n) = √n`. -/
+theorem sum_card_mul_subsampleWeight (n : ℕ) :
+    ∑ T : Finset (Fin n), (T.card : ℝ) *
+      ((1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card)) = n * (1 / Real.sqrt n) := by
+  set w : Finset (Fin n) → ℝ := fun T =>
+    (1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card)
+  have hx : ∀ x : Fin n, ∑ T, (if x ∈ T then w T else 0) = 1 / Real.sqrt n := by
+    intro x
+    have h1 := subsampleProb_disjoint n {x}
+    rw [card_singleton, pow_one, subsampleProb, sum_filter] at h1
+    have h2 : ∑ T, (if x ∈ T then w T else 0) + ∑ T, (if Disjoint {x} T then w T else 0) = 1 := by
+      rw [← sum_add_distrib, ← sum_subsampleWeight n]
+      refine sum_congr rfl fun T _ => ?_
+      by_cases h : x ∈ T
+      · simp [h, w]
+      · simp [h, w]
+    have h3 : ∑ T, (if Disjoint {x} T then w T else 0) = 1 - 1 / Real.sqrt n := by
+      rw [← h1]
+      exact sum_congr rfl fun T _ => by congr 1
+    linarith
+  calc ∑ T, (T.card : ℝ) * w T = ∑ T, ∑ x : Fin n, (if x ∈ T then w T else 0) := by
+        refine sum_congr rfl fun T _ => ?_
+        rw [← sum_filter, sum_const, nsmul_eq_mul]
+        congr 2
+        rw [Finset.filter_mem_eq_inter, univ_inter]
+    _ = ∑ x : Fin n, ∑ T, (if x ∈ T then w T else 0) := sum_comm
+    _ = n * (1 / Real.sqrt n) := by
+        simp only [hx, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+
+/-- **Markov's inequality for the size of the subsample**: `P(|T_i| ≥ a) ≤ √n / a`. -/
+theorem subsampleProb_card_ge_le (n : ℕ) {a : ℝ} (ha : 0 < a) :
+    subsampleProb n (fun T => a ≤ T.card) ≤ Real.sqrt n / a := by
+  have hq0 : 0 ≤ 1 - 1 / Real.sqrt n := by have := one_div_sqrt_le_one n; linarith
+  have hE : (n : ℝ) * (1 / Real.sqrt n) ≤ Real.sqrt n := by
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · simp
+    · rw [mul_one_div, Real.div_sqrt]
+  unfold subsampleProb
+  rw [sum_filter]
+  calc ∑ T : Finset (Fin n), (if a ≤ T.card then
+        (1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card) else 0)
+      ≤ ∑ T : Finset (Fin n), (T.card / a) *
+          ((1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card)) := by
+        refine sum_le_sum fun T _ => ?_
+        have hw : 0 ≤ (1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card) := by
+          positivity
+        split_ifs with h
+        · have : 1 ≤ (T.card : ℝ) / a := by rwa [le_div_iff₀ ha, one_mul]
+          nlinarith
+        · positivity
+    _ = (∑ T : Finset (Fin n), (T.card : ℝ) *
+          ((1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card))) / a := by
+        rw [eq_div_iff ha.ne', sum_mul]
+        exact sum_congr rfl fun T _ => by field_simp
+    _ ≤ Real.sqrt n / a := by
+        rw [sum_card_mul_subsampleWeight]
+        exact div_le_div_of_nonneg_right hE ha.le
+
+/-- **A subsample of fewer than four species** misses one of four disjoint blocks of `⌊n/4⌋`
+species: `P(|T_i| < 4) ≤ 4 (1 - 1/√n)^{⌊n/4⌋}`. -/
+theorem subsampleProb_card_lt_four_le (n : ℕ) :
+    subsampleProb n (fun T => T.card < 4) ≤ 4 * (1 - 1 / Real.sqrt n) ^ (n / 4) := by
+  set q := n / 4
+  have hq : 4 * q ≤ n := Nat.mul_div_le n 4
+  set φ : Fin 4 × Fin q → Fin n := fun ia => Fin.castLE hq (finProdFinEquiv ia)
+  have hφ : Function.Injective φ := fun a b h =>
+    finProdFinEquiv.injective (Fin.castLE_injective hq h)
+  set B : Fin 4 → Finset (Fin n) := fun i => (univ : Finset (Fin q)).image fun a => φ (i, a)
+  have hB : ∀ i, (B i).card = q := fun i => by
+    rw [card_image_of_injective _ fun a b h => (Prod.ext_iff.1 (hφ h)).2, card_univ,
+      Fintype.card_fin]
+  refine (subsampleProb_mono n fun T hT => ?_).trans
+    ((subsampleProb_exists_disjoint_le n univ B q fun i _ => (hB i).ge).trans (by simp))
+  by_contra h
+  simp only [not_exists, not_and, not_disjoint_iff] at h
+  choose t ht using fun i => h i (mem_univ i)
+  have hinj : Set.InjOn t (univ : Finset (Fin 4)) := by
+    intro i _ j _ hij
+    obtain ⟨a, -, ha⟩ := mem_image.1 (ht i).1
+    obtain ⟨b, -, hb⟩ := mem_image.1 (ht j).1
+    rw [← ha, ← hb] at hij
+    exact (Prod.ext_iff.1 (hφ hij.symm)).1.symm
+  have := card_le_card_of_injOn t (fun i _ => (ht i).2) hinj
+  simp at this
+  omega
+
+/-- The subsamples of the rounds are independent: the probability that every round's subsample
+satisfies `G` is `P(G)^r`. -/
+theorem roundsProb_forall (n r : ℕ) (G : Finset (Fin n) → Prop) :
+    roundsProb n r (fun Ti => ∀ i, G (Ti i)) = subsampleProb n G ^ r := by
+  unfold roundsProb subsampleProb
+  rw [← Fin.prod_const, prod_univ_sum]
+  refine sum_congr ?_ fun _ _ => rfl
+  ext Ti
+  simp [Fintype.mem_piFinset]
+
+/-- The probability of an event of the rounds is monotone in the event. -/
+theorem roundsProb_mono (n r : ℕ) {E F : (Fin r → Finset (Fin n)) → Prop} (h : ∀ Ti, E Ti → F Ti) :
+    roundsProb n r E ≤ roundsProb n r F := by
+  unfold roundsProb
+  have hq0 : 0 ≤ 1 - 1 / Real.sqrt n := by have := one_div_sqrt_le_one n; linarith
+  refine sum_le_sum_of_subset_of_nonneg (fun Ti hTi => ?_) fun Ti _ _ =>
+    prod_nonneg fun i _ => by positivity
+  simp only [mem_filter, mem_univ, true_and] at hTi ⊢
+  exact h Ti hTi
+
+/-- **The union bound of Proposition 8**, in closed form: on `n ≥ 1` species, for a rooted binary tree
+`H`, `P(some C_{u,v} with at least x species misses T_i) ≤ 4 n² e^{-x/√n}`. -/
+theorem subsampleProb_exists_pathSpecies_le_exp {n : ℕ} (hn : 1 ≤ n)
+    {H : Finset (Finset (Fin n))} (hH : IsHierarchy H)
+    (hbin : ∀ A ∈ H, 2 ≤ A.card → (childClusters H A).card = 2) (x : ℝ) :
+    subsampleProb n (fun T => ∃ U ∈ H, ∃ V ∈ H, ⌈x⌉₊ ≤ (pathSpecies H U V).card ∧
+      Disjoint (pathSpecies H U V) T) ≤ 4 * n ^ 2 * Real.exp (-(x / Real.sqrt n)) := by
+  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  refine (subsampleProb_exists_pathSpecies_le n H _).trans ?_
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  have hH2 : (H.card : ℝ) ≤ 2 * n := by
+    have := card_add_one_of_isHierarchy hH hbin
+    rw [Fintype.card_fin] at this
+    have : H.card ≤ 2 * n := by omega
+    exact_mod_cast this
+  set p := 1 / Real.sqrt n
+  have hp0 : 0 ≤ p := by positivity
+  have hq0 : 0 ≤ 1 - p := by have := one_div_sqrt_le_one n; linarith
+  have h1 : (1 - p) ^ ⌈x⌉₊ ≤ Real.exp (-(p * ⌈x⌉₊)) := by
+    rw [neg_mul_eq_neg_mul, Real.exp_mul_natCast]
+    exact pow_le_pow_left₀ hq0 (by linarith [Real.add_one_le_exp (-p)]) _
+  have h2 : Real.exp (-(p * ⌈x⌉₊)) ≤ Real.exp (-(x / Real.sqrt n)) := by
+    rw [Real.exp_le_exp, neg_le_neg_iff, div_eq_mul_one_div, mul_comm]
+    exact mul_le_mul_of_nonneg_left (Nat.le_ceil x) hp0
+  calc (H.card : ℝ) ^ 2 * (1 - p) ^ ⌈x⌉₊ ≤ (2 * n) ^ 2 * Real.exp (-(x / Real.sqrt n)) := by
+        gcongr
+        exact h1.trans h2
+    _ = 4 * n ^ 2 * Real.exp (-(x / Real.sqrt n)) := by ring
+
 /-! ### Theorem 5 -/
 
 /-- **Theorem 5** (`thm:5`). When (6) holds, the running time of Algorithm S3 is `O(n^{1.5+ε} k H)`
