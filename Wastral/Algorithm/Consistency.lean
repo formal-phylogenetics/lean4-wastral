@@ -16,9 +16,11 @@ Remark 2: the same for Algorithm S3, by Theorem 6.
 
 Here the probability that (6) holds tending to `1` is a hypothesis (`h6`). For the support model
 of Theorem 1, on any number of taxa, it is `Wastral.consistent_of_DStrict` and
-`Wastral.theorem1_consistency` (`Wastral/Support/Consistency.lean`). The length models of Theorem 2
-are defined on four taxa only, as are Propositions 2 and 3: on more taxa they need the
-multispecies coalescent with coalescence times on `n` taxa, which the paper does not define. The
+`Wastral.theorem1_consistency` (`Wastral/Support/Consistency.lean`), and the two remarks for
+wASTRAL-s are `Wastral.remark1_support` and `Wastral.remark2_support`
+(`Wastral/Support/Remark1.lean`). The length models of Theorem 2 are defined on four taxa only, as
+are Propositions 2 and 3 (`Wastral/Length/Remark1.lean`): on more taxa they need the multispecies
+coalescent with coalescence times on `n` taxa, which the paper does not define. The
 gene trees are random, `𝒢 ω g` for `g ∈ ℕ`, the first `k` of them forming the input; the weighting
 `w` is computed by the algorithm on the gene trees `φ G` (`GeneTreeData.withLengthZero` for
 wASTRAL-s, `GeneTreeData.withSupportOne` for wASTRAL-bl, the identity for wASTRAL-h), whose hybrid
