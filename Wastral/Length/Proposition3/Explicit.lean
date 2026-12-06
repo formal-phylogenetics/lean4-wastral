@@ -107,6 +107,53 @@ theorem mergeLineages_four (m : Fin 6) (u v x y : TimedTree X) (t : ℝ) :
 
 end Explicit
 
+namespace Sources
+
+/-- A population with one lineage. -/
+theorem coalescePopulation_single (ω : Sources) (P : Fin 3) (T : WithTop ℝ) (t : ℝ)
+    (u : TimedTree (Fin 4)) : coalescePopulation (ω.wait P) (ω.pick P) T t [u] = [u] :=
+  coalesceIn_single _ _ _ _ _ _
+
+/-- A population with two lineages. -/
+theorem coalescePopulation_pair (ω : Sources) (P : Fin 3) (T : WithTop ℝ) (t : ℝ)
+    (u v : TimedTree (Fin 4)) :
+    coalescePopulation (ω.wait P) (ω.pick P) T t [u, v] =
+      if ((t + ω.clock P 0 : ℝ) : WithTop ℝ) < T then [u.join v (t + ω.clock P 0)]
+      else [u, v] :=
+  coalesceIn_pair _ _ _ 1 _ _ _
+
+/-- A population with three lineages: the first coalescence, then a population with two. -/
+theorem coalescePopulation_triple (ω : Sources) (P : Fin 3) (T : WithTop ℝ) (t : ℝ)
+    (u v x : TimedTree (Fin 4)) :
+    coalescePopulation (ω.wait P) (ω.pick P) T t [u, v, x] =
+      if ((t + ω.clock P 1 : ℝ) : WithTop ℝ) < T then
+        coalescePopulation (ω.wait P) (ω.pick P) T (t + ω.clock P 1)
+          (merge3 (ω.pick3 P) u v x (t + ω.clock P 1))
+      else [u, v, x] := by
+  unfold coalescePopulation
+  rw [List.length_cons, List.length_cons, List.length_cons, List.length_nil, coalesceIn_triple,
+    wait_three, pick_three, mergeLineages_three]
+  have : (merge3 (ω.pick3 P) u v x (t + ω.clock P 1)).length = 2 := by
+    unfold merge3; split <;> rfl
+  rw [this]
+
+/-- A population with four lineages: the first coalescence, then a population with three. -/
+theorem coalescePopulation_quad (ω : Sources) (P : Fin 3) (T : WithTop ℝ) (t : ℝ)
+    (u v x y : TimedTree (Fin 4)) :
+    coalescePopulation (ω.wait P) (ω.pick P) T t [u, v, x, y] =
+      if ((t + ω.clock P 2 : ℝ) : WithTop ℝ) < T then
+        coalescePopulation (ω.wait P) (ω.pick P) T (t + ω.clock P 2)
+          (merge4 (ω.pick4 P) u v x y (t + ω.clock P 2))
+      else [u, v, x, y] := by
+  unfold coalescePopulation
+  rw [List.length_cons, List.length_cons, List.length_cons, List.length_cons, List.length_nil,
+    coalesceIn_quad, wait_four, pick_four, mergeLineages_four]
+  have : (merge4 (ω.pick4 P) u v x y (t + ω.clock P 2)).length = 3 := by
+    unfold merge4; split <;> rfl
+  rw [this]
+
+end Sources
+
 namespace TimedTree
 
 variable {X : Type*} [DecidableEq X]
