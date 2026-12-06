@@ -382,4 +382,62 @@ theorem integral_shallow_eq (x₀ y₀ : ℝ) (hx : 0 ≤ x₀) (hy : 0 ≤ y₀
 
 end Bounded
 
+/-! ### The length weight as an integrand -/
+
+/-- `h(x, z) = e^{-κ(2x + 2z + L)}` on `{P x, z ≥ 0}`: the `κ`-th power of the length weight of
+`ab|cd` under the naive model with multiplier `κ`, on the event `P` on the height `x`. -/
+def expH (P : ℝ → Prop) [DecidablePred P] (κ L : ℝ) (x z : ℝ) : ℝ :=
+  if P x ∧ 0 ≤ z then exp (-(κ * (2 * x + 2 * z + L))) else 0
+
+section ExpH
+
+variable {P : ℝ → Prop} [DecidablePred P] {κ L : ℝ}
+
+theorem measurable_expH (hP : MeasurableSet {x | P x}) :
+    Measurable (Function.uncurry (expH P κ L)) := by
+  unfold expH
+  refine Measurable.ite ((measurable_fst hP).inter (measurableSet_le measurable_const
+    measurable_snd)) (by fun_prop) measurable_const
+
+theorem abs_expH_le (hκ : 0 ≤ κ) (hL : 0 ≤ L) (hP : ∀ x, P x → 0 ≤ x) (x z : ℝ) :
+    |expH P κ L x z| ≤ 1 := by
+  unfold expH
+  split_ifs with h
+  · rw [abs_of_pos (exp_pos _), exp_le_one_iff, neg_nonpos]
+    have := hP x h.1
+    exact mul_nonneg hκ (by linarith [h.2])
+  · simp
+
+theorem expAvg_expH (hκ : 0 ≤ κ) (x : ℝ) :
+    expAvg (expH P κ L) x = if P x then exp (-(κ * (2 * x + L))) / (1 + 2 * κ) else 0 := by
+  unfold expAvg expH
+  split_ifs with h
+  · have : ∫ z, (if P x ∧ 0 ≤ z then exp (-(κ * (2 * x + 2 * z + L))) else 0) ∂expMeasure 1 =
+        ∫ z, exp (-(κ * (2 * x + L))) * exp (-(2 * κ * z)) ∂expMeasure 1 := by
+      refine integral_congr_ae ?_
+      filter_upwards [ae_nonneg_expMeasure 1] with z hz
+      rw [ite_eq_left ⟨h, hz⟩, ← exp_add]
+      ring_nf
+    rw [this, integral_const_mul, integral_exp_neg_mul_expMeasure one_pos (by linarith)]
+    ring
+  · simp [h]
+
+theorem expAvg_shiftedH_expH (hκ : 0 ≤ κ) (r : ℝ) {g : ℝ} (hg : 0 ≤ g) :
+    expAvg (shiftedH (expH P κ L) r) g =
+      if P (r + g) then exp (-(κ * (2 * r + 4 * g + L))) / (1 + 2 * κ) else 0 := by
+  unfold expAvg shiftedH expH
+  split_ifs with h
+  · have : ∫ z, (if P (r + g) ∧ 0 ≤ g + z then exp (-(κ * (2 * (r + g) + 2 * (g + z) + L)))
+        else 0) ∂expMeasure 1 =
+        ∫ z, exp (-(κ * (2 * r + 4 * g + L))) * exp (-(2 * κ * z)) ∂expMeasure 1 := by
+      refine integral_congr_ae ?_
+      filter_upwards [ae_nonneg_expMeasure 1] with z hz
+      rw [ite_eq_left ⟨h, by linarith⟩, ← exp_add]
+      ring_nf
+    rw [this, integral_const_mul, integral_exp_neg_mul_expMeasure one_pos (by linarith)]
+    ring
+  · simp [h]
+
+end ExpH
+
 end Wastral

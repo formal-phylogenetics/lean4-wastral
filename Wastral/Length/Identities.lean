@@ -126,6 +126,11 @@ theorem cat_coalFirst23_le :
       f + y₀ ≤ (catHTree f y₀ a b c d e g i j k).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1} := by
   cat_cases => cat_eval
 
+theorem cat_coalFirst01_of_lt :
+    (catHTree f y₀ a b c d e g i j k).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1} < f →
+      (catHTree f y₀ a b c d e g i j k).CoalFirst (catLeafHeight f y₀ la lb lc ld) 0 1 2 3 := by
+  cat_cases => cat_eval
+
 theorem cat_fX (hh : ℝ → ℝ → ℝ) :
     (if (catHTree f y₀ a b c d e g i j k).CoalFirst (catLeafHeight f y₀ la lb lc ld) 0 1 2 3 then
       hh ((catHTree f y₀ a b c d e g i j k).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1})

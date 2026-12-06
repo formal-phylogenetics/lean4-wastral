@@ -217,4 +217,47 @@ theorem setIntegral_exp_mul_eq_integral_expMeasure {c : ℝ} (hc : 0 < c) (k : �
   rw [exp_add]
   field_simp
 
+theorem integrable_exp_neg_mul_expMeasure {r c : ℝ} (hr : 0 < r) (hc : 0 ≤ c) :
+    Integrable (fun x => exp (-(c * x))) (expMeasure r) := by
+  have := isProbabilityMeasure_expMeasure hr
+  refine Integrable.of_bound (by fun_prop) 1 ?_
+  filter_upwards [ae_nonneg_expMeasure r] with x hx
+  rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), exp_le_one_iff, neg_nonpos]
+  exact mul_nonneg hc hx
+
+/-- `E[1{E ≥ f} e^{-cE}] = e^{-(r + c) f} r / (r + c)` for `E` exponential of rate `r`. -/
+theorem integral_expMeasure_ite_le_exp {r c f : ℝ} (hr : 0 < r) (hc : 0 ≤ c) (hf : 0 ≤ f) :
+    ∫ a, (if f ≤ a then exp (-(c * a)) else 0) ∂expMeasure r =
+      exp (-((r + c) * f)) * (r / (r + c)) := by
+  rw [integral_expMeasure_ite_le hr hf]
+  have : ∀ z, exp (-(c * (f + z))) = exp (-(c * f)) * exp (-(c * z)) := fun z => by
+    rw [← exp_add]; ring_nf
+  simp_rw [this]
+  rw [integral_const_mul, integral_exp_neg_mul_expMeasure hr (by linarith),
+    show -((r + c) * f) = -(r * f) + -(c * f) by ring, exp_add]
+  ring
+
+/-- `E[1{E < f} e^{-cE}] = r / (r + c) (1 - e^{-(r + c) f})` for `E` exponential of rate `r`. -/
+theorem integral_expMeasure_ite_lt_exp {r c f : ℝ} (hr : 0 < r) (hc : 0 ≤ c) (hf : 0 ≤ f) :
+    ∫ a, (if a < f then exp (-(c * a)) else 0) ∂expMeasure r =
+      r / (r + c) * (1 - exp (-((r + c) * f))) := by
+  have := isProbabilityMeasure_expMeasure hr
+  have h : ∀ a, (if a < f then exp (-(c * a)) else 0) =
+      exp (-(c * a)) - (if f ≤ a then exp (-(c * a)) else 0) := by
+    intro a
+    by_cases ha : a < f
+    · simp [ha, not_le.2 ha]
+    · simp [ha, not_lt.1 ha]
+  simp_rw [h]
+  have hi := integrable_exp_neg_mul_expMeasure hr hc
+  rw [integral_sub hi (Integrable.of_bound (Measurable.ite measurableSet_Ici (by fun_prop)
+      measurable_const).aestronglyMeasurable 1 ?_),
+    integral_exp_neg_mul_expMeasure hr (by linarith), integral_expMeasure_ite_le_exp hr hc hf]
+  · ring
+  · filter_upwards [ae_nonneg_expMeasure r] with x hx
+    split_ifs
+    · rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), exp_le_one_iff, neg_nonpos]
+      exact mul_nonneg hc hx
+    · simp
+
 end ProbabilityTheory
