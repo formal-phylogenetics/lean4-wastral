@@ -1,6 +1,7 @@
 module
 
 public import Wastral.Algorithm.DP
+public import Wastral.Basic.Data.List.Foldl
 
 /-!
 # The placement algorithm `Place` (Algorithm S1; Proposition 6, Theorem 3)
@@ -1124,35 +1125,6 @@ section Domain
 
 variable {k : ℕ} {𝒢 : Fin k → GeneTreeData X} {R : Finset (Finset X)} {LS : Finset X} {i : X}
 
-omit [Fintype X] [DecidableEq X] in
-/-- A property preserved by every step of a fold holds after the fold. -/
-theorem foldl_preserve {α β : Type*} (f : β → α → β) (P : β → Prop)
-    (hP : ∀ b a, P b → P (f b a)) : ∀ (l : List α) (b : β), P b → P (l.foldl f b) := by
-  intro l
-  induction l with
-  | nil => exact fun b h => h
-  | cons a l ih => exact fun b h => ih _ (hP b a h)
-
-omit [Fintype X] [DecidableEq X] in
-/-- A property preserved by every step of a fold, and established by the step at `a₀`, holds after
-the fold over a list containing `a₀`. -/
-theorem foldl_of_mem {α β : Type*} (f : β → α → β) (P : β → Prop) (hP : ∀ b a, P b → P (f b a))
-    (a₀ : α) (hP₀ : ∀ b, P (f b a₀)) :
-    ∀ (l : List α) (b : β), a₀ ∈ l ∨ P b → P (l.foldl f b) := by
-  intro l
-  induction l with
-  | nil =>
-    intro b h
-    simpa using h
-  | cons a l ih =>
-    intro b h
-    refine ih _ ?_
-    rcases h with h | h
-    · rcases List.mem_cons.1 h with rfl | h
-      · exact Or.inr (hP₀ b)
-      · exact Or.inl h
-    · exact Or.inr (hP b a h)
-
 omit [Fintype X] in
 /-- `ColorLeafSet(L*, X, t)` assigns `W[t]` when `L*` meets the leaves of some gene tree, and keeps
 it assigned. -/
@@ -1171,16 +1143,18 @@ theorem colorLeafSet_W_isSome_of (𝒢 : Fin k → GeneTreeData X) (L : Finset X
       ((inner σ g).W t).isSome := by
     intro σ g h
     rcases h with h | ⟨j, hj⟩
-    · exact foldl_preserve (step g) (fun σ => (σ.W t).isSome) (fun b a _ => hstep g b a) _ σ h
-    · exact foldl_of_mem (step g) (fun σ => (σ.W t).isSome) (fun b a _ => hstep g b a) j
-        (fun b => hstep g b j) _ σ (Or.inl (mem_toList.2 hj))
+    · exact List.foldlRecOn (motive := fun σ => ((σ.W t).isSome : Prop)) _ (step g) h
+        fun b _ a _ => hstep g b a
+    · exact List.foldl_property_of_mem (step g) (fun σ => (σ.W t).isSome)
+        (fun b a _ => hstep g b a) (fun b => hstep g b j) (mem_toList.2 hj) σ
   have hcl : colorLeafSet 𝒢 L x (some t) σ = (List.finRange k).foldl inner σ := rfl
   rw [hcl]
   rcases h with ⟨g₀, hg₀⟩ | h
-  · exact foldl_of_mem inner (fun σ => (σ.W t).isSome) (fun b a hb => hinner b a (Or.inl hb)) g₀
-      (fun b => hinner b g₀ (Or.inr hg₀)) _ σ (Or.inl (List.mem_finRange g₀))
-  · exact foldl_preserve inner (fun σ => (σ.W t).isSome) (fun b a hb => hinner b a (Or.inl hb))
-      _ σ h
+  · exact List.foldl_property_of_mem inner (fun σ => (σ.W t).isSome)
+      (fun b a hb => hinner b a (Or.inl hb)) (fun b => hinner b g₀ (Or.inr hg₀))
+      (List.mem_finRange g₀) σ
+  · exact List.foldlRecOn (motive := fun σ => ((σ.W t).isSome : Prop)) _ inner h
+      fun b hb a _ => hinner b a (Or.inl hb)
 
 /-- The entries assigned after `ColorLeafSet(L*, X, T)`: those assigned before, and `T` when `L*`
 meets the leaves of some gene tree. -/
@@ -1255,6 +1229,168 @@ theorem placeState_W_isSome_iff_isRecorded (hR : IsBinaryClusterTree univ LS R) 
 
 end Domain
 
+/-! ### Lemmas for the claims -/
+
+section ClaimLemmas
+
+variable {k : ℕ} {𝒢 : Fin k → GeneTreeData X} {R : Finset (Finset X)} {LS : Finset X} {i : X}
+
+/-- Under `hcov`, the recorded tripartitions of `Place` are the entries of `placeEntries`. -/
+theorem isRecorded_iff_mem_placeEntries (hR : IsBinaryClusterTree univ LS R)
+    (hcov : ∀ j ∈ LS ∪ {i}, ∃ g, j ∈ (𝒢 g).leafSet) (t : Tripartition X) :
+    IsRecorded 𝒢 R LS {i} LS t ↔ t ∈ placeEntries R LS {i} := by
+  rw [mem_placeEntries_iff]
+  unfold IsRecorded
+  rw [filter_subset_root hR]
+  constructor
+  · rintro ⟨w, hw, c, hc, hct, -⟩
+    exact ⟨w, hw, c, hc, hct⟩
+  · rintro ⟨w, hw, c, hc, hct⟩
+    obtain ⟨⟨y, hy⟩, hsub, -⟩ := nodeCalls_subset hR hw hc
+    obtain ⟨g, hg⟩ := hcov y (hsub hy)
+    exact ⟨w, hw, c, hc, hct, g, y, mem_inter.2 ⟨hy, hg⟩⟩
+
+/-- The trees of the search space are placements, for a table with entries among `placeEntries`. -/
+theorem mem_placements_of_isTableTree (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS)
+    {W : Table X} (hdom : ∀ t, (W t).isSome → t ∈ placeEntries R LS {i})
+    {P : Finset (Finset X)} {v : ℝ} (h : IsTableTree W (LS ∪ {i}) (LS ∪ {i}) P v) :
+    P ∈ placements R i := by
+  rcases (mem_placements_aux hR hi hdom h Subset.rfl).2
+      (mem_union_right _ (mem_singleton_self i)) with ⟨he, -⟩ | ⟨w, hw, he, U, hU, -, rfl⟩
+  · exfalso
+    obtain ⟨y, hy⟩ := hR.nonempty LS hR.self_mem
+    have : y ∈ LS ∪ {i} := mem_union_left _ hy
+    rw [he, mem_singleton] at this
+    subst this
+    exact hi hy
+  · have hiw : i ∉ w := fun h => hi (hR.subset w hw h)
+    have hwL : w = LS := by
+      rw [← erase_insert hiw, ← he, union_singleton_eq_insert, erase_insert hi]
+    subst hwL
+    rw [filter_subset_root hR]
+    exact mem_image.2 ⟨U, hU, rfl⟩
+
+/-- The placements are trees of the search space, for a table containing `placeEntries`. -/
+theorem isTableTree_of_mem_placements (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS)
+    {W : Table X} (hdom : ∀ t ∈ placeEntries R LS {i}, (W t).isSome) {P : Finset (Finset X)}
+    (hP : P ∈ placements R i) : ∃ v, IsTableTree W (LS ∪ {i}) (LS ∪ {i}) P v := by
+  obtain ⟨U, hU, rfl⟩ := mem_image.1 hP
+  obtain ⟨-, h⟩ := isTableTree_place_aux hR hi hdom _ LS hR.self_mem rfl
+  obtain ⟨v, hv⟩ := h U hU (hR.subset U hU)
+  rw [filter_subset_root hR, ← union_singleton_eq_insert] at hv
+  exact ⟨v, hv⟩
+
+/-- `Place` reads the node above which `i` is placed from the output: the sibling of `i`. -/
+theorem attachNode_place (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS) {U : Finset X}
+    (hU : U ∈ R) : attachNode (place R U i) {i} = U := by
+  have hiU : i ∉ U := fun h => hi (hR.subset U hU h)
+  have hmem : insert i U ∈ (place R U i).filter fun V => {i} ⊂ V := by
+    refine mem_filter.2 ⟨mem_place.2 (Or.inr (Or.inr ⟨U, hU, by rw [ite_eq_left Subset.rfl]⟩)),
+      ?_⟩
+    obtain ⟨y, hy⟩ := hR.nonempty U hU
+    refine (ssubset_iff_of_subset (by simp)).2 ⟨y, mem_insert_of_mem hy, ?_⟩
+    rw [mem_singleton]
+    rintro rfl
+    exact hiU hy
+  have hinf : ((place R U i).filter fun V => {i} ⊂ V).inf id = insert i U := by
+    refine le_antisymm (Finset.inf_le (f := id) hmem) (Finset.le_inf fun V hV => ?_)
+    obtain ⟨hV, hiV⟩ := mem_filter.1 hV
+    show insert i U ⊆ V
+    rcases mem_place.1 hV with rfl | rfl | ⟨V', hV', rfl⟩
+    · exact absurd hiV (ssubset_irrefl _)
+    · exact absurd (hiV.subset (mem_singleton_self i)) hiU
+    · by_cases hUV : U ⊆ V'
+      · rw [ite_eq_left hUV]
+        exact insert_subset_insert i hUV
+      · rw [ite_eq_right hUV] at hiV
+        exact absurd (hR.subset V' hV' (hiV.subset (mem_singleton_self i))) hi
+  unfold attachNode
+  rw [hinf]
+  ext x
+  simp only [mem_sdiff, mem_insert, mem_singleton]
+  constructor
+  · rintro ⟨h | h, hx⟩
+    · exact absurd h hx
+    · exact h
+  · intro h
+    exact ⟨Or.inr h, fun e => hiU (e ▸ h)⟩
+
+/-- With weights vanishing off `M`, the weight of the tripartition of the parts' taxa in `M` is the
+weight of the tripartition for the weights restricted to `L`, when the parts lie in `L`. -/
+theorem tripartitionWeight_inter_eq (w : QuartetTree X → ℝ) {M L A B C : Finset X}
+    (hw : ∀ s : QuartetTree X, ¬ s.taxa ⊆ M → w s = 0) (hABC : A ∪ B ∪ C ⊆ L) :
+    tripartitionWeight w (A ∩ M) (B ∩ M) (C ∩ M) =
+      tripartitionWeight (restrictWeight L w) A B C := by
+  unfold tripartitionWeight
+  refine sum_congr rfl fun s _ => ?_
+  by_cases hs : s.taxa ⊆ M
+  · have hiff : IsAnchoredAt (A ∩ M) (B ∩ M) (C ∩ M) s ↔ IsAnchoredAt A B C s :=
+      isAnchoredAt_congr (fun x hx => by simp [hs hx]) (fun x hx => by simp [hs hx])
+        (fun x hx => by simp [hs hx])
+    by_cases ha : IsAnchoredAt A B C s
+    · rw [ite_eq_left (hiff.2 ha), ite_eq_left ha, restrictWeight,
+        ite_eq_left ((IsAnchoredAt.taxa_subset ha).trans hABC)]
+    · rw [ite_eq_right (fun h => ha (hiff.1 h)), ite_eq_right ha]
+  · simp [restrictWeight, hw s hs]
+
+/-- The tripartition weight of a sum of weights is the sum of the tripartition weights. -/
+theorem tripartitionWeight_restrictWeight_sum (f : Fin k → QuartetTree X → ℝ)
+    (L A B C : Finset X) :
+    tripartitionWeight (restrictWeight L fun s => ∑ g, f g s) A B C =
+      ∑ g, tripartitionWeight (restrictWeight L (f g)) A B C := by
+  unfold tripartitionWeight restrictWeight
+  rw [sum_comm]
+  refine sum_congr rfl fun s _ => ?_
+  split_ifs <;> simp
+
+/-- The score of a tree on `L` is the quartet score for the total hybrid weights restricted to the
+quartet trees on `L`. -/
+theorem treeScore_eq_quartetSupport (𝒢 : Fin k → GeneTreeData X) (L : Finset X)
+    (P : Finset (Finset X)) :
+    treeScore 𝒢 L P = quartetSupport (restrictWeight L fun s => ∑ g, (𝒢 g).weightHybrid s) P := by
+  unfold treeScore quartetSupport restrictWeight
+  rw [sum_comm]
+  refine sum_congr rfl fun s _ => ?_
+  split_ifs <;> simp
+
+/-- When the table of `Place` holds only the entries of lines 20, 24 and 14, the trees of its
+search space have at most three species. -/
+theorem card_le_three_of_isTableTree (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS)
+    {W : Table X} (hdom : ∀ t, (W t).isSome → ∃ w ∈ R, t = (w, {i}, LS \ w) ∨
+      (HasChildPair R w ∧ t = ((childPair R w).1, {i} ∪ (childPair R w).2, LS \ w)))
+    {P : Finset X} {Q : Finset (Finset X)} {v : ℝ} (h : IsTableTree W (LS ∪ {i}) P Q v) :
+    (i ∉ P → P.card = 1) ∧ P.card ≤ 3 := by
+  induction h with
+  | leaf x => exact ⟨fun _ => card_singleton x, by simp⟩
+  | @node P A Q₁ Q₂ v₁ v₂ c hA hAP hc h₁ h₂ ih₁ ih₂ =>
+    obtain ⟨w, hw, he⟩ := hdom _ (by rw [hc]; rfl)
+    have hcard := card_sdiff_add_card_eq_card hAP.subset
+    have hiw : i ∉ w := fun h => hi (hR.subset w hw h)
+    rcases he with he | ⟨hch, he⟩
+    · simp only [Prod.mk.injEq] at he
+      obtain ⟨hAw, hBi, -⟩ := he
+      have h1 := ih₁.1 (hAw ▸ hiw)
+      have hiP : i ∈ P := (mem_sdiff.1 (hBi ▸ mem_singleton_self i : i ∈ P \ A)).1
+      refine ⟨fun h => absurd hiP h, ?_⟩
+      rw [hBi, card_singleton] at hcard
+      omega
+    · simp only [Prod.mk.injEq] at he
+      obtain ⟨hAu, hBv, -⟩ := he
+      obtain ⟨-, -, -, hvu⟩ := childPair_spec hch
+      obtain ⟨hu, -, -, hw'⟩ := isChildPair_union hR hw (childPair_spec hch)
+      have hiu : i ∉ (childPair R w).1 := fun h => hiw (hw' ▸ mem_union_left _ h)
+      have h1 := ih₁.1 (hAu ▸ hiu)
+      have hiP : i ∈ P :=
+        (mem_sdiff.1 (hBv ▸ mem_union_left _ (mem_singleton_self i) : i ∈ P \ A)).1
+      refine ⟨fun h => absurd hiP h, ?_⟩
+      have h2 : (P \ A).card ≤ 1 + (childPair R w).2.card := by
+        rw [hBv]
+        exact (card_union_le _ _).trans (by rw [card_singleton])
+      have h3 : (childPair R w).2.card ≤ A.card := by rw [hAu]; exact hvu
+      omega
+
+end ClaimLemmas
+
 /-! ### Propositions 5 and 6, the search space, Theorem 3 -/
 
 section Claims
@@ -1266,14 +1402,20 @@ variable {k : ℕ} {𝒢 : Fin k → GeneTreeData X} {R : Finset (Finset X)} {LS
 theorem placeState_W_eq (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hR : IsBinaryClusterTree univ LS R)
     (hi : i ∉ LS) {t : Tripartition X} {c : ℝ} (h : (placeState 𝒢 R LS {i}).W t = some c) :
     c = tripartitionScore 𝒢 t := by
-  sorry
+  rw [placeState_W hG hR hi] at h
+  by_cases hr : IsRecorded 𝒢 R LS {i} LS t
+  · rw [ite_eq_left hr] at h
+    exact (Option.some.inj h).symm
+  · rw [ite_eq_right hr] at h
+    exact absurd h (by simp)
 
 /-- The table of `Place` has its entries among `placeEntries`, and all of them when every species
 of `L_S ∪ {i}` is a leaf of some gene tree. -/
 theorem placeState_W_isSome_iff (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS)
     (hcov : ∀ j ∈ LS ∪ {i}, ∃ g, j ∈ (𝒢 g).leafSet) (t : Tripartition X) :
     ((placeState 𝒢 R LS {i}).W t).isSome ↔ t ∈ placeEntries R LS {i} := by
-  sorry
+  have _ : i ∉ LS := hi
+  rw [placeState_W_isSome_iff_isRecorded hR, isRecorded_iff_mem_placeEntries hR hcov]
 
 /-- **Proposition 6** (`supp:prop6`). Before line 6 of Algorithm S1, the table contains the
 tripartition of every internal node of every placement `Ŝ ∈ 𝒮` of `i` onto `S`: for the node `U`
@@ -1285,7 +1427,9 @@ theorem placeState_W_isSome_of_mem_placements (hR : IsBinaryClusterTree univ LS 
     (hP : P ∈ placements R i) {U A : Finset X} (hU : U ∈ P) (hA : A ∈ childClusters P U) :
     ((placeState 𝒢 R LS {i}).W (A, U \ A, (LS ∪ {i}) \ U)).isSome ∨
       ((placeState 𝒢 R LS {i}).W (U \ A, A, (LS ∪ {i}) \ U)).isSome := by
-  sorry
+  obtain ⟨v, h⟩ := isTableTree_of_mem_placements hR hi
+    (fun t ht => (placeState_W_isSome_iff hR hi hcov t).2 ht) hP
+  exact h.isSome_of_mem_childClusters U hU A hA
 
 /-- **The search space of the dynamic program in `Place`** (generic in the table). For a table whose
 entries are those of `placeEntries`, the rooted binary trees on `L_S ∪ {i}` whose node tripartitions
@@ -1293,7 +1437,8 @@ are all in the table are exactly the placements of `i` onto `S`. -/
 theorem isTableTree_iff_mem_placements (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS)
     {W : Table X} (hdom : ∀ t, (W t).isSome ↔ t ∈ placeEntries R LS {i}) (P : Finset (Finset X)) :
     (∃ v, IsTableTree W (LS ∪ {i}) (LS ∪ {i}) P v) ↔ P ∈ placements R i := by
-  sorry
+  exact ⟨fun ⟨_, h⟩ => mem_placements_of_isTableTree hR hi (fun t ht => (hdom t).1 ht) h,
+    fun hP => isTableTree_of_mem_placements hR hi (fun t ht => (hdom t).2 ht) hP⟩
 
 /-- **The search space of the dynamic program in `Place`.** The rooted binary trees on `L_S ∪ {i}`
 whose node tripartitions are all in the table of `Place` are exactly the placements of `i` onto
@@ -1302,7 +1447,7 @@ theorem placementTrees_eq (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS)
     (hcov : ∀ j ∈ LS ∪ {i}, ∃ g, j ∈ (𝒢 g).leafSet) (P : Finset (Finset X)) :
     (∃ v, IsTableTree (placeState 𝒢 R LS {i}).W (LS ∪ {i}) (LS ∪ {i}) P v) ↔
       P ∈ placements R i := by
-  sorry
+  exact isTableTree_iff_mem_placements hR hi (placeState_W_isSome_iff hR hi hcov) P
 
 /-- **Theorem 3, for any quartet weights** (`thm:3`). For a rooted binary tree `R` on `L_S`, a
 species `i ∉ L_S`, and a table whose entries are those of `placeEntries` holding the true
@@ -1315,14 +1460,33 @@ theorem optimalTreeDP_optimal_of_placeEntries (w : QuartetTree X → ℝ)
     optimalTreeDP W (LS ∪ {i}) (LS ∪ {i}) ∈ placements R i ∧
       ∀ P ∈ placements R i, quartetSupport (restrictWeight (LS ∪ {i}) w) P ≤
         quartetSupport (restrictWeight (LS ∪ {i}) w) (optimalTreeDP W (LS ∪ {i}) (LS ∪ {i})) := by
-  sorry
+  have hex : ∃ Q v, IsTableTree W (LS ∪ {i}) (LS ∪ {i}) Q v := by
+    obtain ⟨v, h⟩ := isTableTree_of_mem_placements hR hi (fun t ht => (hdom t).2 ht)
+      (mem_image.2 ⟨LS, hR.self_mem, rfl⟩)
+    exact ⟨_, v, h⟩
+  obtain ⟨v, hT, -, hmax⟩ := optimalTreeDP_spec W (LS ∪ {i}) hex
+  refine ⟨mem_placements_of_isTableTree hR hi (fun t ht => (hdom t).1 ht) hT, fun P hP => ?_⟩
+  obtain ⟨v', hP'⟩ := isTableTree_of_mem_placements hR hi (fun t ht => (hdom t).2 ht) hP
+  have h1 := hP'.value_eq hW
+  have h2 := hT.value_eq hW
+  have h3 := hmax P v' hP'
+  linarith
 
 /-- The table of `Place` holds the true tripartition weights of the total hybrid weights
 `Σ_G w_G` on `L_S ∪ {i}`. -/
 theorem isWeightTable_placeState (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
     (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS) :
     IsWeightTable (fun s => ∑ g, (𝒢 g).weightHybrid s) (LS ∪ {i}) (placeState 𝒢 R LS {i}).W := by
-  sorry
+  intro t c h
+  have hc := placeState_W_eq hG hR hi h
+  have hrec : IsRecorded 𝒢 R LS {i} LS t := by
+    have : ((placeState 𝒢 R LS {i}).W t).isSome := by rw [h]; rfl
+    exact (placeState_W_isSome_iff_isRecorded hR {i} t).1 this
+  obtain ⟨w, hw, c', hc', rfl, -⟩ := hrec
+  have hsub := (nodeCalls_subset hR (mem_filter.1 hw).1 hc').2.2
+  rw [hc, tripartitionScore, tripartitionWeight_restrictWeight_sum]
+  refine sum_congr rfl fun g _ => tripartitionWeight_inter_eq _ (fun s hs => ?_) hsub
+  simp [GeneTreeData.weightHybrid, GeneTreeData.delta, GeneTreeData.Displays, hs]
 
 /-- **Theorem 3** (`thm:3`). Let `S` be a rooted binary species tree on `L_S`, `i ∉ L_S` a species,
 `𝒮` the trees obtained by placing `i` onto `S`, and `S'` the output of Algorithm S1 (`Place`) for
@@ -1338,7 +1502,18 @@ theorem placeSpecies_optimal (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
       (placeSpecies 𝒢 R LS i).tree = place R (placeSpecies 𝒢 R LS i).node i ∧
       ∀ P ∈ placements R i,
         treeScore 𝒢 (LS ∪ {i}) P ≤ treeScore 𝒢 (LS ∪ {i}) (placeSpecies 𝒢 R LS i).tree := by
-  sorry
+  have hdom := placeState_W_isSome_iff hR hi hcov
+  have hW := isWeightTable_placeState hG hR hi
+  obtain ⟨hmem, hopt⟩ := optimalTreeDP_optimal_of_placeEntries _ hR hi hdom hW
+  have htree : (placeSpecies 𝒢 R LS i).tree =
+      optimalTreeDP (placeState 𝒢 R LS {i}).W (LS ∪ {i}) (LS ∪ {i}) := rfl
+  have hnode : (placeSpecies 𝒢 R LS i).node = attachNode (placeSpecies 𝒢 R LS i).tree {i} := rfl
+  rw [hnode, htree]
+  refine ⟨hmem, ?_, fun P hP => ?_⟩
+  · obtain ⟨U, hU, he⟩ := mem_image.1 hmem
+    rw [← he, attachNode_place hR hi hU]
+  · rw [treeScore_eq_quartetSupport, treeScore_eq_quartetSupport]
+    exact hopt P hP
 
 /-- **A species in no gene tree.** If the new species `i` is a leaf of no gene tree and `S` has at
 least three species, the calls of lines 21 and 22 record nothing, and the dynamic program of line 6
@@ -1347,7 +1522,33 @@ Theorem 3 needs its hypothesis `hcov`. -/
 theorem placeState_dpScore_eq_bot (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS)
     (hLS : 3 ≤ LS.card) (hmiss : ∀ g, i ∉ (𝒢 g).leafSet) :
     dpScore (placeState 𝒢 R LS {i}).W (LS ∪ {i}) (LS ∪ {i}) = ⊥ := by
-  sorry
+  by_contra hne
+  obtain ⟨Q, v, hT⟩ := dpScore_ne_bot_iff.1 hne
+  have hdom : ∀ t, ((placeState 𝒢 R LS {i}).W t).isSome → ∃ w ∈ R, t = (w, {i}, LS \ w) ∨
+      (HasChildPair R w ∧ t = ((childPair R w).1, {i} ∪ (childPair R w).2, LS \ w)) := by
+    intro t ht
+    obtain ⟨w, hw, c, hc, rfl, g, hg⟩ := (placeState_W_isSome_iff_isRecorded hR {i} t).1 ht
+    have hI : c.1 ≠ {i} := by
+      rintro he
+      rw [he] at hg
+      obtain ⟨y, hy⟩ := hg
+      rw [mem_inter, mem_singleton] at hy
+      exact hmiss g (hy.1 ▸ hy.2)
+    refine ⟨w, (mem_filter.1 hw).1, ?_⟩
+    by_cases hch : HasChildPair R w
+    · rw [nodeCalls_of_hasChildPair hch] at hc
+      simp only [mem_insert, mem_singleton] at hc
+      rcases hc with rfl | rfl | rfl | rfl
+      · exact Or.inr ⟨hch, rfl⟩
+      · exact absurd rfl hI
+      · exact absurd rfl hI
+      · exact Or.inl rfl
+    · rw [nodeCalls_of_not_hasChildPair hch, mem_singleton] at hc
+      subst hc
+      exact Or.inl rfl
+  have := (card_le_three_of_isTableTree hR hi hdom hT).2
+  rw [card_union_of_disjoint (disjoint_singleton_right.2 hi), card_singleton] at this
+  omega
 
 end Claims
 
