@@ -6,6 +6,7 @@ public import Mathlib.Probability.ProbabilityMassFunction.Basic
 public import Wastral.Basic.MeasureTheory.ProdDirac
 public import Wastral.Length.Proposition3.Weights
 public import Wastral.Length.Proposition3.SymCaterpillar
+public import Wastral.Length.Proposition3.SymBalanced
 public import Wastral.Length.Proposition3.PickSymmetry
 public import Wastral.Length.Proposition3.AeFacts
 
@@ -178,7 +179,30 @@ theorem supp_sym_variable_balanced {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpe
         ∫ p, S.scenarioIndicator 3 p.1 * S.variableW ρ p ∂(sourcesLaw.prod ν) ∧
       ∫ p, (S.variableGeneTree ρ p).weightLength quartetACBD ^ 2 ∂(sourcesLaw.prod ν) =
         ∫ p, S.scenarioIndicator 3 p.1 * S.variableW ρ p ^ 2 ∂(sourcesLaw.prod ν) := by
-  sorry
+  subst hbal
+  have key : ∀ᵐ p ∂(sourcesLaw.prod ν),
+      ((balanced x₀ y₀ la lb lc ld).variableGeneTree ρ (balSwapBC x₀ y₀ p.1, p.2)).weightLength
+        quartetACBD =
+        (balanced x₀ y₀ la lb lc ld).scenarioIndicator 3 p.1 *
+          (balanced x₀ y₀ la lb lc ld).variableW ρ p := by
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae ae_clock_nonneg,
+      Measure.quasiMeasurePreserving_snd.ae ((balanced x₀ y₀ la lb lc ld).ae_rateIntegrable hρ)]
+      with p hc hr
+    exact weight_balSwapBC hS hr p.1 hc
+  have hδ : ∀ ω, (balanced x₀ y₀ la lb lc ld).scenarioIndicator 3 ω ^ 2 =
+      (balanced x₀ y₀ la lb lc ld).scenarioIndicator 3 ω := by
+    intro ω; unfold scenarioIndicator; split_ifs <;> norm_num
+  have hτ := integral_comp_pickInvolution (E := ℝ) (measurable_balSwapBC x₀ y₀) (fun _ => rfl)
+    (balSwapBC_involutive x₀ y₀) ν
+  refine ⟨?_, ?_⟩
+  · rw [← hτ fun p => ((balanced x₀ y₀ la lb lc ld).variableGeneTree ρ p).weightLength
+      quartetACBD]
+    exact integral_congr_ae key
+  · rw [← hτ fun p => ((balanced x₀ y₀ la lb lc ld).variableGeneTree ρ p).weightLength
+      quartetACBD ^ 2]
+    refine integral_congr_ae ?_
+    filter_upwards [key] with p hp
+    rw [hp, mul_pow, hδ]
 
 /-- **Equations (11) and (12)** (`eq:11`, `eq:12`) under the variable-rate model, caterpillar:
 `E[X_G] = E[δ₁ w_G(ab|cd)]` and `Var[X_G] = E[(δ₁ + 2δ₂ + 2δ₃) w_G²(ab|cd)] - E²[X_G]`. -/
