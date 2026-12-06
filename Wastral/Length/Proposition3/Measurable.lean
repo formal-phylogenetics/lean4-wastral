@@ -372,15 +372,19 @@ theorem goodTree_geneTree (S : QuartetSpeciesTree) : GoodTree S.geneTree := by
   cases S with
   | caterpillar f y₀ la lb lc ld =>
     have pq := GoodLineages.coalescePopulation (hw 0) (hp 0) (f : WithTop ℝ) (0 : Fin 4)
-      (t := fun _ => 0) measurable_const (GoodLineages.const (Ω := Sources) [.leaf 0 (-la), .leaf 1 (-lb)])
+      (t := fun _ => 0) measurable_const
+      (GoodLineages.const (Ω := Sources) [.leaf 0 (-la), .leaf 1 (-lb)])
     have qr := GoodLineages.coalescePopulation (hw 1) (hp 1) ((f + y₀ : ℝ) : WithTop ℝ)
-      (0 : Fin 4) (t := fun _ => f) measurable_const (pq.append (GoodLineages.const [.leaf 2 (f - lc)]))
+      (0 : Fin 4) (t := fun _ => f) measurable_const
+      (pq.append (GoodLineages.const [.leaf 2 (f - lc)]))
     have r := GoodLineages.coalescePopulation (hw 2) (hp 2) ⊤ (0 : Fin 4)
-      (t := fun _ => f + y₀) measurable_const (qr.append (GoodLineages.const [.leaf 3 (f + y₀ - ld)]))
+      (t := fun _ => f + y₀) measurable_const
+      (qr.append (GoodLineages.const [.leaf 3 (f + y₀ - ld)]))
     exact r.headD 0
   | balanced x₀ y₀ la lb lc ld =>
     have pr := GoodLineages.coalescePopulation (hw 0) (hp 0) (x₀ : WithTop ℝ) (0 : Fin 4)
-      (t := fun _ => 0) measurable_const (GoodLineages.const (Ω := Sources) [.leaf 0 (-la), .leaf 1 (-lb)])
+      (t := fun _ => 0) measurable_const
+      (GoodLineages.const (Ω := Sources) [.leaf 0 (-la), .leaf 1 (-lb)])
     have qr := GoodLineages.coalescePopulation (hw 1) (hp 1) (x₀ : WithTop ℝ) (0 : Fin 4)
       (t := fun _ => x₀ - y₀) measurable_const (GoodLineages.const (Ω := Sources)
         [.leaf 2 (x₀ - y₀ - lc), .leaf 3 (x₀ - y₀ - ld)])
