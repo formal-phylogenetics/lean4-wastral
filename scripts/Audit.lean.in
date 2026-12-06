@@ -195,7 +195,7 @@ meta def paperResults : List (String × Name) :=
 /-- The theorems that Palomar's comparator checks (`theorem_names` of
 `palomar/Wastral/comparator.json`), as the Solution restates them. -/
 meta def solutionResults : List Name :=
-  [``WastralChallenge.coalescenceRate_pos, ``WastralChallenge.prop1_unweighted, ``WastralChallenge.prop1_weighted, ``WastralChallenge.prop1_weighted_false, ``WastralChallenge.theorem1, ``WastralChallenge.theorem1_four_taxa, ``WastralChallenge.quartet_probabilities, ``WastralChallenge.prop2, ``WastralChallenge.prop2_printed_false, ``WastralChallenge.prop3, ``WastralChallenge.prop3_printed_false, ``WastralChallenge.theorem2_naive, ``WastralChallenge.theorem2_variable, ``WastralChallenge.theorem2_printed_false]
+  [``WastralChallenge.prop1_unweighted, ``WastralChallenge.prop1_weighted, ``WastralChallenge.prop1_weighted_false, ``WastralChallenge.theorem1, ``WastralChallenge.theorem1_four_taxa, ``WastralChallenge.quartet_probabilities, ``WastralChallenge.prop2, ``WastralChallenge.prop2_printed_false, ``WastralChallenge.prop3, ``WastralChallenge.prop3_printed_false, ``WastralChallenge.theorem2_naive, ``WastralChallenge.theorem2_variable, ``WastralChallenge.theorem2_printed_false]
 
 /-- Lean's standard axioms. -/
 meta def standardAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]

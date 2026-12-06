@@ -268,30 +268,19 @@ lineages are in it. -/
 def Sources.pick (ω : Sources) (P : Fin 3) (n : ℕ) : ℕ :=
   if n = 3 then (ω.2.1 P : ℕ) else if n = 4 then (ω.2.2 P : ℕ) else 0
 
-theorem coalescenceRate_pos (k : ℕ) : 0 < coalescenceRate (k + 2) := by
-  unfold coalescenceRate
-  exact_mod_cast Nat.choose_pos (by omega)
+theorem coalescenceRate_pos (k : ℕ) : 0 < coalescenceRate (k + 2) :=
+  Nat.cast_pos.mpr (Nat.choose_pos (Nat.le_add_left 2 k))
 
 instance (k : ℕ) : IsProbabilityMeasure (expMeasure (coalescenceRate (k + 2))) :=
   isProbabilityMeasure_expMeasure (coalescenceRate_pos k)
 
-instance : IsProbabilityMeasure (uniformOn (Set.univ : Set (Fin 3))) :=
-  isProbabilityMeasure_uniformOn' Set.finite_univ Set.univ_nonempty MeasurableSet.univ
-
-instance : IsProbabilityMeasure (uniformOn (Set.univ : Set (Fin 6))) :=
-  isProbabilityMeasure_uniformOn' Set.finite_univ Set.univ_nonempty MeasurableSet.univ
-
 /-- The law of the sources: independent waiting times, the one of population `P` with `k + 2`
 lineages exponential with rate `C(k + 2, 2)`, and independent uniform choices of pairs. -/
-def sourcesLaw : Measure Sources :=
+abbrev sourcesLaw : Measure Sources :=
   (Measure.pi fun _ : Fin 3 => Measure.pi fun k : Fin 3 =>
       expMeasure (coalescenceRate ((k : ℕ) + 2))).prod
     ((Measure.pi fun _ : Fin 3 => uniformOn (Set.univ : Set (Fin 3))).prod
       (Measure.pi fun _ : Fin 3 => uniformOn (Set.univ : Set (Fin 6))))
-
-instance : IsProbabilityMeasure sourcesLaw := by
-  unfold sourcesLaw
-  infer_instance
 
 /-! ### The species trees and the gene tree -/
 
@@ -442,14 +431,10 @@ def prop3Const (lam : ℝ) : ℝ :=
 
 /-- The law of a two-point multiplier: `0` with probability `q = ε²/(λ² + ε²)` and `λ/(1 - q)`
 with probability `1 - q`; its mean is `λ` and its variance `ε²`. -/
-def twoPointMultiplier (lam ε : ℝ) : Measure ℝ :=
+abbrev twoPointMultiplier (lam ε : ℝ) : Measure ℝ :=
   (ε ^ 2 / (lam ^ 2 + ε ^ 2)).toNNReal • Measure.dirac 0 +
     (1 - ε ^ 2 / (lam ^ 2 + ε ^ 2)).toNNReal •
       Measure.dirac (lam / (1 - ε ^ 2 / (lam ^ 2 + ε ^ 2)))
-
-instance (lam ε : ℝ) : IsFiniteMeasure (twoPointMultiplier lam ε) := by
-  unfold twoPointMultiplier
-  infer_instance
 
 end WastralChallenge
 -- END SHARED DEFINITIONS
