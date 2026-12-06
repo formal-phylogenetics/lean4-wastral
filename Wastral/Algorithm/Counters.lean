@@ -1692,7 +1692,6 @@ theorem lineStep_one (hG : G.tree.leaves.Nodup) (hn : (l, r) ∈ G.tree.internal
 /-- Lines 34 and 36 of Algorithm S1 make `w⁺_{XX}` and `w⁺_{YZ}` correct at a node other than the
 root, and leave the other entries. -/
 theorem lineStep_plus (hG : G.tree.leaves.Nodup) (hn : (l, r) ∈ G.tree.internalNodes)
-    (he : l.leafSet ∪ r.leafSet ∈ G.edges)
     (hu : CountersCorrect G (σ.color g) l.leafSet (σ.ctr g l.leafSet))
     (hv : CountersCorrect G (σ.color g) r.leafSet (σ.ctr g r.leafSet)) (x a b : Color) :
     ((lineStep G g false l r σ x).ctr g (l.leafSet ∪ r.leafSet)).plus a b =
@@ -1905,9 +1904,9 @@ theorem nodeStep_correct [Fintype X] (hG : G.tree.leaves.Nodup)
   refine ⟨fun he => ?_, fun x => ?_⟩
   · have hr : isRoot = false := hroot.1 he
     subst hr
-    have p0 := lineStep_plus hG hn he hu hv 0
-    have p1 := lineStep_plus hG hn he hu1 hv1 1
-    have p2 := lineStep_plus hG hn he hu2 hv2 2
+    have p0 := lineStep_plus hG hn hu hv 0
+    have p1 := lineStep_plus hG hn hu1 hv1 1
+    have p2 := lineStep_plus hG hn hu2 hv2 2
     have m0 := lineStep_minus hG hn he hu hv 0
     have m1 := lineStep_minus hG hn he hu1 hv1 1
     have m2 := lineStep_minus hG hn he hu2 hv2 2

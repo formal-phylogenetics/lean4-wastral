@@ -360,7 +360,7 @@ theorem colorNode_calls_le (𝒢 : Fin k → GeneTreeData X) {R : Finset (Finset
 /-- **Proposition 7** (`supp:prop7`). `ColorNode` on the node `w` calls `UpdateCounters` at most
 `9 k |L_w| (log |L_w| + 1)` times. -/
 theorem colorNode_calls_sum_le (𝒢 : Fin k → GeneTreeData X) {R : Finset (Finset X)}
-    {LS : Finset X} (hR : IsBinaryClusterTree univ LS R) {w : Finset X} (hw : w ∈ R) (i : X)
+    {LS : Finset X} (hR : IsBinaryClusterTree univ LS R) {w : Finset X} (i : X)
     (σ : State X k) :
     ((∑ g, (colorNode 𝒢 R LS {i} w σ).calls g : ℕ) : ℝ) ≤
       ∑ g, (σ.calls g : ℝ) + 9 * k * w.card * (Real.log w.card + 1) := by
