@@ -1774,12 +1774,67 @@ theorem topoY_variance (S : QuartetSpeciesTree) (hS : S.IsValid) :
   rw [show -2 * S.f = -S.f + -S.f by ring, Real.exp_add]
   ring
 
+/-- `E[Y]/sqrt(Var[Y]) = sqrt(3/2) f + O(f²)` as a real-analytic bound: for `0 < f < 1/2`,
+`|(1 - e^{-f})/sqrt((5/3)e^{-f} - e^{-2f}) - sqrt(3/2) f| ≤ 6 f²`. -/
+theorem abs_topo_ratio_sub_le {f : ℝ} (hf : 0 < f) (hf1 : f < 1 / 2) :
+    |(1 - exp (-f)) / Real.sqrt (5 / 3 * exp (-f) - exp (-2 * f)) - Real.sqrt (3 / 2) * f| ≤
+      6 * f ^ 2 := by
+  set e := exp (-f) with he
+  set u := 1 - e with hu
+  have he2 : exp (-2 * f) = e ^ 2 := by rw [he, ← exp_natCast_mul]; ring_nf
+  have hlow : 1 - f ≤ e := by have := Real.add_one_le_exp (-f); linarith
+  have hhigh : e ≤ 1 - f + f ^ 2 := by
+    have := Real.abs_exp_sub_one_sub_id_le (x := -f) (by rw [abs_neg, abs_of_pos hf]; linarith)
+    rw [abs_le] at this
+    nlinarith [this.2]
+  have hu0 : 0 ≤ u := by
+    have : e ≤ 1 := by rw [he, exp_le_one_iff]; linarith
+    linarith
+  have huf : u ≤ f := by linarith
+  have hfu : f - u ≤ f ^ 2 := by linarith
+  set V := 5 / 3 * e - exp (-2 * f) with hV
+  have hV' : V = 2 / 3 + u / 3 - u ^ 2 := by rw [hV, he2, hu]; ring
+  have hVlow : 1 / 4 ≤ V := by rw [hV']; nlinarith
+  set D := Real.sqrt V with hD
+  have hDhalf : 1 / 2 ≤ D := by
+    rw [hD, show (1 / 2 : ℝ) = Real.sqrt (1 / 4) by
+      rw [show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
+    exact Real.sqrt_le_sqrt hVlow
+  have hDpos : 0 < D := by linarith
+  set E := Real.sqrt (3 / 2) * D with hE
+  have hE0 : 0 ≤ E := by positivity
+  have hE2 : E ^ 2 = 3 / 2 * V := by
+    rw [hE, mul_pow, Real.sq_sqrt (by norm_num), hD, Real.sq_sqrt (by linarith)]
+  have hE1 : |E - 1| ≤ 2 * u := by
+    have h1 : |E ^ 2 - 1| ≤ 2 * u := by
+      rw [hE2, hV', abs_le]
+      constructor <;> nlinarith
+    have h2 : |E - 1| ≤ |E ^ 2 - 1| := by
+      rw [show E ^ 2 - 1 = (E - 1) * (E + 1) by ring, abs_mul]
+      have : 1 ≤ |E + 1| := by rw [abs_of_nonneg (by linarith)]; linarith
+      nlinarith [abs_nonneg (E - 1)]
+    linarith
+  have hnum : |u - f * E| ≤ 3 * f ^ 2 := by
+    have : u - f * E = (u - f) + f * (1 - E) := by ring
+    rw [this]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_of_pos hf, abs_sub_comm 1 E, abs_sub_comm u f, abs_of_nonneg (by linarith)]
+    nlinarith
+  show |u / D - Real.sqrt (3 / 2) * f| ≤ 6 * f ^ 2
+  have : u / D - Real.sqrt (3 / 2) * f = (u - f * E) / D := by
+    rw [hE]
+    field_simp
+  rw [this, abs_div, abs_of_pos hDpos, div_le_iff₀ hDpos]
+  nlinarith [abs_nonneg (u - f * E)]
+
 /-- **Equation (16)** (`thm2:Y`): `E[Y_G]/sqrt(Var[Y_G]) = sqrt(3/2) f + O(f²)` as `f → 0`,
 uniformly over the species trees. -/
 theorem topoY_standardizedMean :
     ∃ C > 0, ∃ f₀ > 0, ∀ S : QuartetSpeciesTree, S.IsValid → 0 < S.f → S.f < f₀ →
       |standardizedMean S.topoY sourcesLaw - Real.sqrt (3 / 2) * S.f| ≤ C * S.f ^ 2 := by
-  sorry
+  refine ⟨6, by norm_num, 1 / 2, by norm_num, fun S hS hf hf1 => ?_⟩
+  rw [standardizedMean, topoY_mean S hS, topoY_variance S hS]
+  exact abs_topo_ratio_sub_le hf hf1
 
 /-! ### Matching gene trees have shorter terminal branches (`length:shorter`) -/
 
