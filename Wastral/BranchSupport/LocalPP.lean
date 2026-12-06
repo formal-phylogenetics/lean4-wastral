@@ -2,6 +2,7 @@ module
 
 public import Wastral.BranchSupport.Defs
 public import Wastral.Basic.Probability.Distributions.Beta
+public import Wastral.Basic.MeasureTheory.Integral.SignChange
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
@@ -689,5 +690,118 @@ theorem lppLogKernel_sub_le_sub {lam s c c' v w : ℝ} (hlam : 0 ≤ lam) (hs : 
         rw [interior_Icc] at hu
         exact hDη u (hξ.2.le.trans hu.1.le)
   exact hmono ⟨le_rfl, hvw⟩ ⟨hvw, le_rfl⟩ hvw
+
+theorem continuous_lppLogKernel (lam s : ℝ) {c : ℝ} (hc : c ≠ 0) :
+    Continuous (lppLogKernel lam s c) :=
+  continuous_iff_continuousAt.2 fun v => (hasDerivAt_lppLogKernel lam s hc v).continuousAt
+
+/-- `c Φ(x, c) = ∫_0^∞ e^{x v + κ_c(v)} dv`. -/
+theorem mul_lppInt_eq {lam s x c : ℝ} (hc : 0 < c) :
+    c * lppInt lam s x c =
+      ∫ v in Set.Ioi 0, Real.exp (x * v + lppLogKernel lam s c v) := by
+  have h := integral_comp_mul_left_Ioi
+    (fun u => Real.exp (c * lppLogLik s x u + lppLogPrior lam u)) 0 (inv_pos.2 hc)
+  simp only [mul_zero, inv_inv, smul_eq_mul] at h
+  rw [lppInt, ← h]
+  exact setIntegral_congr_fun measurableSet_Ioi fun v _ => by
+    rw [mul_lppLogLik_add_lppLogPrior hc.ne']
+
+/-- `e^{x v + κ_c(v)}` is integrable on `(0, ∞)`. -/
+theorem integrableOn_lppKernel {lam s x c : ℝ} (hlam : 0 < lam) (hc : 0 < c) (hx : 0 ≤ x)
+    (hxs : x ≤ s) :
+    IntegrableOn (fun v => Real.exp (x * v + lppLogKernel lam s c v)) (Set.Ioi 0) := by
+  have hb : IntegrableOn (fun v : ℝ => Real.exp (c * s * Real.log 3 + 2 * lam * Real.log 2) *
+      Real.exp (-(2 * lam * c⁻¹) * v)) (Set.Ioi 0) :=
+    (exp_neg_integrableOn_Ioi 0 (by positivity)).const_mul _
+  refine hb.mono' ((Real.continuous_exp.comp ((continuous_const.mul continuous_id).add
+    (continuous_lppLogKernel lam s hc.ne'))).aestronglyMeasurable) ?_
+  refine (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun v (hv : 0 < v) => ?_)
+  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add,
+    ← mul_lppLogLik_add_lppLogPrior hc.ne']
+  refine Real.exp_le_exp.2 ?_
+  have := lppExponent_le (lam := lam) hlam.le hc.le hx hxs (by positivity : 0 ≤ c⁻¹ * v)
+  linarith
+
+/-- **Pairwise ratios** (`disc:localpp-decrease`). For `0 ≤ x₂ < x₁ ≤ s` and `0 < c ≤ c'`,
+`Φ(x₁, c) / Φ(x₂, c) ≤ Φ(x₁, c') / Φ(x₂, c')`: the ratio `h(c x₁) / h(c x₂)` of the localPP weights
+at the total `c s` increases with `c`. Proof: in the coordinates `v`, with the measure
+`e^{x₂ v + κ_c(v)} dv`, the function `φ = (e^{κ_{c'} - κ_c} - m)` (`m` its mean) changes sign once,
+from `-` to `+`, since `κ_{c'} - κ_c` is `0` at `0`, increases once positive
+(`lppLogKernel_sub_le_sub`) and `m ≥ 1` (`mul_lppInt_le_mul_lppInt`); so `φ` has a nonnegative
+integral against the increasing `e^{(x₁ - x₂) v}`. -/
+theorem lppInt_mul_le_mul {lam s x₁ x₂ c c' : ℝ} (hlam : 0 < lam) (hx₂ : 0 ≤ x₂) (h21 : x₂ < x₁)
+    (h1s : x₁ ≤ s) (hc : 0 < c) (hcc : c ≤ c') :
+    lppInt lam s x₁ c * lppInt lam s x₂ c' ≤ lppInt lam s x₁ c' * lppInt lam s x₂ c := by
+  have hc' : 0 < c' := hc.trans_le hcc
+  have hx₁ : 0 ≤ x₁ := hx₂.trans h21.le
+  have hs : 0 ≤ s := hx₁.trans h1s
+  set κ := lppLogKernel lam s c with hκ
+  set κ' := lppLogKernel lam s c' with hκ'
+  set IA := ∫ v in Set.Ioi 0, Real.exp (x₂ * v + κ' v) with hIA
+  set IB := ∫ v in Set.Ioi 0, Real.exp (x₂ * v + κ v) with hIB
+  set J' := ∫ v in Set.Ioi 0, Real.exp (x₁ * v + κ' v) with hJ'
+  set J := ∫ v in Set.Ioi 0, Real.exp (x₁ * v + κ v) with hJ
+  have eIA : IA = c' * lppInt lam s x₂ c' := (mul_lppInt_eq hc').symm
+  have eIB : IB = c * lppInt lam s x₂ c := (mul_lppInt_eq hc).symm
+  have eJ' : J' = c' * lppInt lam s x₁ c' := (mul_lppInt_eq hc').symm
+  have eJ : J = c * lppInt lam s x₁ c := (mul_lppInt_eq hc).symm
+  have hIB : 0 < IB := by rw [eIB]; exact mul_pos hc (lppInt_pos hlam hc.le hx₂ (h21.le.trans h1s))
+  have hAB : IB ≤ IA := by
+    rw [eIA, eIB]; exact mul_lppInt_le_mul_lppInt hlam hx₂ (h21.trans_le h1s) hc hcc
+  -- integrability
+  have iA := integrableOn_lppKernel hlam hc' hx₂ (h21.le.trans h1s)
+  have iB := integrableOn_lppKernel hlam hc hx₂ (h21.le.trans h1s)
+  have iA₁ := integrableOn_lppKernel hlam hc' hx₁ h1s
+  have iB₁ := integrableOn_lppKernel hlam hc hx₁ h1s
+  set f : ℝ → ℝ := fun v => Real.exp ((x₁ - x₂) * v) with hf
+  set φ : ℝ → ℝ := fun v => Real.exp (x₂ * v + κ' v) * IB - Real.exp (x₂ * v + κ v) * IA
+    with hφ
+  have hfA : ∀ v, f v * Real.exp (x₂ * v + κ' v) = Real.exp (x₁ * v + κ' v) := fun v => by
+    rw [hf, ← Real.exp_add]; ring_nf
+  have hfB : ∀ v, f v * Real.exp (x₂ * v + κ v) = Real.exp (x₁ * v + κ v) := fun v => by
+    rw [hf, ← Real.exp_add]; ring_nf
+  have iφ : IntegrableOn φ (Set.Ioi 0) := (iA.mul_const IB).sub (iB.mul_const IA)
+  have ifφ : IntegrableOn (fun v => f v * φ v) (Set.Ioi 0) := by
+    refine IntegrableOn.congr_fun ((iA₁.mul_const IB).sub (iB₁.mul_const IA)) (fun v _ => ?_)
+      measurableSet_Ioi
+    simp only [hφ, Pi.sub_apply, mul_sub, ← mul_assoc, hfA, hfB]
+    rfl
+  have h0 : ∫ v in Set.Ioi 0, φ v = 0 := by
+    rw [integral_sub (iA.mul_const IB) (iB.mul_const IA), integral_mul_const, integral_mul_const]
+    ring
+  have hfφ : ∫ v in Set.Ioi 0, f v * φ v = J' * IB - J * IA := by
+    rw [integral_congr_ae (g := fun v => Real.exp (x₁ * v + κ' v) * IB -
+      Real.exp (x₁ * v + κ v) * IA) (Filter.Eventually.of_forall fun v => by
+        simp only [hφ, mul_sub, ← mul_assoc, hfA, hfB]),
+      integral_sub (iA₁.mul_const IB) (iB₁.mul_const IA), integral_mul_const, integral_mul_const]
+  -- `φ` changes sign once
+  have hφpos : ∀ v, 0 < φ v ↔ IA < Real.exp (κ' v - κ v) * IB := by
+    intro v
+    have e : φ v = Real.exp (x₂ * v + κ v) * (Real.exp (κ' v - κ v) * IB - IA) := by
+      simp only [hφ]
+      rw [show x₂ * v + κ' v = (x₂ * v + κ v) + (κ' v - κ v) by ring, Real.exp_add]
+      ring
+    rw [e]
+    constructor
+    · intro h; exact sub_pos.1 (pos_of_mul_pos_right h (Real.exp_pos _).le)
+    · intro h; exact mul_pos (Real.exp_pos _) (sub_pos.2 h)
+  have hup : ∀ v ∈ Set.Ioi (0 : ℝ), ∀ w ∈ Set.Ioi (0 : ℝ), v < w → 0 < φ v → 0 ≤ φ w := by
+    intro v hv w _ hvw h
+    rw [hφpos] at h
+    have hL : 0 < κ' v - κ v := by
+      by_contra hn
+      rw [not_lt] at hn
+      have := Real.exp_le_one_iff.2 hn
+      nlinarith
+    have := lppLogKernel_sub_le_sub hlam.le hs hc hcc (le_of_lt hv) hvw.le hL
+    have hexp := Real.exp_le_exp.2 this
+    exact ((hφpos w).2 (h.trans_le (mul_le_mul_of_nonneg_right hexp hIB.le))).le
+  have hmono : Monotone f := fun v w hvw =>
+    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hvw (by linarith))
+  have key := setIntegral_mul_nonneg_of_signChange measurableSet_Ioi bddBelow_Ioi hmono iφ ifφ h0
+    hup
+  rw [hfφ, eJ', eJ, eIA, eIB] at key
+  have hcc' : 0 < c * c' := mul_pos hc hc'
+  nlinarith
 
 end Wastral
