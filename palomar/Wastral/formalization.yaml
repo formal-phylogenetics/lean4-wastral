@@ -1,0 +1,240 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Weighting by Gene Tree Uncertainty Improves Accuracy of Quartet-based Species Trees"
+  description: >-
+    A formalization of C. Zhang and S. Mirarab, "Weighting by Gene Tree Uncertainty Improves
+    Accuracy of Quartet-based Species Trees", Molecular Biology and Evolution 39(12) (2022) msac215,
+    with its Supplementary Material. Weighted ASTRAL (wASTRAL) estimates a species tree from gene
+    trees by maximizing a quartet score in which each quartet of each gene tree counts with a weight
+    from its branch support, its terminal branch lengths, or both.
+
+
+    Proved: the weights and the score; under the MSC+Error+Support model, Tables 1 and 2, Lemma 1,
+    Proposition 1 and Theorem 1 (support weighting is consistent under more conditions than
+    unweighted ASTRAL), with the claims about Figure 1 and consistency on any number of taxa; on
+    four taxa, Kingman's coalescent with coalescence times, the naive and variable-rate models of
+    substitution-unit lengths, the densities and moments of the supplement, Propositions 2 and 3 and
+    Theorem 2 (length weighting improves the sample complexity by a constant factor), with the
+    Berry-Esseen theorem proved by Stein's method; on any number of taxa, the multispecies
+    coalescent with coalescence times and its marginalization to quartets, and the length models; Algorithms S1-S3 as programs with operation
+    counts, Table S1, Propositions 4-8, Corollaries 1-2, Theorems 3-6 and Remarks 1-2 (the
+    algorithms find the species tree under condition (6) and are statistically consistent); the
+    branch support of equations (7)-(8); and the NP-hardness of the problem, from lean4-astral.
+    Several printed statements are false: the constant of Proposition 2, the bound on the rate
+    variation of Proposition 3 and Theorem 2 under it, the weighted bounds of Proposition 1 for a
+    bias above 1, the Discussion's claim that equation (8) decreases localPP, and the necessity of
+    the per-quartet gaps claimed in the proof of Theorem 1. Each is proved in corrected form beside a
+    Lean refutation of the printed one.
+  authors:
+    - "The-Anh Vu-Le"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "The-Anh Vu-Le"
+
+classification:
+  arxiv: ["q-bio.PE", "math.PR", "cs.DS"]
+  msc2020: ["92D15", "60J90", "62F12", "68W40", "60F05"]
+
+sources:
+  - title: "Weighting by Gene Tree Uncertainty Improves Accuracy of Quartet-based Species Trees"
+    authors:
+      - "Chao Zhang"
+      - "Siavash Mirarab"
+    id: "doi:10.1093/molbev/msac215"
+    type: "article"
+    location: "Molecular Biology and Evolution 39(12) (2022) msac215, https://doi.org/10.1093/molbev/msac215"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+  - title: "Anomalous unrooted gene trees"
+    authors:
+      - "James H. Degnan"
+    type: "article"
+    location: "Systematic Biology 62(4) (2013) 574-590, https://doi.org/10.1093/sysbio/syt023"
+    relationship: "background"
+    note: "The four-taxon gene tree probabilities under the multispecies coalescent, which the paper cites. Stated in Wastral/External/Degnan2013 and proved from the four-taxon probabilities of Allman, Degnan and Rhodes 2011, Section 4.1, formalized in lean4-allman2011, through lean4-astral's four-taxon reduction."
+  - title: "The accuracy of the Gaussian approximation to the sum of independent variates"
+    authors:
+      - "Andrew C. Berry"
+    type: "article"
+    location: "Transactions of the American Mathematical Society 49(1) (1941) 122-136, https://doi.org/10.1090/S0002-9947-1941-0003498-3"
+    relationship: "background"
+    note: "The Berry-Esseen theorem (with Esseen 1942), which the proof of Theorem 2 uses. Stated in Wastral/External/BerryEsseen with the constant 30 and proved by the concentration-inequality argument of Stein's method (Chen, Goldstein, Shao, Normal Approximation by Stein's Method, Springer 2011, Chapter 3), adapted from the Lean library ProbabilityApproximation."
+  - title: "On the Liapounoff limit of error in the theory of probability"
+    authors:
+      - "Carl-Gustav Esseen"
+    type: "article"
+    location: "Arkiv for Matematik, Astronomi och Fysik 28A(9) (1942) 1-19"
+    relationship: "background"
+    note: "The Berry-Esseen theorem, with Berry 1941."
+  - title: "ASTRAL: genome-scale coalescent-based species tree estimation"
+    authors:
+      - "S. Mirarab"
+      - "R. Reaz"
+      - "Md. S. Bayzid"
+      - "T. Zimmermann"
+      - "M. S. Swenson"
+      - "T. Warnow"
+    type: "article"
+    location: "Bioinformatics 30(17) (2014) i541-i548, https://doi.org/10.1093/bioinformatics/btu462"
+    relationship: "background"
+    note: "The NP-hardness of MQSST, which the Discussion invokes. Stated in Wastral/External/Mirarab2014 and proved from lean4-astral, by the reduction of Lafond and Scornavacca 2019 from Cyclic Ordering."
+
+related_formalizations:
+  - id: "https://github.com/formal-phylogenetics/lean4-phylogenetics"
+    relationship: "dependency"
+    note: "Trees as split families and hierarchies, quartet trees, the multispecies coalescent and tripartition weights."
+  - id: "https://github.com/formal-phylogenetics/lean4-phylo-species-tree"
+    relationship: "dependency"
+    note: "The library of the hub of species tree estimation."
+  - id: "https://github.com/formal-phylogenetics/lean4-allman2011"
+    relationship: "dependency"
+    note: "The four-taxon gene tree probabilities of Allman, Degnan and Rhodes 2011, which prove the cited result of Degnan 2013."
+  - id: "https://github.com/formal-phylogenetics/lean4-astral"
+    relationship: "dependency"
+    note: "ASTRAL's four-taxon reduction of display probabilities and the NP-hardness of MQSST."
+  - id: "https://github.com/Polarnova/ProbabilityApproximation"
+    relationship: "other"
+    note: "Lean proof of the uniform Berry-Esseen bound by Stein's method (Asher Yan with ChatGPT 5.6, Apache-2.0), adapted in Wastral/External/BerryEsseen to the module system and Mathlib v4.37.0-rc1."
+
+status:
+  scope: >-
+    Every mathematical claim of the paper and of its Supplementary Material is formalized.
+    Propositions 2-3 and Theorem 2 are four-taxon statements, as in the paper; Remarks 1-2 hold for
+    weighting by support and by length on any number of taxa, the latter on species trees with
+    positive pendant branch lengths. Running times are
+    counts of the operations that the paper charges, with no machine model. The simulations and
+    empirical analyses are not mathematical claims and are not formalized.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+      framework: "Claude Code 2.1.335 to 2.1.337 (VS Code extension, Claude Agent SDK)"
+      tool_setup: "The formalize-math-paper skill, version 4.8.1 (https://github.com/vltanh/formalize-math-paper), with the conventions of the collection of lean4-phylogenetics; a main agent that compiled against a local Lean toolchain (Lean and Mathlib v4.37.0-rc1), and 36 sub-agents (at most 11 at once), mostly Claude Opus 5.5 with a few calls to Claude Sonnet 5.5 and Claude Haiku 5.5, that stated and proved the parts of the paper in separate git worktrees, reviewed the statements and the proofs, searched and checked the literature, and checked the report."
+      cost:
+        wall_time: "5.7 hours elapsed (2026-12-05 22:51 to 2026-12-06 04:32 UTC-6) to the audited formalization; 20.4 hours of sub-agent working time; tokens: 7.6 M output, 16.4 M input, 1,417 M cache reads"
+        spend_usd: "not tracked"
+        hardware: "local machine for Lean; models via API"
+      prompting_notes: "One prompt invoking the formalize-math-paper skill on the paper, with the instruction to decide without asking and to formalize everything."
+  spend_usd: "not tracked"
+  notes: "The formalization, the audit of the paper and the packaging were made by AI agents following the formalize-math-paper skill, under the direction of The-Anh Vu-Le. Agents other than their writers reviewed the statements against the paper before the proofs, compared the formal proofs with the paper's arguments, and checked the findings and the account of the literature. Details: docs/Wastral/CREDITS.md."
+
+fidelity:
+  divergences: >-
+    Statements (docs/Wastral/REPORT.md, Sections 3 to 5): Proposition 2 is proved with the constant
+    that its proof computes, sqrt((1+4 lambda)(3+4 lambda)/3)/(1+2 lambda) sqrt(3/2), and the printed
+    constant is refuted (E7); Proposition 3 is proved with the bound epsilon of its proof, and the
+    printed bound is refuted (E8); Theorem 2 is proved asymptotically, for f small enough, under the
+    naive model and under the variable-rate model with the proof's epsilon, and refuted under the
+    printed Proposition 3 (E9); the weighted bounds of Table 2, Lemma 1 and Proposition 1 assume a
+    bias beta <= 1 and are refuted for beta in (1, 2] (E5); consistency in (9) and Theorem 1 is read
+    with strict inequalities (E6); the band of Figure 1e assumes beta > 0 and theta_w < 1 (E2); the
+    no-bias claim assumes alpha-bar > 0 (E4); the algorithms assume every species is a leaf of some
+    gene tree (E11), and Algorithm S3 subsamples of at least four species (E15); the Discussion's
+    claim that equation (8) decreases localPP is proved when the branch's count is the largest and
+    refuted otherwise (E3); the necessity of the per-quartet gaps claimed in the proof of Theorem 1
+    is proved on four taxa and refuted on five (E17); the Introduction's claim of guarantees for
+    wASTRAL-h is not a result of the paper (E1). Remark 1 for length weights under the
+    variable-rate model holds for every bound on the rates, which the paper assumes through
+    Theorem 2, and Propositions 2 and 3 do not use their number of genes (Section 5). Proofs (Section 7):
+    Proposition 3's variance is bounded by Var <= Var_naive + epsilon^2/lambda^2 in place of the
+    paper's quantile and Chebyshev argument, whose last steps are wrong; Theorem 2 at lambda = 0,
+    where the paper's gap vanishes, is proved by the equality of the two probabilities. Every other
+    proof follows the paper's; the steps the paper leaves out (consistency from positive gaps by the
+    strong law, the search space of the dynamic program (E10), the structure of the sets C_e) are
+    supplied along its route, and the uses of results the paper takes for granted are recorded in
+    docs/Wastral/route_differences.tsv. Readings (Section 6): gene trees are rooted binary trees with
+    data on their clusters, whose weights do not depend on the root; species trees are families of
+    splits; the support model is a law per quartet and gene; the coalescent with coalescence times is
+    built on the two rooted four-taxon shapes from independent exponential clocks and uniform choices
+    of pairs, and its quartet probabilities and topology law are proved to be those of the
+    multispecies coalescent; the variable-rate model takes any rate field with the stated means and
+    variances, and the paper's segment model is a case of it; the remarks for length weights hold on
+    any number of taxa, through the multispecies coalescent with coalescence times built population
+    by population on the root library's species trees (positive pendant branch lengths) and its
+    marginalization to quartets, which the paper uses without stating it; running times are counts of the
+    operations that the paper charges, the dynamic programs included (E12); line 41 of Algorithm S1
+    is one call after the loop (E16); Algorithm S3 draws the backbone as its pseudo-code does (E14).
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Claude Opus 5.5 (claude-opus-5-5), one sub-agent, 2026-12-06, before the proofs: every statement against the paper"
+    - "Claude Opus 5.5 (claude-opus-5-5), one sub-agent with two helpers, 2026-12-06: the formal proofs against the paper's arguments"
+    - "Claude Opus 5.5 (claude-opus-5-5), one sub-agent, 2026-12-06: the findings of the audit against the paper's text and the supplement's page images"
+    - "Claude Opus 5.5 (claude-opus-5-5), one sub-agent with helpers, 2026-12-06: the report's account of the literature against the sources"
+  notes: "No human has reviewed the formalization. AI agents reviewed every statement against the paper before the proofs were written, and compared the formal proofs with the paper's arguments; the Challenge is compared to the Solution by Comparator."
+
+alignment:
+  namespace: "WastralChallenge"
+  statements:
+    - source: "Proposition 1 (unweighted)"
+      lean: "WastralChallenge.prop1_unweighted"
+      module: "Wastral.Challenge"
+      status: "proved"
+      note: "The expected gap of unweighted ASTRAL between the species topology and each alternative is at least theta * alpha-bar - (2/3)(1 - alpha-bar) beta."
+    - source: "Proposition 1 (weighted)"
+      lean: "WastralChallenge.prop1_weighted"
+      module: "Wastral.Challenge"
+      status: "proved"
+      note: "The bound of wASTRAL-s, for a bias beta <= 1, which the paper assumes implicitly."
+    - source: "Proposition 1 (weighted, for a bias above 1)"
+      lean: "WastralChallenge.prop1_weighted_false"
+      module: "Wastral.Challenge"
+      status: "proved"
+      note: "The weighted bound is false for beta in (1, 2]."
+    - source: "Theorem 1"
+      lean: "WastralChallenge.theorem1"
+      module: "Wastral.Challenge"
+      status: "proved"
+      note: "The parameters for which Proposition 1 guarantees unweighted ASTRAL a nonnegative gap form a proper subset of those for wASTRAL-s."
+    - source: "Theorem 1 (on four taxa)"
+      lean: "WastralChallenge.theorem1_four_taxa"
+      module: "Wastral.Challenge"
+      status: "proved"
+      note: "At the point of the proof, with independent genes, wASTRAL-s is consistent and unweighted ASTRAL is not."
+    - source: "The coalescent with coalescence times"
+      lean: "WastralChallenge.quartet_probabilities"
+      module: "Wastral.Challenge"
+      status: "proved"
+      note: "Ties the Challenge's construction of the coalescent to the known quartet probabilities."
+    - source: "Proposition 2"
+      lean: "WastralChallenge.prop2"
+      module: "Wastral.Challenge"
+      status: "proved"
+      note: "With the constant that the paper's proof computes."
+    - source: "Proposition 2 (as printed)"
+      lean: "WastralChallenge.prop2_printed_false"
+      module: "Wastral.Challenge"
+      status: "proved"
+      note: "The printed constant is false for every lambda > 0."
+    - source: "Proposition 3"
+      lean: "WastralChallenge.prop3"
+      module: "Wastral.Challenge"
+      status: "proved"
+      note: "With the bound epsilon that the paper's proof uses."
+    - source: "Proposition 3 (as printed)"
+      lean: "WastralChallenge.prop3_printed_false"
+      module: "Wastral.Challenge"
+      status: "proved"
+      note: "With the printed bound on epsilon the statement is false (lambda = 1, L = 10)."
+    - source: "Theorem 2 (naive model)"
+      lean: "WastralChallenge.theorem2_naive"
+      module: "Wastral.Challenge"
+      status: "proved"
+      note: "For k = Theta(f^-2) genes and f small enough, weighting by length errs with probability at most that of unweighted ASTRAL."
+    - source: "Theorem 2 (variable-rate model)"
+      lean: "WastralChallenge.theorem2_variable"
+      module: "Wastral.Challenge"
+      status: "proved"
+      note: "The same under the variable-rate model with the epsilon of the proof of Proposition 3."
+    - source: "Theorem 2 (under the printed Proposition 3)"
+      lean: "WastralChallenge.theorem2_printed_false"
+      module: "Wastral.Challenge"
+      status: "proved"
+      note: "Under the printed hypotheses of Proposition 3 the inequality is reversed, strictly."
