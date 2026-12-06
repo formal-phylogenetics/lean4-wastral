@@ -18,6 +18,8 @@ value of `Φ`, with error `O(1/√k)`.
 
 | Lean | Statement |
 | --- | --- |
+| `External.BerryEsseen.berryEsseen` | the identically distributed form that the paper cites: `\|P((S_n - n m)/(σ√n) ≤ x) - Φ(x)\| ≤ 30 ρ/(σ³√n)` |
+| `External.BerryEsseen.berryEsseen_exists_const` | the same with an unnamed absolute constant |
 | `External.BerryEsseen.uniformBerryEsseen_thirdMoment` | the bound with `C = 30` |
 | `External.BerryEsseen.uniformBerryEsseen_thirdMoment_max` | the bound `30 · max (∑ E\|X_i\|³) (1/30)` |
 | `External.BerryEsseen.thirdMomentBerryEsseenConstant` | the constant `30` |
