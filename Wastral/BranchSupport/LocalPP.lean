@@ -532,4 +532,162 @@ theorem mul_lppInt_le_mul_lppInt {lam s x c c' : ℝ} (hlam : 0 < lam) (hx : 0 �
     ring
   linarith
 
+/-! ### The ratio of the kernels at two scales
+
+With `v = c u`, `c Φ(x, c) = ∫_0^∞ e^{x v + κ_c(v)} dv`, where
+`κ_c(v) = c G₀(v / c) + P(v / c)` and `G₀` is `G` for the count `0`: the counts enter only through
+`e^{x v}`. For `c ≤ c'`, the log-ratio `κ_{c'} - κ_c` of the kernels is zero at `0`; once it is
+positive, it increases (`lppLogKernel_sub_le_sub`). -/
+
+/-- `κ_c(v) = c G₀(v / c) + P(v / c)`, the logarithm of the kernel at the scale `c`. -/
+def lppLogKernel (lam s c v : ℝ) : ℝ := c * lppLogLik s 0 (c⁻¹ * v) + lppLogPrior lam (c⁻¹ * v)
+
+theorem lppLogKernel_zero (lam s c : ℝ) : lppLogKernel lam s c 0 = lppLogPrior lam 0 := by
+  simp [lppLogKernel, lppLogLik_zero]
+
+/-- `c G(v / c) + P(v / c) = x v + κ_c(v)`. -/
+theorem mul_lppLogLik_add_lppLogPrior {lam s x c : ℝ} (hc : c ≠ 0) (v : ℝ) :
+    c * lppLogLik s x (c⁻¹ * v) + lppLogPrior lam (c⁻¹ * v) = x * v + lppLogKernel lam s c v := by
+  simp only [lppLogKernel, lppLogLik]
+  field_simp
+  ring
+
+theorem hasDerivAt_lppLogKernel (lam s : ℝ) {c : ℝ} (hc : c ≠ 0) (v : ℝ) :
+    HasDerivAt (lppLogKernel lam s c)
+      (-s * lppSig (c⁻¹ * v) + c⁻¹ * (1 - (2 * lam + 1) * lppSig (c⁻¹ * v))) v := by
+  have hl := (hasDerivAt_id v).const_mul c⁻¹
+  have h := (((hasDerivAt_lppLogLik s 0 (c⁻¹ * v)).comp v hl).const_mul c).add
+    ((hasDerivAt_lppLogPrior lam (c⁻¹ * v)).comp v hl)
+  refine h.congr_deriv ?_
+  field_simp
+  ring
+
+theorem hasDerivAt_lppSig_mul (α v : ℝ) :
+    HasDerivAt (fun v => lppSig (α * v)) (α * (lppSig (α * v) * (1 - lppSig (α * v)))) v := by
+  have := (hasDerivAt_lppSig (α * v)).comp v ((hasDerivAt_id v).const_mul α)
+  refine this.congr_deriv ?_
+  simp only [mul_one]
+  ring
+
+/-- The derivative `Δ(v) = (α - β)(a σ(β v) - 1) + (s + a α)(σ(α v) - σ(β v))` of the log-ratio of
+the kernels (`α = 1/c ≥ β = 1/c'`, `a = 2λ + 1 ≥ 1`) is `≥ 0` from its first zero on: where
+`a σ(β v) < 1`, `Δ / (1 - a σ(β v))` is `(s + a α) Q(v) - (α - β)` with
+`Q = (σ(α v) - σ(β v)) / (1 - a σ(β v))` increasing. -/
+theorem lppKernelDeriv_nonneg_of_le {a s α β ξ η : ℝ} (ha : 1 ≤ a) (hs : 0 ≤ s) (hβ : 0 < β)
+    (hβα : β ≤ α) (hξ : 0 ≤ ξ) (hξη : ξ ≤ η)
+    (h : 0 ≤ (-s * lppSig (β * ξ) + β * (1 - a * lppSig (β * ξ))) -
+      (-s * lppSig (α * ξ) + α * (1 - a * lppSig (α * ξ)))) :
+    0 ≤ (-s * lppSig (β * η) + β * (1 - a * lppSig (β * η))) -
+      (-s * lppSig (α * η) + α * (1 - a * lppSig (α * η))) := by
+  have hmono := strictMono_lppSig.monotone
+  have hTT : ∀ v, 0 ≤ v → lppSig (β * v) ≤ lppSig (α * v) := fun v hv =>
+    hmono (mul_le_mul_of_nonneg_right hβα hv)
+  have hD : ∀ v, (-s * lppSig (β * v) + β * (1 - a * lppSig (β * v))) -
+      (-s * lppSig (α * v) + α * (1 - a * lppSig (α * v))) =
+      (α - β) * (a * lppSig (β * v) - 1) + (s + a * α) * (lppSig (α * v) - lppSig (β * v)) :=
+    fun v => by ring
+  have hα : 0 < α := hβ.trans_le hβα
+  have hsa : 0 ≤ s + a * α := by nlinarith
+  rw [hD] at h ⊢
+  by_cases h1 : 1 ≤ a * lppSig (β * η)
+  · have := hTT η (hξ.trans hξη)
+    exact add_nonneg (mul_nonneg (by linarith) (by linarith)) (mul_nonneg hsa (by linarith))
+  rw [not_le] at h1
+  -- `a σ(β v) < 1` on `[ξ, η]`
+  have hreg : ∀ v ∈ Set.Icc ξ η, 0 < 1 - a * lppSig (β * v) := by
+    intro v hv
+    have := hmono (mul_le_mul_of_nonneg_left hv.2 hβ.le)
+    nlinarith
+  set Q : ℝ → ℝ := fun v => (lppSig (α * v) - lppSig (β * v)) / (1 - a * lppSig (β * v)) with hQ
+  set Q' : ℝ → ℝ := fun v => ((α * (lppSig (α * v) * (1 - lppSig (α * v))) -
+      β * (lppSig (β * v) * (1 - lppSig (β * v)))) * (1 - a * lppSig (β * v)) -
+      (lppSig (α * v) - lppSig (β * v)) * -(a * (β * (lppSig (β * v) * (1 - lppSig (β * v)))))) /
+      (1 - a * lppSig (β * v)) ^ 2 with hQ'
+  have hQmono : MonotoneOn Q (Set.Icc ξ η) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := Q') (convex_Icc ξ η) ?_ (fun v hv => ?_)
+      (fun v hv => ?_)
+    · exact (((continuous_lppSig.comp (continuous_const.mul continuous_id)).sub
+        (continuous_lppSig.comp (continuous_const.mul continuous_id))).continuousOn.div
+        (continuous_const.sub (continuous_const.mul (continuous_lppSig.comp
+          (continuous_const.mul continuous_id)))).continuousOn
+        fun v hv => (hreg v hv).ne')
+    · rw [interior_Icc] at hv
+      exact (((hasDerivAt_lppSig_mul α v).sub (hasDerivAt_lppSig_mul β v)).div
+        (((hasDerivAt_lppSig_mul β v).const_mul a).const_sub 1)
+        (hreg v (Set.Ioo_subset_Icc_self hv)).ne').hasDerivWithinAt
+    · rw [interior_Icc] at hv
+      have hr := hreg v (Set.Ioo_subset_Icc_self hv)
+      have hv0 : 0 ≤ v := hξ.trans hv.1.le
+      have hT := lppSig_pos (α * v)
+      have hT1 := one_sub_lppSig_pos (α * v)
+      have hT' := lppSig_pos (β * v)
+      have hT'1 := one_sub_lppSig_pos (β * v)
+      have hTT' := hTT v hv0
+      refine div_nonneg ?_ (sq_nonneg _)
+      have e : (α * (lppSig (α * v) * (1 - lppSig (α * v))) -
+            β * (lppSig (β * v) * (1 - lppSig (β * v)))) * (1 - a * lppSig (β * v)) -
+          (lppSig (α * v) - lppSig (β * v)) *
+            -(a * (β * (lppSig (β * v) * (1 - lppSig (β * v))))) =
+          (α - β) * (lppSig (α * v) * (1 - lppSig (α * v))) * (1 - a * lppSig (β * v)) +
+            β * (lppSig (α * v) - lppSig (β * v)) * ((1 - lppSig (α * v)) *
+              (1 - lppSig (β * v)) + (a - 1) * (lppSig (α * v) * lppSig (β * v))) := by ring
+      rw [e]
+      refine add_nonneg (mul_nonneg (mul_nonneg (by linarith) (mul_pos hT hT1).le) hr.le)
+        (mul_nonneg (mul_nonneg hβ.le (by linarith)) (add_nonneg (mul_pos hT1 hT'1).le
+          (mul_nonneg (by linarith) (mul_pos hT hT').le)))
+  have hξmem : ξ ∈ Set.Icc ξ η := ⟨le_rfl, hξη⟩
+  have hηmem : η ∈ Set.Icc ξ η := ⟨hξη, le_rfl⟩
+  have hQle := hQmono hξmem hηmem hξη
+  have hrξ := hreg ξ hξmem
+  have hrη := hreg η hηmem
+  -- `Δ = (1 - a σ(β v)) ((s + a α) Q - (α - β))`
+  have hfac : ∀ v, 0 < 1 - a * lppSig (β * v) →
+      (α - β) * (a * lppSig (β * v) - 1) + (s + a * α) * (lppSig (α * v) - lppSig (β * v)) =
+        (1 - a * lppSig (β * v)) * ((s + a * α) * Q v - (α - β)) := by
+    intro v hv
+    simp only [hQ]
+    field_simp
+    ring
+  rw [hfac ξ hrξ] at h
+  rw [hfac η hrη]
+  have := nonneg_of_mul_nonneg_right (by linarith : 0 ≤ (1 - a * lppSig (β * ξ)) *
+    ((s + a * α) * Q ξ - (α - β))) hrξ
+  exact mul_nonneg hrη.le (by nlinarith)
+
+/-- **The log-ratio of the kernels increases once positive** (`c ≤ c'`): if
+`κ_{c'}(v) - κ_c(v) > 0 = κ_{c'}(0) - κ_c(0)` and `v ≤ w`, then
+`κ_{c'}(v) - κ_c(v) ≤ κ_{c'}(w) - κ_c(w)`. -/
+theorem lppLogKernel_sub_le_sub {lam s c c' v w : ℝ} (hlam : 0 ≤ lam) (hs : 0 ≤ s) (hc : 0 < c)
+    (hcc : c ≤ c') (hv : 0 ≤ v) (hvw : v ≤ w)
+    (h : 0 < lppLogKernel lam s c' v - lppLogKernel lam s c v) :
+    lppLogKernel lam s c' v - lppLogKernel lam s c v ≤
+      lppLogKernel lam s c' w - lppLogKernel lam s c w := by
+  have hc' : 0 < c' := hc.trans_le hcc
+  set L : ℝ → ℝ := fun v => lppLogKernel lam s c' v - lppLogKernel lam s c v with hL
+  set D : ℝ → ℝ := fun v => (-s * lppSig (c'⁻¹ * v) + c'⁻¹ * (1 - (2 * lam + 1) *
+      lppSig (c'⁻¹ * v))) - (-s * lppSig (c⁻¹ * v) + c⁻¹ * (1 - (2 * lam + 1) *
+      lppSig (c⁻¹ * v))) with hDdef
+  have hLD : ∀ v, HasDerivAt L (D v) v := fun v =>
+    (hasDerivAt_lppLogKernel lam s hc'.ne' v).sub (hasDerivAt_lppLogKernel lam s hc.ne' v)
+  have hLc : Continuous L := continuous_iff_continuousAt.2 fun v => (hLD v).continuousAt
+  have hL0 : L 0 = 0 := by simp only [hL, lppLogKernel_zero, sub_self]
+  have hv0 : 0 < v := lt_of_le_of_ne hv fun e => by
+    rw [← e] at h
+    have : L 0 = 0 := hL0
+    simp only [hL] at this
+    linarith
+  obtain ⟨ξ, hξ, hξeq⟩ := exists_hasDerivAt_eq_slope L D hv0 hLc.continuousOn fun u _ => hLD u
+  rw [hL0, sub_zero, sub_zero] at hξeq
+  have hDξ : 0 ≤ D ξ := by rw [hξeq]; exact div_nonneg h.le hv0.le
+  have hβ : 0 < c'⁻¹ := inv_pos.2 hc'
+  have hβα : c'⁻¹ ≤ c⁻¹ := inv_anti₀ hc hcc
+  have hDη : ∀ η, ξ ≤ η → 0 ≤ D η := fun η hη =>
+    lppKernelDeriv_nonneg_of_le (by linarith) hs hβ hβα hξ.1.le hη hDξ
+  have hmono : MonotoneOn L (Set.Icc v w) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc v w) hLc.continuousOn
+      (fun u _ => (hLD u).hasDerivWithinAt) fun u hu => by
+        rw [interior_Icc] at hu
+        exact hDη u (hξ.2.le.trans hu.1.le)
+  exact hmono ⟨le_rfl, hvw⟩ ⟨hvw, le_rfl⟩ hvw
+
 end Wastral
