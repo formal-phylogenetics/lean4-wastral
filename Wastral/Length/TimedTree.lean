@@ -184,7 +184,8 @@ theorem mrcaHeight_join_right {u v : TimedTree X} (t : ℝ)
     · rw [height_join_union]
       exact min_le_left _ _
     · obtain ⟨y, hy⟩ := hSne
-      exact absurd (hS hy) (disjoint_left.1 hd (GeneTree.subset_leafSet_of_mem_clusters hC (hSC hy)))
+      exact absurd (hS hy)
+        (disjoint_left.1 hd (GeneTree.subset_leafSet_of_mem_clusters hC (hSC hy)))
     · rw [height_join_of_mem_right t hd hC]
       exact (min_le_right _ _).trans (hle C hC hSC)
 
@@ -368,8 +369,8 @@ theorem erase_clusters_join {u v : TimedTree X} (t : ℝ)
 
 theorem filter_clusters_eq_insert {T : TimedTree X} (p : Finset X → Prop) [DecidablePred p]
     (hp : p T.tree.leafSet) :
-    T.tree.clusters.filter p = insert T.tree.leafSet ((T.tree.clusters.erase T.tree.leafSet).filter p)
-    := by
+    T.tree.clusters.filter p =
+      insert T.tree.leafSet ((T.tree.clusters.erase T.tree.leafSet).filter p) := by
   conv_lhs => rw [← insert_erase T.tree.leafSet_mem_clusters]
   rw [filter_insert, ite_eq_left hp]
 

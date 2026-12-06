@@ -148,7 +148,8 @@ theorem integral_pi_fin_six_of_abs_le {μ : Fin 6 → Measure β} [∀ i, IsFini
   rfl
 
 /-- The measurable equivalence between the functions on `Fin 3` and the triples. -/
-def _root_.MeasurableEquiv.piFinThree (β : Type*) [MeasurableSpace β] : (Fin 3 → β) ≃ᵐ β × β × β where
+def _root_.MeasurableEquiv.piFinThree (β : Type*) [MeasurableSpace β] :
+    (Fin 3 → β) ≃ᵐ β × β × β where
   toFun x := (x 0, x 1, x 2)
   invFun y := ![y.1, y.2.1, y.2.2]
   left_inv x := by funext i; fin_cases i <;> rfl

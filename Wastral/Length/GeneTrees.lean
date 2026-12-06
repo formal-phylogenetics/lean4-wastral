@@ -250,7 +250,8 @@ theorem wellTimed_rootFour {u v w x : HTree} (hu : u.WellTimed h) (hv : v.WellTi
   have := hwx.symm
   fin_cases k <;> simp only [rootFour, mergeFour] <;>
     refine wellTimed_rootThree ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ he hd j <;>
-    (try simp only [wellTimed_node_iff, top_node, leafs_node, disjoint_union_right]) <;> (try constructorm* _ ∧ _) <;>
+    (try simp only [wellTimed_node_iff, top_node, leafs_node, disjoint_union_right]) <;>
+    (try constructorm* _ ∧ _) <;>
     first | assumption | linarith
 
 end HTree
@@ -352,7 +353,8 @@ theorem HTree.MeasTerm.rootFour {F G H K : V → HTree} (hF : MeasTerm F) (hG : 
     first | assumption | exact MeasTerm.node (by assumption) (by assumption) (hr.add hg)
 
 theorem measTerm_catHTree (f y₀ : ℝ) (i j : Fin 3) (k : Fin 6) :
-    HTree.MeasTerm fun v : Fin 6 → ℝ => catHTree f y₀ (v 0) (v 1) (v 2) (v 3) (v 4) (v 5) i j k := by
+    HTree.MeasTerm fun v : Fin 6 → ℝ =>
+      catHTree f y₀ (v 0) (v 1) (v 2) (v 3) (v 4) (v 5) i j k := by
   have m : ∀ n : Fin 6, Measurable fun v : Fin 6 → ℝ => v n := fun n => measurable_pi_apply n
   unfold catHTree
   refine MeasTerm.ite (measurableSet_lt (m 0) measurable_const) ?_ ?_
@@ -366,7 +368,8 @@ theorem measTerm_catHTree (f y₀ : ℝ) (i j : Fin 3) (k : Fin 6) :
     · refine MeasTerm.ite (measurableSet_lt ((m 2).add (m 1)) measurable_const) ?_ ?_
       · fin_cases i <;> simp only [mergeThree] <;>
           exact MeasTerm.node (MeasTerm.node (MeasTerm.leaf _) (MeasTerm.node (MeasTerm.leaf _)
-            (MeasTerm.leaf _) (measurable_const.add (m 2))) ((measurable_const.add (m 2)).add (m 1)))
+            (MeasTerm.leaf _) (measurable_const.add (m 2)))
+            ((measurable_const.add (m 2)).add (m 1)))
             (MeasTerm.leaf 3) (measurable_const.add (m 3))
       · fin_cases i <;> simp only [mergeThree] <;>
           exact MeasTerm.rootThree (MeasTerm.leaf _) (MeasTerm.node (MeasTerm.leaf _)
@@ -405,13 +408,15 @@ theorem geneTree_caterpillar (f y₀ la lb lc ld : ℝ) (ω : Sources) :
   simp only [geneTree, coalescePopulation_pair, catHTree]
   -- the lemmas that run the root population
   have hroot3 : ∀ (t : ℝ) (u v w : TimedTree (Fin 4)) (j : Fin 3),
-      coalesceIn (ω.wait 2) (ω.pick 2) ⊤ 2 (t + ω.clock 2 1) (afterThree u v w (t + ω.clock 2 1) j) =
+      coalesceIn (ω.wait 2) (ω.pick 2) ⊤ 2 (t + ω.clock 2 1)
+          (afterThree u v w (t + ω.clock 2 1) j) =
         [(afterThree u v w (t + ω.clock 2 1) j).headD u |>.join
           ((afterThree u v w (t + ω.clock 2 1) j).getD 1 u) (t + ω.clock 2 1 + ω.clock 2 0)] := by
     intro t u v w j
     fin_cases j <;> simp only [afterThree, coalesceIn_two, WithTop.coe_lt_top, ite_true] <;> rfl
   have hroot4 : ∀ (t : ℝ) (u v w x : TimedTree (Fin 4)) (k : Fin 6),
-      coalesceIn (ω.wait 2) (ω.pick 2) ⊤ 3 (t + ω.clock 2 2) (afterFour u v w x (t + ω.clock 2 2) k) =
+      coalesceIn (ω.wait 2) (ω.pick 2) ⊤ 3 (t + ω.clock 2 2)
+          (afterFour u v w x (t + ω.clock 2 2) k) =
         coalesceIn (ω.wait 2) (ω.pick 2) ⊤ 2 (t + ω.clock 2 2 + ω.clock 2 1)
           (afterThree ((afterFour u v w x (t + ω.clock 2 2) k).headD u)
             ((afterFour u v w x (t + ω.clock 2 2) k).getD 1 u)
@@ -461,13 +466,15 @@ theorem geneTree_balanced (x₀ y₀ la lb lc ld : ℝ) (ω : Sources) :
         (ω.pick3 2) (ω.pick4 2)).toTimed (balLeafHeight x₀ y₀ la lb lc ld) := by
   simp only [geneTree, coalescePopulation_pair, balHTree]
   have hroot3 : ∀ (t : ℝ) (u v w : TimedTree (Fin 4)) (j : Fin 3),
-      coalesceIn (ω.wait 2) (ω.pick 2) ⊤ 2 (t + ω.clock 2 1) (afterThree u v w (t + ω.clock 2 1) j) =
+      coalesceIn (ω.wait 2) (ω.pick 2) ⊤ 2 (t + ω.clock 2 1)
+          (afterThree u v w (t + ω.clock 2 1) j) =
         [(afterThree u v w (t + ω.clock 2 1) j).headD u |>.join
           ((afterThree u v w (t + ω.clock 2 1) j).getD 1 u) (t + ω.clock 2 1 + ω.clock 2 0)] := by
     intro t u v w j
     fin_cases j <;> simp only [afterThree, coalesceIn_two, WithTop.coe_lt_top, ite_true] <;> rfl
   have hroot4 : ∀ (t : ℝ) (u v w x : TimedTree (Fin 4)) (k : Fin 6),
-      coalesceIn (ω.wait 2) (ω.pick 2) ⊤ 3 (t + ω.clock 2 2) (afterFour u v w x (t + ω.clock 2 2) k) =
+      coalesceIn (ω.wait 2) (ω.pick 2) ⊤ 3 (t + ω.clock 2 2)
+          (afterFour u v w x (t + ω.clock 2 2) k) =
         coalesceIn (ω.wait 2) (ω.pick 2) ⊤ 2 (t + ω.clock 2 2 + ω.clock 2 1)
           (afterThree ((afterFour u v w x (t + ω.clock 2 2) k).headD u)
             ((afterFour u v w x (t + ω.clock 2 2) k).getD 1 u)

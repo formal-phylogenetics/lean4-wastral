@@ -411,7 +411,8 @@ theorem MeasTerm.measurableSet_mem_clusters {F : V → HTree} (hF : MeasTerm F)
         · exact Or.inr (Or.inr h)
     rw [this]
     exact (MeasurableSet.iUnion fun A => MeasurableSet.iUnion fun B =>
-      MeasurableSet.iUnion fun _ => (hF.measurableSet_leafs A).inter (hG.measurableSet_leafs B)).union
+      MeasurableSet.iUnion fun _ =>
+        (hF.measurableSet_leafs A).inter (hG.measurableSet_leafs B)).union
       (ihF.union ihG)
   | @ite F G p _ hp _ _ ihF ihG =>
     have : {v | C ∈ (if p v then F v else G v).clusters} =

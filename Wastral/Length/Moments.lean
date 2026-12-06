@@ -377,7 +377,8 @@ theorem measurable_balShallow (x₀ y₀ : ℝ) (j : Fin 3) :
         (measurable_comp₂ hm (m 0) (measurable_const.add (m 4)))
         (measurable_comp₂ hm (m 0) ((measurable_const.add (m 4)).add (m 3)))))
     (Measurable.ite (measurableSet_lt (m 1) measurable_const)
-      (Measurable.ite (MeasurableSet.const _) (measurable_comp₂ hm (measurable_const.add (m 4)) (m 1))
+      (Measurable.ite (MeasurableSet.const _)
+        (measurable_comp₂ hm (measurable_const.add (m 4)) (m 1))
         (measurable_comp₂ hm ((measurable_const.add (m 4)).add (m 3)) (m 1))) measurable_const)
 
 include hM in
@@ -599,8 +600,8 @@ theorem alternatives_identDistrib (S : QuartetSpeciesTree) (hS : S.IsValid) {lam
     | caterpillar f y₀ la lb lc ld =>
       obtain ⟨hf, hy, hla, hlb, hlc, hld⟩ := hS
       obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hω
-      obtain ⟨k1, k2⟩ := cat_swap (la := la) (lb := lb) (lc := lc) (ld := ld) hf hy h1 h2 h3 h4 h5 h6
-        (ω.pick3 1) (ω.pick3 2) (ω.pick4 2) lam
+      obtain ⟨k1, k2⟩ := cat_swap (la := la) (lb := lb) (lc := lc) (ld := ld) hf hy h1 h2 h3 h4
+        h5 h6 (ω.pick3 1) (ω.pick3 2) (ω.pick4 2) lam
       simp only [term, leafH]
       rw [catTerm_permPicks, k1, k2]
       rfl
@@ -972,15 +973,17 @@ theorem cat_deep_symm {f y₀ la lb lc ld : ℝ} (hS : (caterpillar f y₀ la lb
           ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) =
       (if (catTerm f y₀ ω).CoalFirst (catLeafHeight f y₀ la lb lc ld) 2 3 0 1 ∧
         f + y₀ ≤ (catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1} then
-        (fun s => exp (-(κ * (2 * s - 2 * (f + y₀) + L)))) ((catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1} +
-          (catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {2, 3}) else 0) ∧
+        (fun s => exp (-(κ * (2 * s - 2 * (f + y₀) + L))))
+          ((catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1} +
+            (catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {2, 3}) else 0) ∧
       (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
         expH (fun x => f + y₀ ≤ x) κ L ((caterpillar f y₀ la lb lc ld).heightAB ω)
           ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) =
       (if (catTerm f y₀ ω).CoalFirst (catLeafHeight f y₀ la lb lc ld) 0 1 2 3 ∧
         f + y₀ ≤ (catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1} then
-        (fun s => exp (-(κ * (2 * s - 2 * (f + y₀) + L)))) ((catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1} +
-          (catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {2, 3}) else 0) := by
+        (fun s => exp (-(κ * (2 * s - 2 * (f + y₀) + L))))
+          ((catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1} +
+            (catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {2, 3}) else 0) := by
     intro ω hω
     have hG := geneTree_caterpillar f y₀ la lb lc ld ω
     have hT := catTerm_wellTimed hS hω
@@ -1002,8 +1005,8 @@ theorem cat_deep_symm {f y₀ la lb lc ld : ℝ} (hS : (caterpillar f y₀ la lb
     · by_cases hA : (catHTree f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
           (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)).CoalFirst
           (catLeafHeight f y₀ la lb lc ld) 2 3 0 1
-      · by_cases hB : f + y₀ ≤ (catHTree f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
-          (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)).mrca
+      · by_cases hB : f + y₀ ≤ (catHTree f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1)
+          (ω.clock 2 0) (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)).mrca
           (catLeafHeight f y₀ la lb lc ld) {0, 1}
         · simp only [hA, hB, and_self, ite_true]
           congr 1
@@ -1013,8 +1016,8 @@ theorem cat_deep_symm {f y₀ la lb lc ld : ℝ} (hS : (caterpillar f y₀ la lb
     · by_cases hA : (catHTree f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
           (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)).CoalFirst
           (catLeafHeight f y₀ la lb lc ld) 0 1 2 3
-      · by_cases hB : f + y₀ ≤ (catHTree f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
-          (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)).mrca
+      · by_cases hB : f + y₀ ≤ (catHTree f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1)
+          (ω.clock 2 0) (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2)).mrca
           (catLeafHeight f y₀ la lb lc ld) {0, 1}
         · simp only [hA, hB, and_self, ite_true]
           congr 1
@@ -1316,9 +1319,11 @@ theorem bal_deep_symm {x₀ y₀ la lb lc ld : ℝ} (hS : (balanced x₀ y₀ la
     constructor
     · by_cases hA : (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
           (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).CoalFirst
-          (balLeafHeight x₀ y₀ la lb lc ld) 2 3 0 1 ∧ x₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+          (balLeafHeight x₀ y₀ la lb lc ld) 2 3 0 1 ∧
+        x₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
           (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).mrca
-          (balLeafHeight x₀ y₀ la lb lc ld) {0, 1} ∧ y₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+          (balLeafHeight x₀ y₀ la lb lc ld) {0, 1} ∧
+        y₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
           (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).mrca
           (balLeafHeight x₀ y₀ la lb lc ld) {2, 3} - (x₀ - y₀)
       · simp only [hA, ite_true]
@@ -1327,9 +1332,11 @@ theorem bal_deep_symm {x₀ y₀ la lb lc ld : ℝ} (hS : (balanced x₀ y₀ la
       · simp only [hA, ite_false]
     · by_cases hA : (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
           (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).CoalFirst
-          (balLeafHeight x₀ y₀ la lb lc ld) 0 1 2 3 ∧ x₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+          (balLeafHeight x₀ y₀ la lb lc ld) 0 1 2 3 ∧
+        x₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
           (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).mrca
-          (balLeafHeight x₀ y₀ la lb lc ld) {0, 1} ∧ y₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
+          (balLeafHeight x₀ y₀ la lb lc ld) {0, 1} ∧
+        y₀ ≤ (balHTree x₀ y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 2 0) (ω.clock 2 1)
           (ω.clock 2 2) (ω.pick3 2) (ω.pick4 2)).mrca
           (balLeafHeight x₀ y₀ la lb lc ld) {2, 3} - (x₀ - y₀)
       · simp only [hA, ite_true]
@@ -1958,14 +1965,16 @@ theorem topoY_mean (S : QuartetSpeciesTree) (hS : S.IsValid) :
 theorem topoY_variance (S : QuartetSpeciesTree) (hS : S.IsValid) :
     variance S.topoY sourcesLaw = 5 / 3 * exp (-S.f) - exp (-2 * S.f) := by
   have hYm : AEStronglyMeasurable S.topoY sourcesLaw :=
-    (integrable_delta_abcd hS).aestronglyMeasurable.sub (integrable_delta_acbd hS).aestronglyMeasurable
+    (integrable_delta_abcd hS).aestronglyMeasurable.sub
+      (integrable_delta_acbd hS).aestronglyMeasurable
   have hY : MemLp S.topoY 2 sourcesLaw := by
     refine MemLp.of_bound hYm 2 (ae_of_all _ fun ω => ?_)
     simp only [topoY, deltaGap, GeneTreeData.delta, Real.norm_eq_abs]
     split_ifs <;> norm_num
   rw [variance_eq_sub hY]
-  have h2 : ∫ ω, (S.topoY ^ 2) ω ∂sourcesLaw = ∫ ω, ((S.geneTree ω).toGeneTreeData.delta quartetABCD +
-      (S.geneTree ω).toGeneTreeData.delta quartetACBD) ∂sourcesLaw := by
+  have h2 : ∫ ω, (S.topoY ^ 2) ω ∂sourcesLaw =
+      ∫ ω, ((S.geneTree ω).toGeneTreeData.delta quartetABCD +
+        (S.geneTree ω).toGeneTreeData.delta quartetACBD) ∂sourcesLaw := by
     refine integral_congr_ae ((ae_naiveW_mul_weight_acbd hS 0).mono fun ω h => ?_)
     simp only [naiveW, naiveGeneTree, ← delta_eq_weightLength_scaleLength_zero] at h
     have ha : (S.geneTree ω).toGeneTreeData.delta quartetABCD ^ 2 =
@@ -2127,8 +2136,8 @@ theorem aestronglyMeasurable_cherryLength {S : QuartetSpeciesTree} (hS : S.IsVal
 theorem integral_cond_eq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {s : Set Ω}
     (hs : NullMeasurableSet s μ) (g : Ω → ℝ) :
     ∫ x, g x ∂(ProbabilityTheory.cond μ s) = (μ.real s)⁻¹ * ∫ x, g x * s.indicator 1 x ∂μ := by
-  rw [ProbabilityTheory.cond, integral_smul_measure, smul_eq_mul, ENNReal.toReal_inv, ← measureReal_def,
-    ← integral_indicator₀ hs]
+  rw [ProbabilityTheory.cond, integral_smul_measure, smul_eq_mul, ENNReal.toReal_inv,
+    ← measureReal_def, ← integral_indicator₀ hs]
   congr 2
   funext x
   by_cases hx : x ∈ s <;> simp [hx]

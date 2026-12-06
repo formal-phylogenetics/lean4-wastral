@@ -8,9 +8,10 @@ public import Wastral.Length.Sources
 # The gene trees and their length weights, read off the sources
 
 For the sources `ω` of one gene, the gene tree of a four-taxon species tree is the timed tree of
-the explicit term `catTerm` (caterpillar) or `balTerm` (balanced tree) of `Wastral.Length.GeneTrees`;
-its length weights, scenarios and the taxa that coalesce first are those of the term. Almost
-surely the waiting times are positive (`ae_posClocks`), and then the term is well timed.
+the explicit term `catTerm` (caterpillar) or `balTerm` (balanced tree) of
+`Wastral.Length.GeneTrees`; its length weights, scenarios and the taxa that coalesce first are
+those of the term. Almost surely the waiting times are positive (`ae_posClocks`), and then the
+term is well timed.
 -/
 
 @[expose] public noncomputable section

@@ -29,7 +29,8 @@ waiting times of an integral over the choices of pairs. -/
 theorem integral_sourcesLaw_eq {F : Sources → ℝ} (hF : Measurable F) {C : ℝ}
     (hC : ∀ ω, |F ω| ≤ C) :
     ∫ ω, F ω ∂sourcesLaw =
-      ∫ c, ∫ p3, ∫ p4, F (c, p3, p4) ∂(Measure.pi fun _ : Fin 3 => uniformOn (Set.univ : Set (Fin 6)))
+      ∫ c, ∫ p3, ∫ p4, F (c, p3, p4)
+          ∂(Measure.pi fun _ : Fin 3 => uniformOn (Set.univ : Set (Fin 6)))
         ∂(Measure.pi fun _ : Fin 3 => uniformOn (Set.univ : Set (Fin 3))) ∂clocksLaw := by
   rw [sourcesLaw_eq_prod, picksLaw, integral_prod_of_abs_le hF hC]
   refine integral_congr_ae (Filter.Eventually.of_forall fun c => ?_)
@@ -137,7 +138,8 @@ theorem integral_sourcesLaw_coords_clocks
       rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 6), div_le_iff₀ (by norm_num)]
       calc |∑ k, G (c 0 0) (c 1 0) (c 1 1) (c 2 0) (c 2 1) (c 2 2) (x 1) (x 2) k|
           ≤ ∑ k : Fin 6, C :=
-            (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => hC _ _ _ _ _ _ _ _ _)
+            (Finset.abs_sum_le_sum_abs _ _).trans
+              (Finset.sum_le_sum fun k _ => hC _ _ _ _ _ _ _ _ _)
         _ = C * 6 := by simp; ring
   rw [integral_congr_ae (Filter.Eventually.of_forall hpick)]
 

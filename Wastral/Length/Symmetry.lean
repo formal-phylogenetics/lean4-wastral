@@ -28,13 +28,15 @@ variable {π₃ : Fin 3 → Fin 3} {π₄ : Fin 6 → Fin 6}
 @[simp] theorem clock_permPicks (ω : Sources) (P k : Fin 3) :
     (permPicks π₃ π₄ ω).clock P k = ω.clock P k := rfl
 
-@[simp] theorem pick3_one_permPicks (ω : Sources) : (permPicks π₃ π₄ ω).pick3 1 = π₃ (ω.pick3 1) := by
+@[simp] theorem pick3_one_permPicks (ω : Sources) :
+    (permPicks π₃ π₄ ω).pick3 1 = π₃ (ω.pick3 1) := by
   simp [permPicks, Sources.pick3]
 
 @[simp] theorem pick3_two_permPicks (ω : Sources) : (permPicks π₃ π₄ ω).pick3 2 = ω.pick3 2 := by
   simp [permPicks, Sources.pick3]
 
-@[simp] theorem pick4_two_permPicks (ω : Sources) : (permPicks π₃ π₄ ω).pick4 2 = π₄ (ω.pick4 2) := by
+@[simp] theorem pick4_two_permPicks (ω : Sources) :
+    (permPicks π₃ π₄ ω).pick4 2 = π₄ (ω.pick4 2) := by
   simp [permPicks, Sources.pick4]
 
 theorem permPicks_involutive (h₃ : Function.Involutive π₃) (h₄ : Function.Involutive π₄) :
