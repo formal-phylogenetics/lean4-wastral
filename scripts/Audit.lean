@@ -83,6 +83,7 @@ import all Wastral.Score.Quartets
 import all Wastral.Support.Consistency
 import all Wastral.Support.Figure1
 import all Wastral.Support.Model
+import all Wastral.Support.Necessity
 import all Wastral.Support.Remark1
 import all Wastral.Support.Theorem1
 import all Wastral.Solution
@@ -378,6 +379,7 @@ meta def paperResults : List (String × Name) :=
    ("prop:1: prop1_weighted_false", ``Wastral.prop1_weighted_false),
    ("eq:9: consistent_of_gap", ``Wastral.consistent_of_gap),
    ("eq:9: inconsistent_of_reversed_gap", ``Wastral.inconsistent_of_reversed_gap),
+   ("eq:9: eq9_necessity_false", ``Wastral.eq9_necessity_false),
    ("thm:1: theorem1_four_taxa", ``Wastral.theorem1_four_taxa),
    ("thm:1: consistent_of_DStrict", ``Wastral.consistent_of_DStrict),
    ("thm:1: theorem1_consistency", ``Wastral.theorem1_consistency),
