@@ -276,7 +276,7 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
     have hout : ∀ ω : MSCSources X, mscLineages σ ω {x} =
         [TimedTree.leaf x (speciesHeight σ {x})] := by
       intro ω
-      rw [mscLineages_eq]
+      rw [mscLineages_eq_popRun]
       have hent : enteringLineages σ ω {x} = [TimedTree.leaf x (speciesHeight σ {x})] := by
         simp [enteringLineages, σ.isHierarchy.childClusters_singleton x]
       rw [hent, popRun_of_length_le_one _ _ (by simp)]
@@ -322,7 +322,7 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
         (quartetLabel e) c (enteringLineages σ (ofPopSources η) A))).bind
         (kingmanLaw (speciesHeight σ A - c) (shiftTop (populationTop σ A) c)) := by
       unfold quartetForestLaw
-      simp_rw [mscLineages_eq σ _ A, popSources_ofPopSources]
+      simp_rw [mscLineages_eq_popRun σ _ A, popSources_ofPopSources]
       refine pi_map_forestObs_restrictForest_popRun A (goodForest_mscLineages σ _ rfl hA).1
         (fun η d => enteringLineages_congr σ fun B _ hBA => ?_)
         (fun η => validForest_enteringLineages σ _ hA)
@@ -549,7 +549,7 @@ theorem mscLineages_univ_eq_singleton (σ : SpeciesTree X) [Nonempty X] (ω : MS
     have hx := (Finset.mem_toList.2 (Finset.mem_univ (Classical.arbitrary X)))
     exact List.not_mem_nil (this.mem_iff.2 hx)
   have h1 : (mscLineages σ ω univ).length = 1 := by
-    rw [mscLineages_eq, populationTop, ite_eq_left rfl]
+    rw [mscLineages_eq_popRun, populationTop, ite_eq_left rfl]
     exact length_popRun_top _ hne _
   match e : mscLineages σ ω univ, h1 with
   | [T], _ => exact ⟨T, rfl⟩

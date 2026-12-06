@@ -2,6 +2,7 @@ module
 
 public import Wastral.Length.MSCTimes.Restrict
 public import Wastral.Length.MSCTimes.Population
+public import Wastral.Length.MSCTimes.Induce
 
 /-!
 # Forests of lineages and their restriction to the marked taxa
@@ -235,29 +236,8 @@ theorem induceAux_node (g : X → Option Y) (h : Finset X → ℝ) (l r : GeneTr
   simp only [induceAux]
   cases induceAux g h l <;> cases induceAux g h r <;> rfl
 
-/-- The induced timed tree reads the heights only at the clusters. -/
-theorem induceAux_congr (g : X → Option Y) {h h' : Finset X → ℝ} :
-    ∀ t : GeneTree X, (∀ C ∈ t.clusters, h C = h' C) → induceAux g h t = induceAux g h' t
-  | .leaf x, hh => by
-    simp only [induceAux]
-    rw [hh {x} (by simp [GeneTree.clusters])]
-  | .node l r, hh => by
-    rw [induceAux_node, induceAux_node,
-      induceAux_congr g l fun C hC => hh C (by simp [GeneTree.clusters, hC]),
-      induceAux_congr g r fun C hC => hh C (by simp [GeneTree.clusters, hC]),
-      hh _ (by simp [GeneTree.clusters])]
-
-/-- Lowering the heights of a join. -/
-theorem lower_join (u v : TimedTree X) (t c : ℝ) :
-    (u.join v t).lower c = (u.lower c).join (v.lower c) (t - c) := by
-  simp only [lower, join]
-  congr 1
-  funext C
-  by_cases h1 : C = u.tree.leafSet ∪ v.tree.leafSet <;>
-    by_cases h2 : C ∈ u.tree.clusters <;> simp [h1, h2]
-
 /-- The timed tree induced by a join of lineages with disjoint taxa. -/
-theorem induce_join {u v : TimedTree X} (hd : Disjoint u.tree.leafSet v.tree.leafSet)
+theorem induce_join_joinOpt {u v : TimedTree X} (hd : Disjoint u.tree.leafSet v.tree.leafSet)
     (g : X → Option Y) (t : ℝ) :
     (u.join v t).induce g = joinOpt (u.induce g) (v.induce g) t := by
   unfold induce
@@ -296,7 +276,7 @@ theorem restrictLineage_join {u v : TimedTree X} (hd : Disjoint u.tree.leafSet v
     restrictLineage g c (u.join v t) =
       joinOpt (restrictLineage g c u) (restrictLineage g c v) (t - c) := by
   unfold restrictLineage
-  rw [TimedTree.lower_join, TimedTree.induce_join (u := u.lower c) (v := v.lower c) hd]
+  rw [TimedTree.lower_join, TimedTree.induce_join_joinOpt (u := u.lower c) (v := v.lower c) hd]
 
 /-- The taxa of a restricted lineage. -/
 theorem leaves_restrictLineage (g : X → Option Y) (c : ℝ) (T : TimedTree X) :

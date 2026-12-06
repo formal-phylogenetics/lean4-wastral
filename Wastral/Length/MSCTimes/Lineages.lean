@@ -1,13 +1,14 @@
 module
 
 public import Wastral.Length.MSCTimes.Kingman
+public import Wastral.Length.MSCTimes.Valid
 
 /-!
 # The lineages of the coalescent on a species tree: taxa, sources, measurability
 
 Properties of `mscLineages σ ω A`, the lineages leaving the population of the cluster `A`:
 
-* `mscLineages_eq`: the population of `A` runs `popRun` on the lineages entering it
+* `mscLineages_eq_popRun`: the population of `A` runs `popRun` on the lineages entering it
   (`enteringLineages`), read from its own sources `popSources ω A`.
 * `lineageTaxa_mscLineages_perm`: its lineages carry each taxon of `A` exactly once.
 * `mscLineages_congr`: it depends only on the sources of the populations of the clusters
@@ -97,26 +98,13 @@ def enteringLineages (σ : SpeciesTree X) (ω : MSCSources X) (A : Finset X) :
 
 /-- **The population of `A`** runs Kingman's coalescent on the lineages entering it, read from its
 own sources. -/
-theorem mscLineages_eq (σ : SpeciesTree X) (ω : MSCSources X) (A : Finset X) :
+theorem mscLineages_eq_popRun (σ : SpeciesTree X) (ω : MSCSources X) (A : Finset X) :
     mscLineages σ ω A =
       popRun (populationTop σ A) (speciesHeight σ A) (enteringLineages σ ω A) (popSources ω A) := by
   rw [mscLineages, List.flatMap_subtype (fun _ _ => rfl), List.unattach_attach]
   rfl
 
 omit [Fintype X] in
-/-- Kingman's coalescent keeps the taxa of the lineages. -/
-theorem lineageTaxa_coalesceIn_perm (wait : ℕ → ℝ) (pick : ℕ → ℕ) (top : WithTop ℝ) :
-    ∀ (steps : ℕ) (t : ℝ) (L : List (TimedTree X)),
-      (lineageTaxa (coalesceIn wait pick top steps t L)).Perm (lineageTaxa L)
-  | 0, _, _ => List.Perm.refl _
-  | s + 1, t, L => by
-    rw [coalesceIn]
-    split_ifs with h
-    · have hp := pairOf_lt pick h.1
-      exact (lineageTaxa_coalesceIn_perm wait pick top s _ _).trans
-        (lineageTaxa_mergeLineages_perm hp.1 hp.2 _)
-    · exact List.Perm.refl _
-
 omit [Fintype X] [DecidableEq X] in
 /-- The taxa of a concatenation of forests. -/
 theorem lineageTaxa_flatMap {α : Type*} (l : List α) (f : α → List (TimedTree X)) :
@@ -167,7 +155,7 @@ theorem lineageTaxa_mscLineages_perm (σ : SpeciesTree X) (ω : MSCSources X) :
           obtain ⟨B, hB, hxB⟩ := σ.isHierarchy.exists_mem_childClusters h2 hx
           exact ⟨B, hB, hxB⟩
   refine ⟨hent, ?_⟩
-  rw [mscLineages_eq]
+  rw [mscLineages_eq_popRun]
   exact (lineageTaxa_coalesceIn_perm _ _ _ _ _ _).trans hent
 
 /-- The lineages entering a population have distinct taxa. -/
@@ -223,7 +211,7 @@ theorem mscLineages_congr (σ : SpeciesTree X) {ω ω' : MSCSources X} :
     exact (ih B.card (by rw [← hn]; exact Finset.card_lt_card hBc.2.1) rfl hBc.1
       fun C hC hCB => h C hC (hCB.trans hBc.2.1.subset)).2
   refine ⟨hent, ?_⟩
-  rw [mscLineages_eq, mscLineages_eq, hent, h A hA subset_rfl]
+  rw [mscLineages_eq_popRun, mscLineages_eq_popRun, hent, h A hA subset_rfl]
 
 /-- The lineages entering the population of `A` do not depend on its sources. -/
 theorem enteringLineages_congr (σ : SpeciesTree X) {ω ω' : MSCSources X} {A : Finset X}
@@ -269,22 +257,10 @@ theorem goodForest_mscLineages (σ : SpeciesTree X) :
     have hBc := mem_childClusters.1 (Finset.mem_toList.1 hB)
     exact (ih B.card (by rw [← hn]; exact Finset.card_lt_card hBc.2.1) rfl hBc.1).2
   refine ⟨hent, ?_⟩
-  simp_rw [mscLineages_eq]
+  simp_rw [mscLineages_eq_popRun]
   exact GoodForest.popRun (measurable_pi_apply A) _ x measurable_const hent
 
 /-! ### Heights in the species tree -/
-
-/-- The most recent common ancestor of a smaller set of taxa is no higher. -/
-theorem speciesHeight_mono (σ : SpeciesTree X) {S T : Finset X} (hST : S ⊆ T) :
-    speciesHeight σ S ≤ speciesHeight σ T := by
-  unfold speciesHeight
-  rw [neg_le_neg_iff]
-  refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun B hB _ => ?_
-  · intro B hB
-    simp only [Finset.mem_filter] at hB ⊢
-    exact ⟨hB.1, hST.trans hB.2.1, hB.2.2⟩
-  · simp only [Finset.mem_filter] at hB
-    exact (σ.length_pos B hB.1 hB.2.2).le
 
 /-- The height of a set of taxa is that of the smallest cluster containing it. -/
 theorem speciesHeight_eq_of_forall_subset (σ : SpeciesTree X) {S A : Finset X}
