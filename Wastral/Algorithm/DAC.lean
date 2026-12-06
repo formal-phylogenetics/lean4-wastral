@@ -1,6 +1,6 @@
 module
 
-public import Wastral.Algorithm.Cost
+public import Wastral.Algorithm.Quartets
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -176,21 +176,21 @@ theorem card_edgesOf {R : Finset (Finset X)} {C : Finset X} (hR : IsBinaryCluste
         rcases hsub U hU.1 with hUA | hUB
         · rcases hsub V hV.1 with hVA | hVB
           · obtain ⟨y, hy⟩ := hBne
-            have : y ∈ V := by rw [← hV']; exact mem_sdiff.2 ⟨mem_union_right _ hy,
+            have : y ∈ V := by rw [← hV']; exact Finset.mem_sdiff.2 ⟨mem_union_right _ hy,
               fun h => disjoint_left.1 hAB (hUA h) hy⟩
             exact disjoint_left.1 hAB (hVA this) hy
           · apply hV.2
             refine Subset.antisymm hVB fun y hy => ?_
             rw [← hV']
-            exact mem_sdiff.2 ⟨mem_union_right _ hy, fun h => disjoint_left.1 hAB (hUA h) hy⟩
+            exact Finset.mem_sdiff.2 ⟨mem_union_right _ hy, fun h => disjoint_left.1 hAB (hUA h) hy⟩
         · rcases hsub V hV.1 with hVA | hVB
           · apply hU.2
             refine Subset.antisymm hUB fun y hy => ?_
             by_contra hyU
-            have : y ∈ V := by rw [← hV']; exact mem_sdiff.2 ⟨mem_union_right _ hy, hyU⟩
+            have : y ∈ V := by rw [← hV']; exact Finset.mem_sdiff.2 ⟨mem_union_right _ hy, hyU⟩
             exact disjoint_left.1 hAB (hVA this) hy
           · obtain ⟨y, hy⟩ := hAne
-            have : y ∈ V := by rw [← hV']; exact mem_sdiff.2 ⟨mem_union_left _ hy,
+            have : y ∈ V := by rw [← hV']; exact Finset.mem_sdiff.2 ⟨mem_union_left _ hy,
               fun h => disjoint_left.1 hAB hy (hUB h)⟩
             exact disjoint_left.1 hAB hy (hVB this)
     have hA := card_add_one_of_isBinaryClusterTree hRA
@@ -326,6 +326,428 @@ def pathSpecies (H : Finset (Finset X)) (U V : Finset X) : Finset X :=
   univ.filter fun x => ¬ OnPath H U {x} V ∧ ¬ OnPath H V {x} U
 
 variable {k : ℕ} {𝒢 : Fin k → GeneTreeData X} {Sstar : Finset (Finset X)}
+
+/-! ### The edges of the backbone on which the species are placed -/
+
+/-- Lines 6-10 list, for each edge `e`, the species of `rest` that `Place` puts on `e`, in order. -/
+theorem groupSpecies_fst (𝒢 : Fin k → GeneTreeData X) (Si : Finset (Finset X)) (Ti : Finset X)
+    (rest : List X) (e : Finset (Finset X)) :
+    (groupSpecies 𝒢 Si Ti rest).1 e =
+      rest.filter fun j => edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e := by
+  unfold groupSpecies
+  suffices ∀ acc : (Finset (Finset X) → List X) × ℕ, (rest.foldl (fun acc j =>
+      (Function.update acc.1 (edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node)
+        (acc.1 (edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node) ++ [j]),
+        acc.2 + (placeSpecies 𝒢 Si Ti j).cost)) acc).1 e =
+      acc.1 e ++ rest.filter fun j => edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e by
+    simpa using this (fun _ => [], 0)
+  induction rest with
+  | nil => simp
+  | cons j rest ih =>
+    intro acc
+    rw [List.foldl_cons, ih, List.filter_cons]
+    by_cases h : edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e
+    · simp only [h, Function.update_self, decide_true, ite_true, List.append_assoc,
+        List.cons_append, List.nil_append]
+    · simp only [h, decide_false, Bool.false_eq_true, ite_false]
+      rw [Function.update_of_ne (Ne.symm h)]
+
+omit [Fintype X] in
+/-- `insert i L = L ∪ {i}`. -/
+theorem insert_eq_union_singleton (i : X) (L : Finset X) : insert i L = L ∪ {i} := by
+  rw [insert_eq, union_comm]
+
+/-- **`Place` under (6)** (Theorem 3 and Corollary 1): on a rooted binary tree compatible with
+`S*`, `Place(i, ·)` puts `i` above a node of the tree, and its output is a rooted binary tree
+compatible with `S*`. -/
+theorem placeSpecies_spec (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinaryTree Sstar)
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) (hcov : ∀ j, ∃ g, j ∈ (𝒢 g).leafSet)
+    {R : Finset (Finset X)} {LS : Finset X} {i : X} (hR : IsBinaryClusterTree univ LS R)
+    (hi : i ∉ LS) (hRS : Agrees R LS Sstar) :
+    (placeSpecies 𝒢 R LS i).node ∈ R ∧
+      (placeSpecies 𝒢 R LS i).tree = place R (placeSpecies 𝒢 R LS i).node i ∧
+      IsBinaryClusterTree univ (insert i LS) (placeSpecies 𝒢 R LS i).tree ∧
+      Agrees (placeSpecies 𝒢 R LS i).tree (insert i LS) Sstar := by
+  have hcov' : ∀ j ∈ LS ∪ {i}, ∃ g, j ∈ (𝒢 g).leafSet := fun j _ => hcov j
+  obtain ⟨hmem, hagr⟩ := placeSpecies_agrees hG hS h6 hR hi hcov' hRS
+  obtain ⟨-, heq, -⟩ := placeSpecies_optimal hG hR hi hcov'
+  have hbin := placeSpecies_isBinaryClusterTree hR hi hcov'
+  rw [← insert_eq_union_singleton] at hagr hbin
+  obtain ⟨U, hU, hUeq⟩ := mem_image.1 hmem
+  have hnode : (placeSpecies 𝒢 R LS i).node = U := by
+    change attachNode (placeSpecies 𝒢 R LS i).tree {i} = U
+    rw [← hUeq]
+    exact attachNode_place hR hU hi
+  exact ⟨hnode ▸ hU, heq, hbin, hagr⟩
+
+omit [Fintype X] in
+/-- A set not containing `j` meets `insert j T` where it meets `T`. -/
+theorem inter_insert_of_notMem' {D T : Finset X} {j : X} (hj : j ∉ D) :
+    D ∩ insert j T = D ∩ T := by
+  ext x
+  simp only [mem_inter, mem_insert]
+  constructor
+  · rintro ⟨hx, rfl | hx'⟩
+    · exact absurd hx hj
+    · exact ⟨hx, hx'⟩
+  · rintro ⟨hx, hx'⟩
+    exact ⟨hx, Or.inr hx'⟩
+
+/-- **The splits at the new species** (proof of `supp:Ce`). In the placement of `j` above the node
+`U` of a rooted binary tree on `L ⊇ T_i`, each side `X` of the restriction to `T_i` of the edge
+above `U` gives the splits `X | (T_i - X) ∪ {j}` and `X ∪ {j} | T_i - X` on `T_i ∪ {j}`. -/
+theorem hasSplitOn_place_of_mem_restrictEdge {R : Finset (Finset X)} {L Ti U : Finset X} {j : X}
+    (hR : IsBinaryClusterTree univ L R) (hU : U ∈ R) (hj : j ∉ L) (hTi : Ti ⊆ L)
+    (hL : 2 ≤ L.card) {Xs : Finset X} (hX : Xs ∈ restrictEdge (edgeAt R L U) Ti) :
+    HasSplitOn (place R U j) (insert j Ti) Xs ∧
+      HasSplitOn (place R U j) (insert j Ti) (insert j Xs) := by
+  have hjTi : j ∉ Ti := fun h => hj (hTi h)
+  have hjU : j ∉ U := fun h => hj (hR.subset U hU h)
+  -- the two clusters at the new species, and their traces on `T_i ∪ {j}`
+  have hins : ∀ D : Finset X, insert j D ∩ insert j Ti = insert j (D ∩ Ti) := fun D => by
+    rw [insert_inter_distrib]
+  have hcompl : ∀ D : Finset X, D ⊆ L → insert j Ti \ insert j (D ∩ Ti) = Ti \ D := by
+    intro D _
+    ext x
+    simp only [Finset.mem_sdiff, mem_insert, mem_inter, not_or, not_and]
+    constructor
+    · rintro ⟨rfl | hx, hxj, hxD⟩
+      · exact absurd rfl hxj
+      · exact ⟨hx, fun h => hxD h hx⟩
+    · rintro ⟨hx, hxD⟩
+      exact ⟨Or.inr hx, fun h => hjTi (h ▸ hx), fun h _ => hxD h⟩
+  have hcompl' : ∀ D : Finset X, D ⊆ L → insert j Ti \ (Ti \ D) = insert j (D ∩ Ti) := by
+    intro D _
+    ext x
+    simp only [Finset.mem_sdiff, mem_insert, mem_inter, not_and, not_not]
+    constructor
+    · rintro ⟨rfl | hx, h⟩
+      · exact Or.inl rfl
+      · exact Or.inr ⟨h hx, hx⟩
+    · rintro (rfl | ⟨hxD, hx⟩)
+      · exact ⟨Or.inl rfl, fun h => absurd h hjTi⟩
+      · exact ⟨Or.inr hx, fun _ => hxD⟩
+  unfold restrictEdge at hX
+  obtain ⟨K, hK, rfl⟩ := mem_image.1 hX
+  unfold edgeAt at hK
+  split_ifs at hK with hUL
+  · -- `j` above the root: the edge between the two children of the root
+    obtain ⟨A, hA, B, hB, hAB, hABL, hch, -⟩ := childClusters_root hR hL
+    rw [hch] at hK
+    have hAL : ¬ U ⊆ A := fun h => by
+      obtain ⟨y, hy⟩ := hR.nonempty B hB
+      exact disjoint_left.1 hAB (h (hUL ▸ hABL ▸ mem_union_right _ hy)) hy
+    have hBL : ¬ U ⊆ B := fun h => by
+      obtain ⟨y, hy⟩ := hR.nonempty A hA
+      exact disjoint_left.1 hAB hy (h (hUL ▸ hABL ▸ mem_union_left _ hy))
+    have hjA : j ∉ A := fun h => hj (hR.subset A hA h)
+    have hjB : j ∉ B := fun h => hj (hR.subset B hB h)
+    have hTAB : ∀ {D D' : Finset X}, Disjoint D D' → D ∪ D' = L →
+        insert j Ti \ insert j (D ∩ Ti) = D' ∩ Ti := by
+      intro D D' hd hu
+      ext x
+      simp only [Finset.mem_sdiff, mem_insert, mem_inter, not_or, not_and]
+      constructor
+      · rintro ⟨rfl | hx, hxj, hxD⟩
+        · exact absurd rfl hxj
+        · have : x ∈ D ∪ D' := hu ▸ hTi hx
+          rcases mem_union.1 this with h | h
+          · exact absurd hx (hxD h)
+          · exact ⟨h, hx⟩
+      · rintro ⟨hxD', hx⟩
+        exact ⟨Or.inr hx, fun h => hjTi (h ▸ hx), fun h => absurd hxD' (disjoint_left.1 hd h)⟩
+    rcases mem_insert.1 hK with rfl | hK
+    · refine ⟨⟨K, mem_place_of_not_subset j hA hAL, Or.inl (inter_insert_of_notMem' hjA)⟩,
+        ⟨B, mem_place_of_not_subset j hB hBL, Or.inr ?_⟩⟩
+      rw [inter_insert_of_notMem' hjB, hTAB hAB hABL]
+    · rw [mem_singleton] at hK
+      subst hK
+      refine ⟨⟨K, mem_place_of_not_subset j hB hBL, Or.inl (inter_insert_of_notMem' hjB)⟩,
+        ⟨A, mem_place_of_not_subset j hA hAL, Or.inr ?_⟩⟩
+      rw [inter_insert_of_notMem' hjA, hTAB hAB.symm (by rw [union_comm]; exact hABL)]
+  · rcases mem_insert.1 hK with rfl | hK
+    · exact ⟨⟨K, self_mem_place R K j, Or.inl (inter_insert_of_notMem' hjU)⟩,
+        ⟨insert j K, insert_mem_place j hU Subset.rfl, Or.inl (hins K)⟩⟩
+    · rw [mem_singleton] at hK
+      subst hK
+      have hLU : (L \ U) ∩ Ti = Ti \ U := by
+        ext x
+        simp only [mem_inter, Finset.mem_sdiff]
+        exact ⟨fun ⟨⟨_, h⟩, hx⟩ => ⟨hx, h⟩, fun ⟨hx, h⟩ => ⟨⟨hTi hx, h⟩, hx⟩⟩
+      rw [hLU]
+      refine ⟨⟨insert j U, insert_mem_place j hU Subset.rfl, Or.inr ?_⟩,
+        ⟨U, self_mem_place R U j, Or.inr ?_⟩⟩
+      · rw [hins, hcompl' U (hR.subset U hU)]
+      · rw [inter_insert_of_notMem' hjU]
+        ext x
+        simp only [mem_inter, Finset.mem_sdiff, mem_insert, not_or, not_and, not_not]
+        constructor
+        · rintro ⟨hxU, hx⟩
+          exact ⟨Or.inr hx, fun h => hjU (h ▸ hxU), fun _ => hxU⟩
+        · rintro ⟨rfl | hx, hxj, h⟩
+          · exact absurd rfl hxj
+          · exact ⟨h hx, hx⟩
+
+/-- **The edge of the new species** (proof of `supp:Ce`). In the placement of `j` above the node `U`
+of a rooted binary tree `S_i` on `T_i`, the only bipartition `X | T_i - X` of `T_i` giving both splits
+`X | (T_i - X) ∪ {j}` and `X ∪ {j} | T_i - X` is the edge of `S_i` above `U`. -/
+theorem eq_edgeAt_of_hasSplitOn_place {Si : Finset (Finset X)} {Ti U Xs : Finset X} {j : X}
+    (hSi : IsBinaryClusterTree univ Ti Si) (hU : U ∈ Si) (hj : j ∉ Ti) (hXs : Xs ⊆ Ti)
+    (hne : Xs.Nonempty) (hne' : (Ti \ Xs).Nonempty)
+    (h₁ : HasSplitOn (place Si U j) (insert j Ti) Xs)
+    (h₂ : HasSplitOn (place Si U j) (insert j Ti) (insert j Xs)) :
+    {Xs, Ti \ Xs} = edgeAt Si Ti U := by
+  have hUTi := hSi.subset U hU
+  have hUne := hSi.nonempty U hU
+  have hjU : j ∉ U := fun h => hj (hUTi h)
+  have hjX : j ∉ Xs := fun h => hj (hXs h)
+  have hlam := hSi.laminar
+  -- `U ≠ T_i` unless the edge is at the root
+  have hedge : U ≠ Ti → edgeAt Si Ti U = {U, Ti \ U} := fun h => by simp [edgeAt, h]
+  have hXsdiff : Ti \ (Ti \ Xs) = Xs := Finset.sdiff_sdiff_eq_self hXs
+  -- the traces on `T_i ∪ {j}` of the clusters of the placement
+  have htr : ∀ D ∈ place Si U j, D = {j} ∨ (D = U) ∨
+      (∃ V ∈ Si, U ⊆ V ∧ D = insert j V) ∨ (∃ V ∈ Si, ¬ U ⊆ V ∧ D = V) := by
+    intro D hD
+    rcases mem_place.1 hD with h | h | ⟨V, hV, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr (Or.inl ⟨V, hV, h1, h2⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨V, hV, h1, h2⟩))
+  have hjnot : ∀ V ∈ Si, j ∉ V := fun V hV h => hj (hSi.subset V hV h)
+  have htrV : ∀ V ∈ Si, V ∩ insert j Ti = V := fun V hV => by
+    rw [inter_insert_of_notMem' (hjnot V hV), inter_eq_left.2 (hSi.subset V hV)]
+  have htrU : U ∩ insert j Ti = U := htrV U hU
+  have htrI : ∀ V ∈ Si, insert j V ∩ insert j Ti = insert j V := fun V hV => by
+    rw [← insert_inter_distrib, inter_eq_left.2 (hSi.subset V hV)]
+  have hcY : insert j Ti \ Xs = insert j (Ti \ Xs) := by
+    rw [insert_sdiff_of_notMem _ hjX]
+  have hcY' : insert j Ti \ insert j Xs = Ti \ Xs := by
+    rw [insert_sdiff_insert, sdiff_insert_of_notMem hj]
+  have herase : ∀ {A B : Finset X}, j ∉ A → j ∉ B → insert j A = insert j B → A = B :=
+    fun hA hB h => by rw [← erase_insert hA, h, erase_insert hB]
+  obtain ⟨t, ht⟩ := hne'
+  have htTi := (Finset.mem_sdiff.1 ht).1
+  obtain ⟨x, hx⟩ := hne
+  have hjY : j ∈ insert j Ti \ Xs := Finset.mem_sdiff.2 ⟨mem_insert_self j Ti, hjX⟩
+  -- the first split
+  obtain ⟨D, hD, hDX⟩ := h₁
+  have r : Xs = U ∨ (∃ V ∈ Si, U ⊆ V ∧ V = Ti \ Xs) ∨ (∃ V ∈ Si, ¬ U ⊆ V ∧ Xs = V) := by
+    rcases htr D hD with hDj | hDU | ⟨V, hV, hUV, hDV⟩ | ⟨V, hV, hUV, hDV⟩
+    · rw [hDj, inter_comm, inter_singleton_of_mem (mem_insert_self _ _)] at hDX
+      rcases hDX with h | h
+      · exact absurd (h ▸ mem_singleton_self j : j ∈ Xs) hjX
+      · rw [hcY] at h
+        have : t ∈ ({j} : Finset X) := h ▸ mem_insert_of_mem ht
+        exact absurd (mem_singleton.1 this ▸ htTi) hj
+    · rw [hDU, htrU] at hDX
+      rcases hDX with h | h
+      · exact Or.inl h.symm
+      · rw [← h] at hjY
+        exact absurd hjY hjU
+    · rw [hDV, htrI V hV] at hDX
+      rcases hDX with h | h
+      · exact absurd (h ▸ mem_insert_self j V) hjX
+      · rw [hcY] at h
+        exact Or.inr (Or.inl ⟨V, hV, hUV, herase (hjnot V hV)
+          (fun h' => hj (Finset.mem_sdiff.1 h').1) h⟩)
+    · rw [hDV, htrV V hV] at hDX
+      rcases hDX with h | h
+      · exact Or.inr (Or.inr ⟨V, hV, hUV, h.symm⟩)
+      · rw [← h] at hjY
+        exact absurd hjY (hjnot V hV)
+  -- the second split
+  obtain ⟨D', hD', hDX'⟩ := h₂
+  have q : U = Ti \ Xs ∨ (∃ V ∈ Si, U ⊆ V ∧ Xs = V) ∨ (∃ V ∈ Si, ¬ U ⊆ V ∧ V = Ti \ Xs) := by
+    rcases htr D' hD' with hDj | hDU | ⟨V, hV, hUV, hDV⟩ | ⟨V, hV, hUV, hDV⟩
+    · rw [hDj, inter_comm, inter_singleton_of_mem (mem_insert_self _ _)] at hDX'
+      rcases hDX' with h | h
+      · have : x ∈ ({j} : Finset X) := h ▸ mem_insert_of_mem hx
+        exact absurd (mem_singleton.1 this ▸ hx) hjX
+      · rw [hcY'] at h
+        have : t ∈ ({j} : Finset X) := h ▸ ht
+        exact absurd (mem_singleton.1 this ▸ htTi) hj
+    · rw [hDU, htrU] at hDX'
+      rcases hDX' with h | h
+      · exact absurd (h ▸ mem_insert_self j Xs) hjU
+      · rw [hcY'] at h
+        exact Or.inl h
+    · rw [hDV, htrI V hV] at hDX'
+      rcases hDX' with h | h
+      · exact Or.inr (Or.inl ⟨V, hV, hUV, (herase (hjnot V hV) hjX h).symm⟩)
+      · rw [hcY'] at h
+        exact absurd (h ▸ mem_insert_self j V) fun h' => hj (Finset.mem_sdiff.1 h').1
+    · rw [hDV, htrV V hV] at hDX'
+      rcases hDX' with h | h
+      · exact absurd (h ▸ mem_insert_self j Xs) (hjnot V hV)
+      · rw [hcY'] at h
+        exact Or.inr (Or.inr ⟨V, hV, hUV, h⟩)
+  -- the cases
+  rcases r with hXU | ⟨V₁, hV₁, hUV₁, hV₁eq⟩ | ⟨V₁, hV₁, hUV₁, hXV₁⟩
+  · have hne : U ≠ Ti := fun h => by
+      rw [hXU, h] at ht
+      simp at ht
+    rw [hedge hne, hXU]
+  · rcases q with hq | ⟨V₂, hV₂, hUV₂, hXV₂⟩ | ⟨V₂, hV₂, hUV₂, hV₂eq⟩
+    · have hne : U ≠ Ti := fun h => by
+        have hxT : x ∈ Ti := hXs hx
+        rw [h] at hq
+        rw [hq] at hxT
+        exact (Finset.mem_sdiff.1 hxT).2 hx
+      rw [hedge hne, hq, hXsdiff, pair_comm]
+    · obtain ⟨u, hu⟩ := hUne
+      have h1 := hUV₁ hu
+      rw [hV₁eq] at h1
+      exact absurd (hXV₂ ▸ hUV₂ hu) (Finset.mem_sdiff.1 h1).2
+    · rw [← hV₂eq] at hV₁eq
+      exact absurd (hV₁eq ▸ hUV₁) hUV₂
+  · rcases q with hq | ⟨V₂, hV₂, hUV₂, hXV₂⟩ | ⟨V₂, hV₂, hUV₂, hV₂eq⟩
+    · have hne : U ≠ Ti := fun h => by
+        have hxT : x ∈ Ti := hXs hx
+        rw [h] at hq
+        rw [hq] at hxT
+        exact (Finset.mem_sdiff.1 hxT).2 hx
+      rw [hedge hne, hq, hXsdiff, pair_comm]
+    · rw [hXV₁] at hXV₂
+      exact absurd (hXV₂ ▸ hUV₂) hUV₁
+    · -- both sides are clusters not containing `U`: `U` is the root
+      have hV₁U : V₁ ⊆ U := by
+        rcases hlam U hU V₁ hV₁ with h | h | h
+        · exact absurd h hUV₁
+        · exact h
+        · refine absurd (fun y hy => ?_) hUV₂
+          rw [hV₂eq]
+          exact Finset.mem_sdiff.2 ⟨hUTi hy, fun hy' => disjoint_left.1 h hy (hXV₁ ▸ hy')⟩
+      have hV₂U : V₂ ⊆ U := by
+        rcases hlam U hU V₂ hV₂ with h | h | h
+        · exact absurd h hUV₂
+        · exact h
+        · refine absurd (fun y hy => ?_) hUV₁
+          rw [← hXV₁]
+          by_contra hyX
+          exact disjoint_left.1 h hy (hV₂eq ▸ Finset.mem_sdiff.2 ⟨hUTi hy, hyX⟩)
+      have hUT : U = Ti := by
+        refine Subset.antisymm hUTi fun y hy => ?_
+        by_cases hyX : y ∈ Xs
+        · exact hV₁U (hXV₁ ▸ hyX)
+        · exact hV₂U (hV₂eq ▸ Finset.mem_sdiff.2 ⟨hy, hyX⟩)
+      have hch : childClusters Si Ti = {V₁, V₂} := by
+        refine eq_childClusters_root hSi hV₁ hV₂ ?_ ?_
+        · rw [hV₂eq, ← hXV₁]
+          exact disjoint_sdiff
+        · rw [hV₂eq, ← hXV₁]
+          exact union_sdiff_of_subset hXs
+      simp only [edgeAt, hUT, ite_true, hch, hXV₁, hV₂eq]
+
+/-- **No orphan in `S_e`** (proof of `supp:Ce`). Under (6), with the backbone `S_i` compatible with
+`S*` and at least four species in `T_i`: when `Place(j, S_i)` puts `j` on the edge `e` of `S_i` and
+`Place(j, S_e)` puts it on the edge `e'` of a tree `S_e ⊇ S_i` compatible with `S*`, the restriction
+of `e'` to `T_i` is `e` or has an empty side, never another edge of `S_i`. -/
+theorem not_mem_erase_edgesOf (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinaryTree Sstar)
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) (hcov : ∀ j, ∃ g, j ∈ (𝒢 g).leafSet)
+    {Si : Finset (Finset X)} {Ti : Finset X} (hSi : IsBinaryClusterTree univ Ti Si)
+    (hSiS : Agrees Si Ti Sstar) (hTi : 4 ≤ Ti.card) {R : Finset (Finset X)} {L : Finset X}
+    (hR : IsBinaryClusterTree univ L R) (hRS : Agrees R L Sstar) (hTiL : Ti ⊆ L) {j : X}
+    (hjL : j ∉ L) :
+    restrictEdge (edgeAt R L (placeSpecies 𝒢 R L j).node) Ti ∉
+      (edgesOf Si Ti).erase (edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node) := by
+  have hjTi : j ∉ Ti := fun h => hjL (hTiL h)
+  obtain ⟨hU₁, ht₁, hb₁, ha₁⟩ := placeSpecies_spec hG hS h6 hcov hSi hjTi hSiS
+  obtain ⟨hU₂, ht₂, hb₂, ha₂⟩ := placeSpecies_spec hG hS h6 hcov hR hjL hRS
+  set U₁ := (placeSpecies 𝒢 Si Ti j).node
+  set U₂ := (placeSpecies 𝒢 R L j).node
+  intro h
+  obtain ⟨hne, hmem⟩ := mem_erase.1 h
+  obtain ⟨V, hV, hVeq⟩ := mem_image.1 hmem
+  obtain ⟨hVTi, hV⟩ := mem_erase.1 hV
+  have hVsub := hSi.subset V hV
+  have hVmem : V ∈ restrictEdge (edgeAt R L U₂) Ti := hVeq ▸ mem_insert_self _ _
+  have hL : 2 ≤ L.card := by have := card_le_card hTiL; omega
+  obtain ⟨hs₁, hs₂⟩ := hasSplitOn_place_of_mem_restrictEdge hR hU₂ hjL hTiL hL hVmem
+  rw [← ht₂] at hs₁ hs₂
+  have himp : ∀ s : QuartetTree X, s.taxa ⊆ insert j Ti →
+      Displays (placeSpecies 𝒢 R L j).tree s → Displays (placeSpecies 𝒢 Si Ti j).tree s :=
+    fun s hs hd => (ha₁ s hs).2 ((ha₂ s (hs.trans (insert_subset_insert j hTiL))).1 hd)
+  have hVne := hSi.nonempty V hV
+  have hY : insert j Ti ⊆ insert j Ti := Subset.rfl
+  have hTV : (Ti \ V).Nonempty := by
+    obtain ⟨y, hy, hyV⟩ := not_subset.1 fun h' => hVTi (Subset.antisymm hVsub h')
+    exact ⟨y, Finset.mem_sdiff.2 ⟨hy, hyV⟩⟩
+  have h₁ := exists_hasSplit_of_displays_imp hb₁ hY himp (hVsub.trans (subset_insert _ _)) hVne
+    ⟨j, Finset.mem_sdiff.2 ⟨mem_insert_self _ _, fun h' => hjTi (hVsub h')⟩⟩ hs₁
+  have h₂ := exists_hasSplit_of_displays_imp hb₁ hY himp (insert_subset_insert j hVsub)
+    (insert_nonempty _ _) (by rwa [insert_sdiff_insert, sdiff_insert_of_notMem hjTi]) hs₂
+  rw [ht₁] at h₁ h₂
+  have := eq_edgeAt_of_hasSplitOn_place hSi hU₁ hjTi hVsub hVne hTV h₁ h₂
+  exact hne (hVeq.symm.trans this)
+
+/-- **`S_e` under (6)** (proof of `supp:Ce`): placing the species of `C_e`, all put on the edge `e`
+of `S_i` by `Place(·, S_i)`, makes no orphan, and the tree stays a rooted binary tree compatible
+with `S*` on its species. -/
+theorem growEdge_spec (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinaryTree Sstar)
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) (hcov : ∀ j, ∃ g, j ∈ (𝒢 g).leafSet)
+    {Si : Finset (Finset X)} {Ti : Finset X} (hSi : IsBinaryClusterTree univ Ti Si)
+    (hSiS : Agrees Si Ti Sstar) (hTi : 4 ≤ Ti.card) (e : Finset (Finset X)) :
+    ∀ (Ce : List X) (ρ : DACState X), IsBinaryClusterTree univ ρ.taxa ρ.tree →
+      Agrees ρ.tree ρ.taxa Sstar → Ti ⊆ ρ.taxa → Ce.Nodup →
+      (∀ j ∈ Ce, j ∉ ρ.taxa ∧ edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e) →
+      (growEdge 𝒢 Si Ti e Ce ρ).orphans = ρ.orphans ∧
+        IsBinaryClusterTree univ (growEdge 𝒢 Si Ti e Ce ρ).taxa (growEdge 𝒢 Si Ti e Ce ρ).tree ∧
+        Agrees (growEdge 𝒢 Si Ti e Ce ρ).tree (growEdge 𝒢 Si Ti e Ce ρ).taxa Sstar ∧
+        (growEdge 𝒢 Si Ti e Ce ρ).taxa = ρ.taxa ∪ Ce.toFinset
+  | [], ρ, hR, hRS, _, _, _ => by simp [growEdge, hR, hRS]
+  | j :: Ce, ρ, hR, hRS, hTiρ, hnd, hCe => by
+    obtain ⟨hjρ, hje⟩ := hCe j (List.mem_cons_self ..)
+    rw [List.nodup_cons] at hnd
+    have hno := not_mem_erase_edgesOf hG hS h6 hcov hSi hSiS hTi hR hRS hTiρ hjρ
+    rw [hje] at hno
+    obtain ⟨-, -, hb, ha⟩ := placeSpecies_spec hG hS h6 hcov hR hjρ hRS
+    have hstep : growEdge 𝒢 Si Ti e (j :: Ce) ρ = growEdge 𝒢 Si Ti e Ce
+        ⟨(placeSpecies 𝒢 ρ.tree ρ.taxa j).tree, insert j ρ.taxa, ρ.orphans,
+          ρ.cost + (placeSpecies 𝒢 ρ.tree ρ.taxa j).cost⟩ := by
+      simp only [growEdge, List.foldl_cons, ite_eq_right hno]
+    rw [hstep]
+    obtain ⟨h1, h2, h3, h4⟩ := growEdge_spec hG hS h6 hcov hSi hSiS hTi e Ce
+      ⟨(placeSpecies 𝒢 ρ.tree ρ.taxa j).tree, insert j ρ.taxa, ρ.orphans,
+          ρ.cost + (placeSpecies 𝒢 ρ.tree ρ.taxa j).cost⟩ hb ha
+      (hTiρ.trans (subset_insert _ _)) hnd.2 fun x hx => ⟨by
+        rw [mem_insert, not_or]
+        exact ⟨fun h => hnd.1 (h ▸ hx), (hCe x (List.mem_cons_of_mem _ hx)).1⟩,
+        (hCe x (List.mem_cons_of_mem _ hx)).2⟩
+    refine ⟨h1, h2, h3, ?_⟩
+    rw [h4]
+    ext x
+    simp only [mem_union, mem_insert, List.toFinset_cons, List.mem_toFinset]
+    tauto
+
+/-- Lines 12-21 under (6): each `S_e` is grown from `S_i` without orphans, so the orphans after the
+loop are those before it. -/
+theorem refineEdges_orphans (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinaryTree Sstar)
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) (hcov : ∀ j, ∃ g, j ∈ (𝒢 g).leafSet)
+    {Si : Finset (Finset X)} {Ti : Finset X} (hSi : IsBinaryClusterTree univ Ti Si)
+    (hSiS : Agrees Si Ti Sstar) (hTi : 4 ≤ Ti.card) {groups : Finset (Finset X) → List X}
+    (hgr : ∀ e, (groups e).Nodup ∧
+      ∀ j ∈ groups e, j ∉ Ti ∧ edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e)
+    (ρ : DACState X) : (refineEdges 𝒢 Si Ti groups ρ).orphans = ρ.orphans := by
+  unfold refineEdges
+  generalize (edgesOf Si Ti).toList = es
+  induction es generalizing ρ with
+  | nil => rfl
+  | cons e es ih =>
+    rw [List.foldl_cons, ih]
+    exact (growEdge_spec hG hS h6 hcov hSi hSiS hTi e (groups e) ⟨Si, Ti, ρ.orphans, ρ.cost⟩ hSi
+      hSiS Subset.rfl (hgr e).1 (hgr e).2).1
+
+/-- The lists `C_e` of lines 6-10: without repetition, of species outside `T_i`, each put on `e` by
+`Place(·, S_i)`. -/
+theorem groupSpecies_spec (Si : Finset (Finset X)) (T Ti : Finset X) (e : Finset (Finset X)) :
+    ((groupSpecies 𝒢 Si Ti (T \ Ti).toList).1 e).Nodup ∧
+      ∀ j ∈ (groupSpecies 𝒢 Si Ti (T \ Ti).toList).1 e,
+        j ∈ T ∧ j ∉ Ti ∧ edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e := by
+  rw [groupSpecies_fst]
+  refine ⟨(nodup_toList _).filter _, fun j hj => ?_⟩
+  rw [List.mem_filter, mem_toList, Finset.mem_sdiff] at hj
+  exact ⟨hj.1.1, hj.1.2, of_decide_eq_true hj.2⟩
 
 /-- **No orphans** (`supp:Ce`, proof of Theorem 5: "It is easy to confirm that `C_∅ = ∅`"): under
 (6), in a round whose subsample has at least four species, every species placed on an edge `e` of
