@@ -41,8 +41,8 @@ only on the unrooted tree (its splits with their lengths and supports).
   (`Phylogenetics.QuartetTree`): its four taxa are leaves of `G` and some cluster of `G` meets them
   in a cherry of `s`.
 * `anchorPath G s`: `P_G(Q)` for `s = ab|cd`, the edges whose cluster meets `{a, b, c, d}` in
-  `{a, b}` or in `{c, d}` (`Wastral.Score.Bridge` proves this is the path between the two anchors of `G↾Q`,
-  the medians of `a, b, c` and of `b, c, d`).
+  `{a, b}` or in `{c, d}` (`Wastral.Score.Bridge` proves this is the path between the two anchors of
+  `G↾Q`, the medians of `a, b, c` and of `b, c, d`).
 * `cherryLength G s`: `l_G(a, b) + l_G(c, d)`.
 * `weightUnweighted`, `weightSupport`, `weightLength`, `weightHybrid`: equations (2), (3), (4), (5).
 * `score w 𝒢 S`: equation (1), `W(S, 𝒢) = ∑_{G ∈ 𝒢} ∑_{Q ∈ Q(S)} w_G(S↾Q)`, for an unrooted binary

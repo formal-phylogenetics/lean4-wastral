@@ -174,7 +174,8 @@ theorem exists_cluster_of_min {𝒞 R : Finset (Finset X)} {C Y S : Finset X}
     have := card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨hSDY, fun h => hcS (h ▸ hcD)⟩)
     have := card_pos.2 hS
     omega
-  obtain ⟨D₁, h₁, D₂, h₂, hne₁, hne₂, hdisj, hun⟩ := exists_split_of_isBinaryClusterTree hR Y D hD h2
+  obtain ⟨D₁, h₁, D₂, h₂, hne₁, hne₂, hdisj, hun⟩ :=
+      exists_split_of_isBinaryClusterTree hR Y D hD h2
   have hlam := hR.laminar
   -- neither child contains `S`
   have hnot : ∀ E ∈ R, ∀ E' ∈ R, (E' ∩ Y).Nonempty → Disjoint (E ∩ Y) (E' ∩ Y) →
@@ -556,7 +557,8 @@ theorem isBinaryClusterTree_restrict {H : Finset (Finset X)} (hH : IsHierarchy H
   have hM : M ∈ H := hH.lca_mem hY
   have hYM : Y ⊆ M := subset_lca H Y
   have hM2 : 2 ≤ M.card := h2.trans (card_le_card hYM)
-  obtain ⟨c₁, hc₁, c₂, hc₂, hc₁M, hc₂M, hd, hu, hsub⟩ := exists_two_children_of_isHierarchy hH hbin hM hM2
+  obtain ⟨c₁, hc₁, c₂, hc₂, hc₁M, hc₂M, hd, hu, hsub⟩ :=
+      exists_two_children_of_isHierarchy hH hbin hM hM2
   have hmeet : ∀ c ∈ H, c ⊂ M → ¬ Y ⊆ c := fun c hc hcM hYc =>
     not_subset_of_ssubset hcM (lca_subset hc hYc)
   have hY₁ : (Y ∩ c₁).Nonempty := by

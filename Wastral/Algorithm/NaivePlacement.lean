@@ -46,9 +46,9 @@ of `S*`. Under (6), a tree displaying one quartet tree on each set of four speci
 placement of largest score is compatible with `S*`.
 
 Theorem 4: by Corollary 1 and induction over the placements of a round, each greedy tree `S_i` is
-`S*` restricted to `T` (`naiveRound_spec`); the last table of the round holds the true weights of the
-tripartitions of all the nodes of `S_i` (Propositions 5 and 6), so `S_i` is in the search space of
-the final dynamic program. Its output maximizes the sum of the table values, twice the score, and
+`S*` restricted to `T` (`naiveRound_spec`); the last table of the round holds the true weights of
+the tripartitions of all the nodes of `S_i` (Propositions 5 and 6), so `S_i` is in the search space
+of the final dynamic program. Its output maximizes the sum of the table values, twice the score, and
 under (6) only the trees agreeing with `S*` on `T` reach the score of `S_i`.
 -/
 
@@ -870,7 +870,8 @@ deduct that `S*` is the species tree topology that maximizes the weighted quarte
 (6), every other binary tree has a smaller score. -/
 theorem score_lt_of_condition6 (w : GeneTreeData X → QuartetTree X → ℝ) {k : ℕ}
     {𝒢 : Fin k → GeneTreeData X} {Sstar : Finset (Finset X)} (hS : IsBinaryTree Sstar)
-    (h6 : GeneCondition6 w 𝒢 Sstar) {T : Finset (Finset X)} (hT : IsBinaryTree T) (hne : T ≠ Sstar) :
+    (h6 : GeneCondition6 w 𝒢 Sstar) {T : Finset (Finset X)} (hT : IsBinaryTree T)
+    (hne : T ≠ Sstar) :
     score w 𝒢 T < score w 𝒢 Sstar := by
   rw [score_eq_quartetSupport, score_eq_quartetSupport]
   have hSu : ∀ s s', Displays Sstar s → Displays Sstar s' → s.taxa = s'.taxa → s = s' :=
@@ -989,9 +990,9 @@ def naiveRound {k : ℕ} (𝒢 : Fin k → GeneTreeData X) (π : List X) : Round
 def collectTables {r : ℕ} (W : Fin r → Table X) : Table X :=
   (List.finRange r).foldl (fun acc i t => (W i t).or (acc t)) fun _ => none
 
-/-- **Algorithm S2** (`alg:S2`): `NaivePlacement(T, 𝒢, r)` (lines 1-9), with the shuffles `π i` of line 4 as input:
-the output tree `OptimalTreeDP(T, T, W*)`, and the running time (the calls to `Place`, and the
-entries of `W*` the final dynamic program can examine). -/
+/-- **Algorithm S2** (`alg:S2`): `NaivePlacement(T, 𝒢, r)` (lines 1-9), with the shuffles `π i` of
+line 4 as input: the output tree `OptimalTreeDP(T, T, W*)`, and the running time (the calls to
+`Place`, and the entries of `W*` the final dynamic program can examine). -/
 def naivePlacement {k : ℕ} (𝒢 : Fin k → GeneTreeData X) (T : Finset X) (r : ℕ)
     (π : Fin r → List X) : Finset (Finset X) × ℕ :=
   let Wstar := collectTables fun i => (naiveRound 𝒢 (π i)).table

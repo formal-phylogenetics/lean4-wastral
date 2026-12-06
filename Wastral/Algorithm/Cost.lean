@@ -124,7 +124,8 @@ theorem updateCounters_calls (G : GeneTreeData X) (g : Fin k) (j : X) (x : Color
     (updateCounters G g j x σ).calls = Function.update σ.calls g (σ.calls g + 1) := by
   rw [updateCounters, recursiveUpdate_calls]
 
-/-- `Σ_G calls_G (H_G + 1)`: the node visits that the calls to `UpdateCounters` of a state may make. -/
+/-- `Σ_G calls_G (H_G + 1)`: the node visits that the calls to `UpdateCounters` of a state may
+make. -/
 def callWeight (𝒢 : Fin k → GeneTreeData X) (σ : State X k) : ℕ :=
   ∑ g, σ.calls g * (treeHeight (𝒢 g).tree + 1)
 
@@ -798,10 +799,12 @@ theorem naivePlacement_cost_le (𝒢 : Fin k → GeneTreeData X) {T : Finset X}
   set S := ∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)
   have hS : 0 ≤ S := sum_nonneg fun g _ => by positivity
   have hlog := Real.log_natCast_nonneg T.card
-  have hrounds : ∀ i, ((naiveRound 𝒢 (π i)).cost : ℝ) ≤ (T.card : ℝ) * (S * (11 * (T.card : ℝ) * (Real.log (T.card : ℝ) + 1)) +
+  have hrounds : ∀ i, ((naiveRound 𝒢 (π i)).cost : ℝ) ≤ (T.card : ℝ) *
+      (S * (11 * (T.card : ℝ) * (Real.log (T.card : ℝ) + 1)) +
       8 * (T.card : ℝ)) ∧ (tableDom (naiveRound 𝒢 (π i)).table).card ≤ 8 * T.card :=
     fun i => naiveRound_cost_spec 𝒢 hcov (hπ i)
-  have hdp : (dpCost (collectTables fun i => (naiveRound 𝒢 (π i)).table) T : ℝ) ≤ r * (8 * (T.card : ℝ)) := by
+  have hdp : (dpCost (collectTables fun i => (naiveRound 𝒢 (π i)).table) T : ℝ) ≤ r *
+      (8 * (T.card : ℝ)) := by
     have h1 := dpCost_le_card_dom (collectTables fun i => (naiveRound 𝒢 (π i)).table) T
     have h2 := card_tableDom_collectTables_le fun i => (naiveRound 𝒢 (π i)).table
     have h3 : ∑ i : Fin r, (tableDom (naiveRound 𝒢 (π i)).table).card ≤ ∑ _i : Fin r, 8 * T.card :=
@@ -810,7 +813,8 @@ theorem naivePlacement_cost_le (𝒢 : Fin k → GeneTreeData X) {T : Finset X}
     have : dpCost (collectTables fun i => (naiveRound 𝒢 (π i)).table) T ≤ r * (8 * T.card) :=
       h1.trans (h2.trans h3)
     exact_mod_cast this
-  have hcost : (∑ i, ((naiveRound 𝒢 (π i)).cost : ℝ)) ≤ r * ((T.card : ℝ) * (S * (11 * (T.card : ℝ) * (Real.log (T.card : ℝ) + 1)) +
+  have hcost : (∑ i, ((naiveRound 𝒢 (π i)).cost : ℝ)) ≤ r *
+      ((T.card : ℝ) * (S * (11 * (T.card : ℝ) * (Real.log (T.card : ℝ) + 1)) +
       8 * (T.card : ℝ))) := by
     have := sum_le_sum fun i (_ : i ∈ univ) => (hrounds i).1
     rwa [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at this
@@ -826,14 +830,19 @@ theorem naivePlacement_cost_le (𝒢 : Fin k → GeneTreeData X) {T : Finset X}
     simp only [mul_zero, zero_mul, add_zero] at hcost hdp ⊢
     linarith
   · have hn1 : (1 : ℝ) ≤ (T.card : ℝ) := by exact_mod_cast h0
-    have key : r * ((T.card : ℝ) * (S * (11 * (T.card : ℝ) * (Real.log (T.card : ℝ) + 1)) + 8 * (T.card : ℝ))) + r * (8 * (T.card : ℝ)) ≤
+    have key : r * ((T.card : ℝ) * (S * (11 * (T.card : ℝ) * (Real.log (T.card : ℝ) + 1)) + 8 *
+        (T.card : ℝ))) + r * (8 * (T.card : ℝ)) ≤
         r * (T.card : ℝ) ^ 2 * (Real.log (T.card : ℝ) + 1) * (11 * S + 16) := by
-      have e1 : 8 * (T.card : ℝ) ^ 2 + 8 * (T.card : ℝ) ≤ 16 * (T.card : ℝ) ^ 2 * (Real.log (T.card : ℝ) + 1) := by nlinarith
-      have : r * ((T.card : ℝ) * (S * (11 * (T.card : ℝ) * (Real.log (T.card : ℝ) + 1)) + 8 * (T.card : ℝ))) + r * (8 * (T.card : ℝ)) =
-          r * (T.card : ℝ) ^ 2 * (Real.log (T.card : ℝ) + 1) * (11 * S) + r * (8 * (T.card : ℝ) ^ 2 + 8 * (T.card : ℝ)) := by ring
+      have e1 : 8 * (T.card : ℝ) ^ 2 + 8 * (T.card : ℝ) ≤ 16 * (T.card : ℝ) ^ 2 *
+          (Real.log (T.card : ℝ) + 1) := by nlinarith
+      have : r * ((T.card : ℝ) * (S * (11 * (T.card : ℝ) * (Real.log (T.card : ℝ) + 1)) + 8 *
+          (T.card : ℝ))) + r * (8 * (T.card : ℝ)) =
+          r * (T.card : ℝ) ^ 2 * (Real.log (T.card : ℝ) + 1) * (11 * S) + r *
+          (8 * (T.card : ℝ) ^ 2 + 8 * (T.card : ℝ)) := by ring
       rw [this]
       have : r * (T.card : ℝ) ^ 2 * (Real.log (T.card : ℝ) + 1) * (11 * S + 16) =
-          r * (T.card : ℝ) ^ 2 * (Real.log (T.card : ℝ) + 1) * (11 * S) + r * (16 * (T.card : ℝ) ^ 2 * (Real.log (T.card : ℝ) + 1)) := by ring
+          r * (T.card : ℝ) ^ 2 * (Real.log (T.card : ℝ) + 1) * (11 * S) + r *
+          (16 * (T.card : ℝ) ^ 2 * (Real.log (T.card : ℝ) + 1)) := by ring
       rw [this]
       gcongr
     linarith

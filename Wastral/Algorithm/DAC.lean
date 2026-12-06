@@ -193,7 +193,8 @@ theorem agrees_iff_edgesOf_eq {R H : Finset (Finset X)} {C : Finset X}
     (hbin : ∀ A ∈ H, 2 ≤ A.card → (childClusters H A).card = 2) :
     Agrees R C (unroot H) ↔ edgesOf R C = edgesOf (restrictTree H C) C := by
   have hCne := hR.nonempty C hR.self_mem
-  have hR' : IsBinaryClusterTree univ C (restrictTree H C) := isBinaryClusterTree_restrict hH hbin C hCne
+  have hR' : IsBinaryClusterTree univ C (restrictTree H C) :=
+      isBinaryClusterTree_restrict hH hbin C hCne
   have hdisp : ∀ s : QuartetTree X, s.taxa ⊆ C →
       (Displays (unroot H) s ↔ Displays (restrictTree H C) s) := fun s hs =>
     (displays_restrict_iff hs).symm
@@ -1129,7 +1130,8 @@ theorem hasSplitOn_of_isMergeOf (hS : IsBinaryClusterTree univ C₀ S) (hC₀ : 
   · exact hpure hKL hK h₁ h
   by_cases h₂ : C₀ ⊆ K
   · rw [← hasSplitOn_sdiff_iff hKL] at h ⊢
-    exact hpure sdiff_subset hK' (disjoint_left.2 fun z hz hzC => (Finset.mem_sdiff.1 hz).2 (h₂ hzC))
+    exact hpure sdiff_subset hK' (disjoint_left.2 fun z hz hzC =>
+        (Finset.mem_sdiff.1 hz).2 (h₂ hzC))
       h
   -- the sides cutting `C₀`
   have hσ : (K ∩ C₀).Nonempty := not_disjoint_iff_nonempty_inter.1 h₁
@@ -1286,8 +1288,8 @@ def dacRound {k : ℕ} (𝒢 : Fin k → GeneTreeData X) (T Ti : Finset X) (r' :
   let po := placeOrphans 𝒢 mg.tree mg.taxa mg.orphans mg.cost
   ⟨nb.1, gr.1, mg.orphans, mg.tree, mg.taxa, po.1, po.2⟩
 
-/-- **Algorithm S3** (`alg:S3`): `TwoStepPlacement(T, 𝒢, r)`, with the subsamples `T_i` and the shuffles
-`π i j` (round `j` of the call to `NaivePlacement` in round `i`) as inputs: the output tree
+/-- **Algorithm S3** (`alg:S3`): `TwoStepPlacement(T, 𝒢, r)`, with the subsamples `T_i` and the
+shuffles `π i j` (round `j` of the call to `NaivePlacement` in round `i`) as inputs: the output tree
 `OptimalTreeDP(T, T, W*)` and the running time. -/
 def twoStepPlacement {k : ℕ} (𝒢 : Fin k → GeneTreeData X) (T : Finset X) (r : ℕ)
     (Ti : Fin r → Finset X) (π : Fin r → ℕ → List X) : Finset (Finset X) × ℕ :=
@@ -1763,8 +1765,8 @@ theorem hasSplitOn_place_of_mem_restrictEdge {R : Finset (Finset X)} {L Ti U : F
           · exact ⟨h hx, hx⟩
 
 /-- **The edge of the new species** (proof of `supp:Ce`). In the placement of `j` above the node `U`
-of a rooted binary tree `S_i` on `T_i`, the only bipartition `X | T_i - X` of `T_i` giving both splits
-`X | (T_i - X) ∪ {j}` and `X ∪ {j} | T_i - X` is the edge of `S_i` above `U`. -/
+of a rooted binary tree `S_i` on `T_i`, the only bipartition `X | T_i - X` of `T_i` giving both
+splits `X | (T_i - X) ∪ {j}` and `X ∪ {j} | T_i - X` is the edge of `S_i` above `U`. -/
 theorem eq_edgeAt_of_hasSplitOn_place {Si : Finset (Finset X)} {Ti U Xs : Finset X} {j : X}
     (hSi : IsBinaryClusterTree univ Ti Si) (hU : U ∈ Si) (hj : j ∉ Ti) (hXs : Xs ⊆ Ti)
     (hne : Xs.Nonempty) (hne' : (Ti \ Xs).Nonempty)
@@ -2108,7 +2110,8 @@ for some nodes `u, v` of `S*`"): under (6), in a round whose subsample has at le
 for every rooting `H` of `S*`, the species placed on each edge `e` of `S_i` are those hanging from
 the path of `S*` between two nodes. -/
 theorem dacRound_groups_eq_pathSpecies (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
-    (hS : IsBinaryTree Sstar) (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) {Ti : Finset X}
+    (hS : IsBinaryTree Sstar) (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar)
+    {Ti : Finset X}
     (hTi : 4 ≤ Ti.card) {r' : ℕ} (hr' : 0 < r') (π : Fin r' → List X)
     (hπ : ∀ j, (π j).Nodup ∧ (π j).toFinset = Ti) {H : Finset (Finset X)} (hH : IsHierarchy H)
     (hbin : ∀ A ∈ H, 2 ≤ A.card → (childClusters H A).card = 2) (hHS : unroot H = Sstar) :
@@ -3113,7 +3116,8 @@ theorem refineEdges_cost_le (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBin
       (exists_isBinaryClusterTree_merge hb)
     refine ⟨h1.trans ?_, h2⟩
     have hB := placeCostBound_mono hS0 (hc e)
-    have hB0 : 0 ≤ placeCostBound (∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)) (Ti.card + (groups e).length) := by
+    have hB0 : 0 ≤ placeCostBound (∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1))
+        (Ti.card + (groups e).length) := by
       unfold placeCostBound
       have := Real.log_natCast_nonneg (Ti.card + (groups e).length)
       positivity
@@ -3214,7 +3218,8 @@ theorem dacRound_cost_le (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinary
 
 /-- The weights of the subsamples add up to `1`. -/
 theorem sum_subsampleWeight (n : ℕ) :
-    ∑ T : Finset (Fin n), (1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card) = 1 := by
+    ∑ T : Finset (Fin n), (1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^
+        (n - T.card) = 1 := by
   have h := subsampleProb_disjoint n ∅
   rw [card_empty, pow_zero, subsampleProb] at h
   refine Eq.trans ?_ h
@@ -3240,7 +3245,8 @@ theorem subsampleProb_or_le (n : ℕ) (E F : Finset (Fin n) → Prop) :
 /-- **The expected size of the subsample** is `n · (1/√n) = √n`. -/
 theorem sum_card_mul_subsampleWeight (n : ℕ) :
     ∑ T : Finset (Fin n), (T.card : ℝ) *
-      ((1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card)) = n * (1 / Real.sqrt n) := by
+      ((1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card)) = n *
+      (1 / Real.sqrt n) := by
   set w : Finset (Fin n) → ℝ := fun T =>
     (1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card)
   have hx : ∀ x : Fin n, ∑ T, (if x ∈ T then w T else 0) = 1 / Real.sqrt n := by
@@ -3343,8 +3349,8 @@ theorem roundsProb_mono (n r : ℕ) {E F : (Fin r → Finset (Fin n)) → Prop} 
   simp only [mem_filter, mem_univ, true_and] at hTi ⊢
   exact h Ti hTi
 
-/-- **The union bound of Proposition 8**, in closed form: on `n ≥ 1` species, for a rooted binary tree
-`H`, `P(some C_{u,v} with at least x species misses T_i) ≤ 4 n² e^{-x/√n}`. -/
+/-- **The union bound of Proposition 8**, in closed form: on `n ≥ 1` species, for a rooted binary
+tree `H`, `P(some C_{u,v} with at least x species misses T_i) ≤ 4 n² e^{-x/√n}`. -/
 theorem subsampleProb_exists_pathSpecies_le_exp {n : ℕ} (hn : 1 ≤ n)
     {H : Finset (Finset (Fin n))} (hH : IsHierarchy H)
     (hbin : ∀ A ∈ H, 2 ≤ A.card → (childClusters H A).card = 2) (x : ℝ) :
@@ -3378,7 +3384,8 @@ theorem subsampleProb_exists_pathSpecies_le_exp {n : ℕ} (hn : 1 ≤ n)
 theorem dacRound_bound_le {S K : ℝ} (hS : 1 ≤ S) (hK : 0 < K) {n t c r' : ℕ} (hn : 1 ≤ n)
     (ht4 : 4 ≤ t) (htn : t ≤ n) (htK : (t : ℝ) < K * Real.sqrt n) (hcn : c ≤ n)
     (hc : (c : ℝ) ≤ t + (3 * Real.sqrt n * Real.log n + 1)) (hr' : (r' : ℝ) ≤ Real.sqrt n + 1) :
-    r' * t ^ 2 * (Real.log t + 1) * (11 * S + 16) + n * placeCostBound S t + n * placeCostBound S c +
+    r' * t ^ 2 * (Real.log t + 1) * (11 * S + 16) + n * placeCostBound S t + n *
+    placeCostBound S c +
         (S * (n + 1 + 9 * n * (Real.log n + 1)) + 4 * (2 * n)) ≤
       (54 * K ^ 2 + 38 * K + 95) * (n * Real.sqrt n * (Real.log n + 1) ^ 2 * S) := by
   set s := Real.sqrt n
@@ -3612,30 +3619,39 @@ theorem twoStepPlacement_cost {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) (r : �
       rw [Finset.card_fin]
       exact (Nat.ceil_lt_add_one hsn0.le).le
     set P := (n : ℝ) * sn * (Real.log n + 1) ^ 2 * S
-    have hround : ∀ i, ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).cost : ℝ) ≤
+    have hround : ∀ i, ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+        (fun j => π i j)).cost : ℝ) ≤
         C₀ * P ∧
-        (tableDom (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table).card ≤
+        (tableDom (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+        (fun j => π i j)).table).card ≤
           4 * (2 * n) := by
       intro i
       obtain ⟨ht4, htK, hnoC⟩ := hTi i
       set t := (Ti i).card
       have htn : t ≤ n := by simpa using card_le_univ (Ti i)
-      have hπi : ∀ j : Fin (dacRounds (univ : Finset (Fin n)).card), (π i j).Nodup ∧ (π i j).toFinset = Ti i :=
+      have hπi : ∀ j : Fin (dacRounds (univ : Finset (Fin n)).card), (π i j).Nodup ∧
+          (π i j).toFinset = Ti i :=
         fun j => hπ i j
       obtain ⟨hSi, -⟩ := naivePlacement_agrees hG ⟨H, hH, hHS, hbin⟩ h6 ht4 hr'
         (fun j => π i j) hπi
-      have hc : ∀ e, t + ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e).length ≤
+      have hc : ∀ e, t + ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+          (fun j => π i j)).groups e).length ≤
           min (t + m) n := by
         intro e
-        have hgr : ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e).Nodup ∧
-            ∀ j ∈ (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e,
+        have hgr : ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+            (fun j => π i j)).groups e).Nodup ∧
+            ∀ j ∈ (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+            (fun j => π i j)).groups e,
               j ∈ univ ∧ j ∉ Ti i ∧ _ :=
-          groupSpecies_spec (𝒢 := 𝒢) (naivePlacement 𝒢 (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).1
+          groupSpecies_spec (𝒢 := 𝒢) (naivePlacement 𝒢 (Ti i)
+          (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).1
             univ (Ti i) e
-        have hlen : t + ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e).length ≤
+        have hlen : t + ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+            (fun j => π i j)).groups e).length ≤
             n := by
           rw [← List.toFinset_card_of_nodup hgr.1]
-          have : ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e).toFinset ⊆
+          have : ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+              (fun j => π i j)).groups e).toFinset ⊆
               univ \ Ti i := fun j hj =>
             Finset.mem_sdiff.2 ⟨mem_univ _, (hgr.2 j (List.mem_toFinset.1 hj)).2.1⟩
           have hu : (univ \ Ti i).card = n - t := by
@@ -3644,20 +3660,23 @@ theorem twoStepPlacement_cost {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) (r : �
           rw [hu] at this
           omega
         refine le_min ?_ hlen
-        by_cases h : (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e = []
+        by_cases h : (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+            (fun j => π i j)).groups e = []
         · rw [h]; simp
         obtain ⟨j, hj⟩ := List.exists_mem_of_ne_nil _ h
         obtain ⟨-, hjTi, hje⟩ := hgr.2 j hj
         have hcov' : ∀ j, ∃ g, j ∈ (𝒢 g).leafSet := hcov
         obtain ⟨hU, -, -, -⟩ := placeSpecies_spec hG ⟨H, hH, hHS, hbin⟩ h6 hcov' hSi hjTi
           (naivePlacement_agrees hG ⟨H, hH, hHS, hbin⟩ h6 ht4 hr' (fun j => π i j) hπi).2
-        have he : e ∈ edgesOf (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).backbone
+        have he : e ∈ edgesOf (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+            (fun j => π i j)).backbone
             (Ti i) := by
           rw [← hje]
           exact edgeAt_mem_edgesOf hSi (by omega) hU
         obtain ⟨U, hU', V, hV', hUV⟩ := dacRound_groups_eq_pathSpecies hG ⟨H, hH, hHS, hbin⟩ h6
           ht4 hr' (fun j => π i j) hπi hH hbin hHS e he
-        have hlt : ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e).length < m := by
+        have hlt : ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+            (fun j => π i j)).groups e).length < m := by
           rw [← List.toFinset_card_of_nodup hgr.1, hUV]
           by_contra hge
           refine hnoC ⟨U, hU', V, hV', not_lt.1 hge, ?_⟩
@@ -3675,29 +3694,36 @@ theorem twoStepPlacement_cost {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) (r : �
       linarith
     -- adding up the rounds
     have heq : ((twoStepPlacement 𝒢 univ r Ti π).2 : ℝ) =
-        ∑ i, ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).cost : ℝ) +
+        ∑ i, ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+            (fun j => π i j)).cost : ℝ) +
           (dpCost (collectTables fun i =>
-            (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table) univ : ℝ) := by
+            (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+            (fun j => π i j)).table) univ : ℝ) := by
       simp only [twoStepPlacement, Nat.cast_add, Nat.cast_sum]
     rw [heq]
     have hdp : (dpCost (collectTables fun i =>
-        (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table) univ : ℝ) ≤
+        (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+        (fun j => π i j)).table) univ : ℝ) ≤
         r * (8 * n) := by
       have h1 := dpCost_le_card_dom (collectTables fun i =>
-        (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table) univ
+        (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+        (fun j => π i j)).table) univ
       have h2 := card_tableDom_collectTables_le fun i =>
         (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table
-      have h3 : ∑ i : Fin r, (tableDom (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+      have h3 : ∑ i : Fin r, (tableDom (dacRound 𝒢 univ (Ti i)
+          (dacRounds (univ : Finset (Fin n)).card)
           (fun j => π i j)).table).card ≤ ∑ _i : Fin r, 4 * (2 * n) :=
         sum_le_sum fun i _ => (hround i).2
       rw [sum_const, Finset.card_fin r, smul_eq_mul,
         show 4 * (2 * n) = 8 * n by ring] at h3
       have : dpCost (collectTables fun i =>
-          (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table) univ ≤ r * (8 * n) := by
+          (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table)
+          univ ≤ r * (8 * n) := by
         unfold tableDom at h2 h3
         omega
       exact_mod_cast this
-    have hsum : ∑ i, ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).cost : ℝ) ≤
+    have hsum : ∑ i, ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+        (fun j => π i j)).cost : ℝ) ≤
         r * (C₀ * P) := by
       have := sum_le_sum fun i (_ : i ∈ univ) => (hround i).1
       rwa [sum_const, Finset.card_fin r, nsmul_eq_mul] at this
@@ -3723,9 +3749,11 @@ theorem twoStepPlacement_cost {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) (r : �
       gcongr
     have hr0 : (0 : ℝ) ≤ r := r.cast_nonneg
     have hC0 : 0 ≤ C₀ := by positivity
-    calc ∑ i, ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).cost : ℝ) +
+    calc ∑ i, ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+        (fun j => π i j)).cost : ℝ) +
           (dpCost (collectTables fun i =>
-            (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table) univ : ℝ)
+            (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+            (fun j => π i j)).table) univ : ℝ)
         ≤ r * (C₀ * P) + r * (8 * P) := by
           have : (r : ℝ) * (8 * n) ≤ r * (8 * P) := by gcongr
           linarith

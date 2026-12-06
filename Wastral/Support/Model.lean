@@ -106,9 +106,9 @@ def weightEst (p : Fin 3 → ℝ) (j : Fin 3) : ℝ → Fin 3 → Fin 3 → ℝ 
 /-- A random quantity `f(α, t, e)` as a function on the sample space `ℝ × Fin 3 × Fin 3`. -/
 def onSample (f : ℝ → Fin 3 → Fin 3 → ℝ) (x : ℝ × Fin 3 × Fin 3) : ℝ := f x.1 x.2.1 x.2.2
 
-/-- **The MSC+Error+Support model** (`model:support`) for one quartet and one gene: the joint law of the quality `α`,
-the true topology `t` and the estimated topology `e`. The quality has law `μ`; given `α`, the pair
-`(t, e)` has probability `mscProb θ t * estProb p α t e`. -/
+/-- **The MSC+Error+Support model** (`model:support`) for one quartet and one gene: the joint law of
+the quality `α`, the true topology `t` and the estimated topology `e`. The quality has law `μ`;
+given `α`, the pair `(t, e)` has probability `mscProb θ t * estProb p α t e`. -/
 def supportModel (μ : Measure ℝ) (θ : ℝ) (p : Fin 3 → ℝ) : Measure (ℝ × Fin 3 × Fin 3) :=
   ∑ t : Fin 3, ∑ e : Fin 3,
     (μ.withDensity fun α => ENNReal.ofReal (mscProb θ t * estProb p α t e)).map

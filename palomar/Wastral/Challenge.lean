@@ -20,9 +20,9 @@ and a companion theorem refutes the printed one.
   `ab|cd`, under the MSC+Error+Support model with quality law `μ` on `[0, 1]` (mean `ᾱ`, variance
   `σ²`), internal branch `θ = 1 - e^{-d}` and a bias vector with bias at most `β`, the expected gap
   between the species topology and each alternative is at least `θ ᾱ - (2/3)(1 - ᾱ) β` for
-  unweighted ASTRAL and `(1/9) θ (3 + 2β)(ᾱ² + σ²) + (2/9)(3 - β) θ ᾱ - (4/9)(1 - ᾱ) β` for wASTRAL-s.
-  The weighted bound needs `β ≤ 1`, which the paper assumes implicitly (its worst case has
-  `3 p₁ = 1 - β ≥ 0`); it is false for `β ∈ (1, 2]` (`prop1_weighted_false`).
+  unweighted ASTRAL and `(1/9) θ (3 + 2β)(ᾱ² + σ²) + (2/9)(3 - β) θ ᾱ - (4/9)(1 - ᾱ) β` for
+  wASTRAL-s. The weighted bound needs `β ≤ 1`, which the paper assumes implicitly (its worst case
+  has `3 p₁ = 1 - β ≥ 0`); it is false for `β ∈ (1, 2]` (`prop1_weighted_false`).
 * `theorem1` (**Theorem 1**). The parameter families `(θ_Q, ᾱ_Q, σ_α, β_Q) ∈ [0, 1]⁴` under which
   Proposition 1 guarantees unweighted ASTRAL a nonnegative gap on every quartet form a proper subset
   of those under which it guarantees wASTRAL-s one.
