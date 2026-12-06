@@ -3,6 +3,7 @@ module
 public import Wastral.Score.Bridge
 public import Wastral.Algorithm.GeneTreeClusters
 public import Wastral.Basic.Algebra.BigOperators.PowersetCard
+public import Wastral.Basic.Data.List.Foldl
 
 /-!
 # The counters of Algorithm S1 (Table S1, Proposition 5)
@@ -52,6 +53,29 @@ it maintains equal their definitions for the current coloring, and `Q` is the su
 when coloring `L*` with `X` makes the coloring match `T` on every gene tree, `W[T] = Σ_G W(T, G)`.
 When `L*` meets the leaves of no gene tree the loop body never runs and `W[T]` is not assigned
 (`colorLeafSet_W_of_forall_disjoint`); the statement holds when `L*` meets some gene tree.
+
+## Proofs
+
+The proofs follow the supplement's proof of Proposition 5. At an internal node with children `u`,
+`v` of clusters `L`, `R` (`IsChildPair`), a pair of colored leaves lies below `u`, below `v`, or has
+one leaf below each (`sum_colorPairs_union_self`, `sum_colorPairs_union_of_ne`), and the path
+factors carried by the counters split at the node: `e^{-l}` on the paths
+(`lenAbove_union_left`, `pairLength_cross`), `1 - s` above a most recent common ancestor
+(`suppProdAbove_union_left`, `suppProdAbove_cross`) and `s` between two of them
+(`suppProdBetween_of_right`). This gives the recursive equations of the first four rows. For
+`w_{XX|YZ}`, a quartet tree `hi|jk` with `h, i` colored `X`, `j` colored `Y` and `k` colored `Z` is
+the pair of its cherries (`counterFour_eq_sum_pairs`), whose hybrid weight is `pairWeight`. Split by
+where its cherries lie, its weight is one of the six products and two differences of lines 29-30
+(`sum_fourTerm_left_cross`, `sum_fourTerm_left_right`, ...), so that each quartet with most recent
+common ancestor the node is counted once; the others are not displayed (`pairWeight_cross_cross`) or
+have their most recent common ancestor below a child. `Q` sums the counters `w_{XX|YZ}` over the
+nodes since each displayed quartet has one most recent common ancestor.
+
+For the invariant, `RecursiveUpdate` from a recolored leaf makes the counters of its ancestors
+correct from those of their children (`nodeStep_correct`, `recursiveUpdate_correct`), the counters
+of the other nodes depend only on the colors of the leaves below them (`nodeCorrect_congr`), and
+`Q - Σ_G Σ_w (w_{AA|BC} + w_{BB|CA} + w_{CC|AB})` is kept by every step (`fourSum`,
+`lineStep_Q_sub`).
 -/
 
 @[expose] public noncomputable section
@@ -299,6 +323,10 @@ def counterQ [Fintype X] : ℝ :=
 
 end Definitions
 
+namespace AlgorithmS1
+
+open GeneTreeClusters
+
 section Helpers
 
 variable [DecidableEq X]
@@ -453,7 +481,7 @@ theorem filter_edges_union_left (h : IsChildPair G L R) (he : L ∪ R ∈ G.edge
     by_cases hU : L ∪ R ⊆ V
     · exact Or.inl (subset_antisymm hVU hU)
     · exact Or.inr ⟨hV, hSV,
-        h.subset_left (G.mem_clusters_of_mem_edges hV) (hSV hs) (hSL hs) hU⟩
+        h.subset_left (mem_clusters_of_mem_edges hV) (hSV hs) (hSL hs) hU⟩
   · rintro (rfl | ⟨hV, hSV, hVL⟩)
     · exact ⟨he, hSL.trans subset_union_left, subset_rfl⟩
     · exact ⟨hV, hSV, hVL.trans subset_union_left⟩
@@ -509,9 +537,9 @@ theorem filter_edges_cross (h : IsChildPair G L R) {i j : X} (hi : i ∈ L) (hj 
   simp only [mem_filter, mem_union, card_inter_pair_eq_one hij, singleton_subset_iff]
   constructor
   · rintro ⟨hC, (⟨hiC, hjC⟩ | ⟨hjC, hiC⟩)⟩
-    · exact Or.inl ⟨hC, hiC, h.subset_left (G.mem_clusters_of_mem_edges hC) hiC hi
+    · exact Or.inl ⟨hC, hiC, h.subset_left (mem_clusters_of_mem_edges hC) hiC hi
         (fun hU => hjC (hU (mem_union_right _ hj)))⟩
-    · exact Or.inr ⟨hC, hjC, h.symm.subset_left (G.mem_clusters_of_mem_edges hC) hjC hj
+    · exact Or.inr ⟨hC, hjC, h.symm.subset_left (mem_clusters_of_mem_edges hC) hjC hj
         (fun hU => hiC (hU (mem_union_right _ hi)))⟩
   · rintro (⟨hC, hiC, hCL⟩ | ⟨hC, hjC, hCR⟩)
     · exact ⟨hC, Or.inl ⟨hiC, fun hjC => disjoint_left.1 h.disjoint (hCL hjC) hj⟩⟩
@@ -535,7 +563,7 @@ theorem suppProdAbove_cross (h : IsChildPair G L R) (he : L ∪ R ∈ G.edges) {
     simp only [mem_filter, mem_singleton]
     constructor
     · rintro ⟨hV, hijV, hVU⟩
-      exact subset_antisymm hVU (h.union_subset_of_mem (G.mem_clusters_of_mem_edges hV)
+      exact subset_antisymm hVU (h.union_subset_of_mem (mem_clusters_of_mem_edges hV)
         (hijV (mem_insert_self _ _)) hi (hijV (mem_insert_of_mem (mem_singleton_self _))) hj)
     · rintro rfl
       exact ⟨he, insert_subset (mem_union_left _ hi) (singleton_subset_iff.2
@@ -553,7 +581,7 @@ theorem not_exists_sep_cross (h : IsChildPair G L R) {i j : X} (hi : i ∈ L) (h
 /-- The left child separates a set below it from a leaf below the right child. -/
 theorem exists_sep_of_right (h : IsChildPair G L R) {P : Finset X} (hPL : P ⊆ L) {k : X}
     (hk : k ∈ R) : ∃ V ∈ G.tree.clusters, P ⊆ V ∧ k ∉ V :=
-  ⟨L, G.mem_clusters_of_mem_edges h.left_mem, hPL, fun hkL => disjoint_left.1 h.disjoint hkL hk⟩
+  ⟨L, mem_clusters_of_mem_edges h.left_mem, hPL, fun hkL => disjoint_left.1 h.disjoint hkL hk⟩
 
 /-- `s(P_{m(P), m(P ∪ {k})}) = s(P_{m(P), w})` for `P` below the left child and `k` below the right
 child of `w`. -/
@@ -566,7 +594,7 @@ theorem suppProdBetween_of_right (h : IsChildPair G L R) {P : Finset X} (hP : P.
     constructor
     · rintro ⟨hV, hPV, hkV⟩
       obtain ⟨p, hp⟩ := hP
-      exact ⟨hV, hPV, h.subset_left (G.mem_clusters_of_mem_edges hV) (hPV hp) (hPL hp)
+      exact ⟨hV, hPV, h.subset_left (mem_clusters_of_mem_edges hV) (hPV hp) (hPL hp)
         (fun hU => hkV (hU (mem_union_right _ hk)))⟩
     · rintro ⟨hV, hPV, hVL⟩
       exact ⟨hV, hPV, fun hkV => disjoint_left.1 h.disjoint (hVL hkV) hk⟩
@@ -831,7 +859,7 @@ theorem isMRCA_union (h : IsChildPair G L R) {S : Finset X} (hS : S ⊆ L ∪ R)
 /-- A set of leaves below the left child does not have the node as most recent common ancestor. -/
 theorem not_isMRCA_of_subset_left (h : IsChildPair G L R) {S : Finset X} (hS : S ⊆ L) :
     ¬ G.IsMRCA (L ∪ R) S :=
-  fun hm => h.not_union_subset_left (hm.2.2 L (G.mem_clusters_of_mem_edges h.left_mem) hS)
+  fun hm => h.not_union_subset_left (hm.2.2 L (mem_clusters_of_mem_edges h.left_mem) hS)
 
 /-- A set of leaves below the right child does not have the node as most recent common ancestor. -/
 theorem not_isMRCA_of_subset_right (h : IsChildPair G L R) {S : Finset X} (hS : S ⊆ R) :
@@ -892,11 +920,11 @@ theorem pairWeight_left_right (h : IsChildPair G L R) {P Q : Finset X} (hP : P.N
     simp only [mem_filter, mem_union]
     constructor
     · rintro ⟨hC, h1 | h1⟩
-      · exact Or.inl ⟨hC, (key h hP hPL hQ hQR C (G.mem_clusters_of_mem_edges hC)).1 h1⟩
-      · exact Or.inr ⟨hC, (keyQ C (G.mem_clusters_of_mem_edges hC)).1 h1⟩
+      · exact Or.inl ⟨hC, (key h hP hPL hQ hQR C (mem_clusters_of_mem_edges hC)).1 h1⟩
+      · exact Or.inr ⟨hC, (keyQ C (mem_clusters_of_mem_edges hC)).1 h1⟩
     · rintro (⟨hC, h1⟩ | ⟨hC, h1⟩)
-      · exact ⟨hC, Or.inl ((key h hP hPL hQ hQR C (G.mem_clusters_of_mem_edges hC)).2 h1)⟩
-      · exact ⟨hC, Or.inr ((keyQ C (G.mem_clusters_of_mem_edges hC)).2 h1)⟩
+      · exact ⟨hC, Or.inl ((key h hP hPL hQ hQR C (mem_clusters_of_mem_edges hC)).2 h1)⟩
+      · exact ⟨hC, Or.inr ((keyQ C (mem_clusters_of_mem_edges hC)).2 h1)⟩
   have hdisj : Disjoint (G.edges.filter (fun C => P ⊆ C ∧ C ⊆ L))
       (G.edges.filter (fun C => Q ⊆ C ∧ C ⊆ R)) := by
     rw [disjoint_left]
@@ -907,15 +935,15 @@ theorem pairWeight_left_right (h : IsChildPair G L R) {P Q : Finset X} (hP : P.N
   have hdisp : P ∪ Q ⊆ G.leafSet ∧ ∃ C ∈ G.tree.clusters,
       (C ∩ (P ∪ Q) = P ∨ C ∩ (P ∪ Q) = Q) :=
     ⟨(union_subset_union hPL hQR).trans (union_subset_leafSet h),
-      L, G.mem_clusters_of_mem_edges h.left_mem,
-      Or.inl ((key h hP hPL hQ hQR L (G.mem_clusters_of_mem_edges h.left_mem)).2 ⟨hPL, subset_rfl⟩)⟩
+      L, mem_clusters_of_mem_edges h.left_mem,
+      Or.inl ((key h hP hPL hQ hQR L (mem_clusters_of_mem_edges h.left_mem)).2 ⟨hPL, subset_rfl⟩)⟩
   rw [pairWeight, ite_eq_left hdisp, hf, prod_union hdisj, neg_add, Real.exp_add]
   simp only [GeneTreeData.suppProdAbove]
   ring
 
-/-- The weight of a quartet tree `A|jk` with `A` and `j` below the left child and `k` below the right
-child of a node: `e^{-l(A) - l(P_{j, u}) - l(P_{k, v})} s(P_{m(A), m(A ∪ {j})})` when `j` lies outside
-the cluster of `m(A)`, and `0` otherwise. -/
+/-- The weight of a quartet tree `A|jk` with `A` and `j` below the left child and `k` below the
+right child of a node: `e^{-l(A) - l(P_{j, u}) - l(P_{k, v})} s(P_{m(A), m(A ∪ {j})})` when `j`
+lies outside the cluster of `m(A)`, and `0` otherwise. -/
 theorem pairWeight_left_cross (h : IsChildPair G L R) {A : Finset X} (hA : A.Nonempty)
     (hAL : A ⊆ L) {j k : X} (hj : j ∈ L) (hk : k ∈ R) (hjA : j ∉ A) :
     pairWeight G A {j, k} = if ∃ V ∈ G.tree.clusters, A ⊆ V ∧ j ∉ V then
@@ -962,10 +990,10 @@ theorem pairWeight_left_cross (h : IsChildPair G L R) {A : Finset X} (hA : A.Non
     simp only [mem_filter]
     constructor
     · rintro ⟨hC, h1 | h1⟩
-      · exact ⟨hC, (keyA C (G.mem_clusters_of_mem_edges hC)).1 h1⟩
-      · exact absurd h1 (keyB C (G.mem_clusters_of_mem_edges hC))
+      · exact ⟨hC, (keyA C (mem_clusters_of_mem_edges hC)).1 h1⟩
+      · exact absurd h1 (keyB C (mem_clusters_of_mem_edges hC))
     · rintro ⟨hC, h1⟩
-      exact ⟨hC, Or.inl ((keyA C (G.mem_clusters_of_mem_edges hC)).2 h1)⟩
+      exact ⟨hC, Or.inl ((keyA C (mem_clusters_of_mem_edges hC)).2 h1)⟩
   have hdisp : (A ∪ {j, k} ⊆ G.leafSet ∧ ∃ C ∈ G.tree.clusters,
       (C ∩ (A ∪ {j, k}) = A ∨ C ∩ (A ∪ {j, k}) = {j, k})) ↔
       ∃ V ∈ G.tree.clusters, A ⊆ V ∧ j ∉ V := by
@@ -980,8 +1008,8 @@ theorem pairWeight_left_cross (h : IsChildPair G L R) {A : Finset X} (hA : A.Non
         (singleton_subset_iff.2 (union_subset_leafSet h (mem_union_right _ hk)))
   rw [pairWeight, hf, pairLength_cross h hj hk]
   by_cases hs : ∃ V ∈ G.tree.clusters, A ⊆ V ∧ j ∉ V
-  · rw [ite_eq_left (hdisp.2 hs), ite_eq_left hs, GeneTreeData.suppProdBetween, ← add_assoc, neg_add,
-      Real.exp_add]
+  · rw [ite_eq_left (hdisp.2 hs), ite_eq_left hs, GeneTreeData.suppProdBetween, ← add_assoc,
+      neg_add, Real.exp_add]
     ring
   · rw [ite_eq_right (fun h' => hs (hdisp.1 h')), ite_eq_right hs, mul_zero]
 
@@ -995,8 +1023,9 @@ theorem pairWeight_cross_cross (h : IsChildPair G L R) {i i' j j' : X} (hi : i �
   rintro ⟨-, C, hC, h1 | h1⟩
   · have hiC : i ∈ C := (mem_inter.1 (by rw [h1]; exact mem_insert_self i {i'} :
       i ∈ C ∩ ({i, i'} ∪ {j, j'}))).1
-    have hi'C : i' ∈ C := (mem_inter.1 (by rw [h1]; exact mem_insert_of_mem (mem_singleton_self i') :
-      i' ∈ C ∩ ({i, i'} ∪ {j, j'}))).1
+    have hi'C : i' ∈ C := (mem_inter.1
+      (by rw [h1]; exact mem_insert_of_mem (mem_singleton_self i') :
+        i' ∈ C ∩ ({i, i'} ∪ {j, j'}))).1
     have hU := h.union_subset_of_mem hC hiC hi hi'C hi'
     have : j ∈ C ∩ ({i, i'} ∪ {j, j'}) :=
       mem_inter.2 ⟨hU (mem_union_left _ hj), mem_union_right _ (mem_insert_self _ _)⟩
@@ -1006,8 +1035,9 @@ theorem pairWeight_cross_cross (h : IsChildPair G L R) {i i' j j' : X} (hi : i �
     · exact hji' e
   · have hjC : j ∈ C := (mem_inter.1 (by rw [h1]; exact mem_insert_self j {j'} :
       j ∈ C ∩ ({i, i'} ∪ {j, j'}))).1
-    have hj'C : j' ∈ C := (mem_inter.1 (by rw [h1]; exact mem_insert_of_mem (mem_singleton_self j') :
-      j' ∈ C ∩ ({i, i'} ∪ {j, j'}))).1
+    have hj'C : j' ∈ C := (mem_inter.1
+      (by rw [h1]; exact mem_insert_of_mem (mem_singleton_self j') :
+        j' ∈ C ∩ ({i, i'} ∪ {j, j'}))).1
     have hU := h.union_subset_of_mem hC hjC hj hj'C hj'
     have : i ∈ C ∩ ({i, i'} ∪ {j, j'}) :=
       mem_inter.2 ⟨hU (mem_union_left _ hi), mem_union_left _ (mem_insert_self _ _)⟩
@@ -1167,7 +1197,7 @@ theorem exists_isMRCA (hG : G.tree.leaves.Nodup) {S : Finset X} (hS : S.Nonempty
 /-- The hybrid weight of a quartet tree vanishes when the gene tree does not display it. -/
 theorem weightHybrid_eq_zero_of_not_displays {s : QuartetTree X} (hs : ¬ G.Displays s) :
     G.weightHybrid s = 0 := by
-  rw [weightHybrid, delta, ite_eq_right hs, mul_zero]
+  rw [Wastral.GeneTreeData.weightHybrid, Wastral.GeneTreeData.delta, ite_eq_right hs, mul_zero]
 
 /-- Summing the weight of a quartet tree over the nodes, at its most recent common ancestor, gives
 its weight. -/
@@ -1177,7 +1207,7 @@ theorem sum_ite_isMRCA [Fintype X] (hG : G.tree.leaves.Nodup) (s : QuartetTree X
   by_cases hd : G.Displays s
   · have hne : s.taxa.Nonempty := card_pos.1 (by rw [s.card_taxa]; norm_num)
     obtain ⟨U, hU⟩ := exists_isMRCA hG hne hd.1
-    rw [sum_eq_single_of_mem U hU.1 (fun V _ hne => ite_eq_right (fun hV => hne (hV.eq hU))),
+    rw [sum_eq_single_of_mem U hU.1 (fun V _ hne => ite_eq_right (fun hV => hne (IsMRCA.eq hV hU))),
       ite_eq_left hU]
   · rw [weightHybrid_eq_zero_of_not_displays hd]
     exact sum_eq_zero fun _ _ => ite_self _
@@ -1196,6 +1226,10 @@ theorem IsColoredQuartet.eq [DecidableEq X] {col : X → Option Color} {s : Quar
   · exact Option.some.inj ((hPx p hp).symm.trans (hPx' p hp))
   · exact absurd (Option.some.inj ((hcb.symm.trans (hPx' b hb)).trans
       (hPx' c hc).symm |>.trans hcc)) (Color.add_one_ne_add_two x)
+
+end AlgorithmS1
+
+open AlgorithmS1 GeneTreeClusters
 
 /-! ### The recursive equations of Table S1 -/
 
@@ -1449,7 +1483,8 @@ theorem counter_leaf_eq_zero [Fintype X] (j : X) (x y z : Color) :
       counterThree G col {j} x y z = 0 ∧ counterFour G col {j} x = 0 := by
   refine ⟨by rw [counterPlus, colorPairs_singleton, sum_empty],
     by rw [counterMinus, colorPairs_singleton, sum_empty],
-    by rw [counterThree, colorPairs_singleton, sum_empty], sum_eq_zero fun s _ => ite_eq_right_iff.2 fun h => absurd h ?_⟩
+    by rw [counterThree, colorPairs_singleton, sum_empty],
+    sum_eq_zero fun s _ => ite_eq_right_iff.2 fun h => absurd h ?_⟩
   rintro ⟨-, -, hs, -⟩
   have := card_le_card hs
   rw [s.card_taxa, card_singleton] at this
@@ -1494,6 +1529,8 @@ def tripartitionScore (𝒢 : Fin k → GeneTreeData X) (t : Tripartition X) : �
   ∑ g, tripartitionWeight (𝒢 g).weightHybrid (t.1 ∩ (𝒢 g).leafSet) (t.2.1 ∩ (𝒢 g).leafSet)
     (t.2.2 ∩ (𝒢 g).leafSet)
 
+namespace AlgorithmS1
+
 omit [Fintype X] in
 /-- When the coloring matches `A|B|C`, a quartet of leaves with cherry color `X` is one split by the
 parts of the colors `X + 1`, `X + 2` against the part of `X`. -/
@@ -1530,6 +1567,8 @@ theorem isColoredQuartet_iff_isSplitBy {G : GeneTreeData X}
     · rw [Finset.sdiff_sdiff_eq_self (s.subset_taxa hab)]
       exact mem_insert_of_mem (mem_singleton_self _)
 
+end AlgorithmS1
+
 /-- **The meaning of `Q`** (Table S1, last row): when the coloring matches the tripartition `t` on
 `G`, `Σ_{h,i,j,k} w_G(hi|jk) = W(A ∩ L_G | B ∩ L_G | C ∩ L_G, G)`. -/
 theorem counterQ_eq_tripartitionWeight {G : GeneTreeData X} {col : X → Option Color}
@@ -1563,7 +1602,7 @@ theorem counterQ_eq_tripartitionWeight {G : GeneTreeData X} {col : X → Option 
       · exact Or.inl hx
   by_cases hex : ∃ x, IsColoredQuartet col x s
   · obtain ⟨x₀, hx₀⟩ := hex
-    rw [sum_eq_single x₀ (fun x _ hne => ite_eq_right (fun hx => hne (hx.eq hx₀)))
+    rw [sum_eq_single x₀ (fun x _ hne => ite_eq_right (fun hx => hne (IsColoredQuartet.eq hx hx₀)))
       (fun h' => absurd (mem_univ x₀) h'), ite_eq_left hx₀, ite_eq_left (hanch.2 ⟨x₀, hx₀⟩)]
   · rw [ite_eq_right (fun ha => hex (hanch.1 ha))]
     exact sum_eq_zero fun x _ => ite_eq_right (fun hx => hex ⟨x, hx⟩)
@@ -1590,53 +1629,921 @@ structure Inv (𝒢 : Fin k → GeneTreeData X) (σ : State X k) : Prop where
     (σ.ctr g U).four x = counterFour (𝒢 g) (σ.color g) U x
   Q_eq : σ.Q = ∑ g, ∑ U ∈ (𝒢 g).tree.clusters, ∑ x : Color, (σ.ctr g U).four x
 
+end Proposition5
+
+/-! ### The node steps and `RecursiveUpdate` -/
+
+section NodeSteps
+
+variable [DecidableEq X] {k : ℕ}
+
+namespace CountersCorrect
+
+variable {G : GeneTreeData X} {col : X → Option Color} {U : Finset X} {c : Counters}
+
+/-- `w⁺_{(X+1)(X+2)}` is correct. -/
+theorem plus_add (hc : CountersCorrect G col U c) (x : Color) :
+    c.plus (x + 1) (x + 2) = counterPlus G col U (x + 1) (x + 2) := by
+  have := hc.plus_succ (x + 1)
+  rwa [Color.add_one_add_one] at this
+
+/-- `w⁻_{(X+1)(X+2)}` is correct. -/
+theorem minus_add (hc : CountersCorrect G col U c) (x : Color) :
+    c.minus (x + 1) (x + 2) = counterMinus G col U (x + 1) (x + 2) := by
+  have := hc.minus_succ (x + 1)
+  rwa [Color.add_one_add_one] at this
+
+/-- `w_{XX|(X+1)}` is correct. -/
+theorem three_add_one (hc : CountersCorrect G col U c) (x : Color) :
+    c.three x x (x + 1) = counterThree G col U x x (x + 1) :=
+  hc.three_self x (x + 1) (Color.ne_add_one x)
+
+/-- `w_{XX|(X+2)}` is correct. -/
+theorem three_add_two (hc : CountersCorrect G col U c) (x : Color) :
+    c.three x x (x + 2) = counterThree G col U x x (x + 2) :=
+  hc.three_self x (x + 2) (Color.ne_add_two x)
+
+end CountersCorrect
+
+namespace AlgorithmS1
+
+/-- `lineStep` changes only the counters of its node. -/
+theorem lineStep_ctr_of_ne (G : GeneTreeData X) (g : Fin k) (isRoot : Bool) (l r : GeneTree X)
+    (σ : State X k) (x : Color) {g' : Fin k} {U : Finset X}
+    (h : g' ≠ g ∨ U ≠ l.leafSet ∪ r.leafSet) :
+    (lineStep G g isRoot l r σ x).ctr g' U = σ.ctr g' U := by
+  rcases h with h | h
+  · simp only [lineStep, Function.update_of_ne h]
+  · by_cases hg : g' = g
+    · subst hg
+      simp only [lineStep, Function.update_self, Function.update_of_ne h]
+    · simp only [lineStep, Function.update_of_ne hg]
+
+variable {G : GeneTreeData X} {g : Fin k} {l r : GeneTree X} {σ : State X k}
+
+/-- `lineStep` keeps the coloring. -/
+theorem lineStep_color (isRoot : Bool) (x : Color) :
+    (lineStep G g isRoot l r σ x).color = σ.color := rfl
+
+/-- Lines 33-40 of Algorithm S1 make `w_X` correct at a node other than the root. -/
+theorem lineStep_one (hG : G.tree.leaves.Nodup) (hn : (l, r) ∈ G.tree.internalNodes)
+    (he : l.leafSet ∪ r.leafSet ∈ G.edges)
+    (hu : CountersCorrect G (σ.color g) l.leafSet (σ.ctr g l.leafSet))
+    (hv : CountersCorrect G (σ.color g) r.leafSet (σ.ctr g r.leafSet)) (x t : Color) :
+    ((lineStep G g false l r σ x).ctr g (l.leafSet ∪ r.leafSet)).one t =
+      counterOne G (σ.color g) (l.leafSet ∪ r.leafSet) t := by
+  simp only [lineStep, Function.update_self, Bool.false_eq_true, ite_false, hu.one, hv.one]
+  rw [counterOne_node _ hG hn he]
+
+/-- Lines 34 and 36 of Algorithm S1 make `w⁺_{XX}` and `w⁺_{YZ}` correct at a node other than the
+root, and leave the other entries. -/
+theorem lineStep_plus (hG : G.tree.leaves.Nodup) (hn : (l, r) ∈ G.tree.internalNodes)
+    (he : l.leafSet ∪ r.leafSet ∈ G.edges)
+    (hu : CountersCorrect G (σ.color g) l.leafSet (σ.ctr g l.leafSet))
+    (hv : CountersCorrect G (σ.color g) r.leafSet (σ.ctr g r.leafSet)) (x a b : Color) :
+    ((lineStep G g false l r σ x).ctr g (l.leafSet ∪ r.leafSet)).plus a b =
+      if (a = x ∧ b = x) ∨ (a = x + 1 ∧ b = x + 2) then
+        counterPlus G (σ.color g) (l.leafSet ∪ r.leafSet) a b
+      else (σ.ctr g (l.leafSet ∪ r.leafSet)).plus a b := by
+  simp only [lineStep, Function.update_self, Bool.false_eq_true, ite_false]
+  by_cases h1 : a = x ∧ b = x
+  · obtain ⟨rfl, rfl⟩ := h1
+    rw [ite_eq_left ⟨rfl, rfl⟩, ite_eq_left (Or.inl ⟨rfl, rfl⟩), counterPlus_node_self _ hG hn he,
+      hu.plus_self, hv.plus_self, hu.one, hv.one]
+  · by_cases h2 : a = x + 1 ∧ b = x + 2
+    · obtain ⟨rfl, rfl⟩ := h2
+      rw [ite_eq_right h1, ite_eq_left ⟨rfl, rfl⟩, ite_eq_left (Or.inr ⟨rfl, rfl⟩),
+        counterPlus_node_ne _ hG hn he (Color.add_one_ne_add_two x), hu.plus_add, hv.plus_add,
+        hu.one, hv.one, hu.one, hv.one]
+    · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right (fun h => h.elim h1 h2)]
+
+/-- Lines 35 and 37 of Algorithm S1 make `w⁻_{XX}` and `w⁻_{YZ}` correct at a node other than the
+root, and leave the other entries. -/
+theorem lineStep_minus (hG : G.tree.leaves.Nodup) (hn : (l, r) ∈ G.tree.internalNodes)
+    (he : l.leafSet ∪ r.leafSet ∈ G.edges)
+    (hu : CountersCorrect G (σ.color g) l.leafSet (σ.ctr g l.leafSet))
+    (hv : CountersCorrect G (σ.color g) r.leafSet (σ.ctr g r.leafSet)) (x a b : Color) :
+    ((lineStep G g false l r σ x).ctr g (l.leafSet ∪ r.leafSet)).minus a b =
+      if (a = x ∧ b = x) ∨ (a = x + 1 ∧ b = x + 2) then
+        counterMinus G (σ.color g) (l.leafSet ∪ r.leafSet) a b
+      else (σ.ctr g (l.leafSet ∪ r.leafSet)).minus a b := by
+  simp only [lineStep, Function.update_self, Bool.false_eq_true, ite_false]
+  by_cases h1 : a = x ∧ b = x
+  · obtain ⟨rfl, rfl⟩ := h1
+    rw [ite_eq_left ⟨rfl, rfl⟩, ite_eq_left (Or.inl ⟨rfl, rfl⟩), counterMinus_node_self _ hG hn he,
+      hu.minus_self, hv.minus_self, hu.one, hv.one]
+  · by_cases h2 : a = x + 1 ∧ b = x + 2
+    · obtain ⟨rfl, rfl⟩ := h2
+      rw [ite_eq_right h1, ite_eq_left ⟨rfl, rfl⟩, ite_eq_left (Or.inr ⟨rfl, rfl⟩),
+        counterMinus_node_ne _ hG hn he (Color.add_one_ne_add_two x), hu.minus_add, hv.minus_add,
+        hu.one, hv.one, hu.one, hv.one]
+    · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right (fun h => h.elim h1 h2)]
+
+/-- Lines 38-40 of Algorithm S1 make `w_{YZ|X}`, `w_{XX|Y}` and `w_{XX|Z}` correct at a node other
+than the root, and leave the other entries. -/
+theorem lineStep_three (hG : G.tree.leaves.Nodup) (hn : (l, r) ∈ G.tree.internalNodes)
+    (he : l.leafSet ∪ r.leafSet ∈ G.edges)
+    (hu : CountersCorrect G (σ.color g) l.leafSet (σ.ctr g l.leafSet))
+    (hv : CountersCorrect G (σ.color g) r.leafSet (σ.ctr g r.leafSet)) (x a b d : Color) :
+    ((lineStep G g false l r σ x).ctr g (l.leafSet ∪ r.leafSet)).three a b d =
+      if (a = x + 1 ∧ b = x + 2 ∧ d = x) ∨ (a = x ∧ b = x ∧ d = x + 1) ∨
+          (a = x ∧ b = x ∧ d = x + 2) then
+        counterThree G (σ.color g) (l.leafSet ∪ r.leafSet) a b d
+      else (σ.ctr g (l.leafSet ∪ r.leafSet)).three a b d := by
+  simp only [lineStep, Function.update_self, Bool.false_eq_true, ite_false]
+  by_cases h1 : a = x + 1 ∧ b = x + 2 ∧ d = x
+  · obtain ⟨rfl, rfl, rfl⟩ := h1
+    rw [ite_eq_left ⟨rfl, rfl, rfl⟩, ite_eq_left (Or.inl ⟨rfl, rfl, rfl⟩),
+      counterThree_node_ne _ hG hn he (Color.add_one_ne_add_two d) (Color.ne_add_one d).symm
+        (Color.ne_add_two d).symm, hu.three_succ, hv.three_succ, hu.plus_add, hv.plus_add,
+      hu.minus_add, hv.minus_add, hu.one, hv.one]
+  · by_cases h2 : a = x ∧ b = x ∧ d = x + 1
+    · obtain ⟨rfl, rfl, rfl⟩ := h2
+      rw [ite_eq_right h1, ite_eq_left ⟨rfl, rfl, rfl⟩,
+        ite_eq_left (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)),
+        counterThree_node_self _ hG hn he (Color.ne_add_one _), hu.three_add_one, hv.three_add_one,
+        hu.plus_self, hv.plus_self, hu.minus_self, hv.minus_self, hu.one, hv.one]
+    · by_cases h3 : a = x ∧ b = x ∧ d = x + 2
+      · obtain ⟨rfl, rfl, rfl⟩ := h3
+        rw [ite_eq_right h1, ite_eq_right h2, ite_eq_left ⟨rfl, rfl, rfl⟩,
+          ite_eq_left (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)),
+          counterThree_node_self _ hG hn he (Color.ne_add_two _), hu.three_add_two,
+          hv.three_add_two, hu.plus_self, hv.plus_self, hu.minus_self, hv.minus_self, hu.one,
+          hv.one]
+      · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right h3,
+          ite_eq_right (fun h => h.elim h1 (fun h' => h'.elim h2 h3))]
+
+/-- Lines 29-30 of Algorithm S1 make `w_{XX|YZ}` correct at the node, the root included, and leave
+the counters `w_{YY|ZX}`, `w_{ZZ|XY}`. -/
+theorem lineStep_four [Fintype X] (hG : G.tree.leaves.Nodup) (hn : (l, r) ∈ G.tree.internalNodes)
+    (hu : CountersCorrect G (σ.color g) l.leafSet (σ.ctr g l.leafSet))
+    (hv : CountersCorrect G (σ.color g) r.leafSet (σ.ctr g r.leafSet)) (isRoot : Bool)
+    (x : Color) :
+    ((lineStep G g isRoot l r σ x).ctr g (l.leafSet ∪ r.leafSet)).four =
+      Function.update (σ.ctr g (l.leafSet ∪ r.leafSet)).four x
+        (counterFour G (σ.color g) (l.leafSet ∪ r.leafSet) x) := by
+  have hf := counterFour_node (σ.color g) hG hn x
+  simp only at hf
+  rw [hf]
+  cases isRoot <;>
+  simp only [lineStep, Function.update_self, Bool.false_eq_true, ite_true, ite_false, hu.one,
+    hu.plus_self, hu.plus_add, hu.minus_self, hu.minus_add, hu.three_succ, hu.three_add_one,
+    hu.three_add_two, hv.one, hv.plus_self, hv.plus_add, hv.minus_self, hv.minus_add,
+    hv.three_succ, hv.three_add_one, hv.three_add_two]
+
+/-- Line 31 of Algorithm S1: `Q` changes by the change of `w_{XX|YZ}`. -/
+theorem lineStep_Q (isRoot : Bool) (x : Color) :
+    (lineStep G g isRoot l r σ x).Q = σ.Q - (σ.ctr g (l.leafSet ∪ r.leafSet)).four x +
+      ((lineStep G g isRoot l r σ x).ctr g (l.leafSet ∪ r.leafSet)).four x := by
+  cases isRoot <;> simp [lineStep, Function.update_self]
+
+/-- `lineStep` for `X` leaves `w_{YY|ZX}` for `Y ≠ X`. -/
+theorem lineStep_four_of_ne (isRoot : Bool) {x x' : Color} (h : x' ≠ x) :
+    ((lineStep G g isRoot l r σ x).ctr g (l.leafSet ∪ r.leafSet)).four x' =
+      (σ.ctr g (l.leafSet ∪ r.leafSet)).four x' := by
+  cases isRoot <;> simp [lineStep, Function.update_self, Function.update_of_ne h]
+
+/-- `Σ_G Σ_w (w_{AA|BC} + w_{BB|CA} + w_{CC|AB})` for the counters of a state. -/
+def fourSum (𝒢 : Fin k → GeneTreeData X) (σ : State X k) : ℝ :=
+  ∑ g, ∑ U ∈ (𝒢 g).tree.clusters, ∑ x : Color, (σ.ctr g U).four x
+
+/-- Changing the counters of one node changes `fourSum` by the change of its counters
+`w_{XX|YZ}`. -/
+theorem fourSum_of_eq (𝒢 : Fin k → GeneTreeData X) {σ σ' : State X k} {V : Finset X}
+    (hV : V ∈ (𝒢 g).tree.clusters) (h : ∀ g' U, g' ≠ g ∨ U ≠ V → σ'.ctr g' U = σ.ctr g' U) :
+    fourSum 𝒢 σ' = fourSum 𝒢 σ +
+      (∑ x : Color, (σ'.ctr g V).four x - ∑ x : Color, (σ.ctr g V).four x) := by
+  have key : ∀ g', ∑ U ∈ (𝒢 g').tree.clusters, ∑ x : Color, (σ'.ctr g' U).four x =
+      ∑ U ∈ (𝒢 g').tree.clusters, ∑ x : Color, (σ.ctr g' U).four x +
+        if g' = g then (∑ x : Color, (σ'.ctr g V).four x - ∑ x : Color, (σ.ctr g V).four x)
+        else 0 := by
+    intro g'
+    by_cases hg : g' = g
+    · subst hg
+      rw [ite_eq_left rfl, ← sum_erase_add _ _ hV, ← sum_erase_add _ _ hV,
+        sum_congr rfl fun U hU => by rw [h g' U (Or.inr (ne_of_mem_erase hU))]]
+      ring
+    · rw [ite_eq_right hg, add_zero]
+      exact sum_congr rfl fun U _ => by rw [h g' U (Or.inl hg)]
+  rw [fourSum, fourSum, sum_congr rfl fun g' _ => key g', sum_add_distrib, sum_ite_eq']
+  simp
+
+/-- `lineStep` keeps `Q - fourSum`. -/
+theorem lineStep_Q_sub (𝒢 : Fin k → GeneTreeData X)
+    (hcw : l.leafSet ∪ r.leafSet ∈ (𝒢 g).tree.clusters) (isRoot : Bool) (x : Color) :
+    (lineStep G g isRoot l r σ x).Q - fourSum 𝒢 (lineStep G g isRoot l r σ x) =
+      σ.Q - fourSum 𝒢 σ := by
+  rw [fourSum_of_eq 𝒢 hcw (fun g' U h => lineStep_ctr_of_ne G g isRoot l r σ x h), lineStep_Q,
+    ← sum_erase_add _ _ (mem_univ x), ← sum_erase_add _ _ (mem_univ x),
+    sum_congr rfl fun x' hx' => lineStep_four_of_ne isRoot (ne_of_mem_erase hx')]
+  ring
+
+/-- The counters after `nodeStep`: those after the three `lineStep`s. -/
+theorem nodeStep_ctr (isRoot : Bool) :
+    (nodeStep G g isRoot l r σ).ctr = (lineStep G g isRoot l r (lineStep G g isRoot l r
+      (lineStep G g isRoot l r σ 0) 1) 2).ctr := by
+  simp only [nodeStep, List.foldl_cons, List.foldl_nil]
+
+/-- `Q` after `nodeStep`: that after the three `lineStep`s. -/
+theorem nodeStep_Q (isRoot : Bool) :
+    (nodeStep G g isRoot l r σ).Q = (lineStep G g isRoot l r (lineStep G g isRoot l r
+      (lineStep G g isRoot l r σ 0) 1) 2).Q := by
+  simp only [nodeStep, List.foldl_cons, List.foldl_nil]
+
+/-- `nodeStep` changes only the counters of its node. -/
+theorem nodeStep_ctr_of_ne (isRoot : Bool) {g' : Fin k} {U : Finset X}
+    (h : g' ≠ g ∨ U ≠ l.leafSet ∪ r.leafSet) :
+    (nodeStep G g isRoot l r σ).ctr g' U = σ.ctr g' U := by
+  rw [nodeStep_ctr]
+  simp only [lineStep_ctr_of_ne _ _ _ _ _ _ _ h]
+
+/-- `nodeStep` keeps the coloring. -/
+theorem nodeStep_color (isRoot : Bool) : (nodeStep G g isRoot l r σ).color = σ.color := by
+  simp only [nodeStep, List.foldl_cons, List.foldl_nil, lineStep_color]
+
+/-- `nodeStep` keeps `Q - fourSum`. -/
+theorem nodeStep_Q_sub (𝒢 : Fin k → GeneTreeData X)
+    (hcw : l.leafSet ∪ r.leafSet ∈ (𝒢 g).tree.clusters) (isRoot : Bool) :
+    (nodeStep G g isRoot l r σ).Q - fourSum 𝒢 (nodeStep G g isRoot l r σ) =
+      σ.Q - fourSum 𝒢 σ := by
+  have e : fourSum 𝒢 (nodeStep G g isRoot l r σ) = fourSum 𝒢 (lineStep G g isRoot l r
+      (lineStep G g isRoot l r (lineStep G g isRoot l r σ 0) 1) 2) := by
+    rw [fourSum, fourSum, nodeStep_ctr]
+  rw [nodeStep_Q, e]
+  exact (lineStep_Q_sub 𝒢 hcw isRoot 2).trans ((lineStep_Q_sub 𝒢 hcw isRoot 1).trans
+    (lineStep_Q_sub 𝒢 hcw isRoot 0))
+
+/-- The counters of the node `U` are those of Table S1 for the coloring `col`: all of them when `U`
+is not the root, and `w_{XX|YZ}` in any case. -/
+def NodeCorrect [Fintype X] (G : GeneTreeData X) (col : X → Option Color) (U : Finset X)
+    (c : Counters) : Prop :=
+  (U ∈ G.edges → CountersCorrect G col U c) ∧ ∀ x, c.four x = counterFour G col U x
+
+/-- Lines 27-40 of Algorithm S1 at a node whose children have correct counters make its counters
+correct. -/
+theorem nodeStep_correct [Fintype X] (hG : G.tree.leaves.Nodup)
+    (hn : (l, r) ∈ G.tree.internalNodes)
+    (hu : CountersCorrect G (σ.color g) l.leafSet (σ.ctr g l.leafSet))
+    (hv : CountersCorrect G (σ.color g) r.leafSet (σ.ctr g r.leafSet)) (isRoot : Bool)
+    (hroot : l.leafSet ∪ r.leafSet ∈ G.edges ↔ isRoot = false) :
+    NodeCorrect G (σ.color g) (l.leafSet ∪ r.leafSet)
+      ((nodeStep G g isRoot l r σ).ctr g (l.leafSet ∪ r.leafSet)) := by
+  have h := isChildPair_of_mem_internalNodes hG hn
+  have hL : l.leafSet ≠ l.leafSet ∪ r.leafSet := fun e => h.not_union_subset_left (e ▸ subset_rfl)
+  have hR : r.leafSet ≠ l.leafSet ∪ r.leafSet := fun e =>
+    h.symm.not_union_subset_left (union_comm l.leafSet r.leafSet ▸ e ▸ subset_rfl)
+  have hu1 : CountersCorrect G ((lineStep G g isRoot l r σ 0).color g) l.leafSet
+      ((lineStep G g isRoot l r σ 0).ctr g l.leafSet) := by
+    rw [lineStep_ctr_of_ne _ _ _ _ _ _ _ (Or.inr hL)]
+    exact hu
+  have hv1 : CountersCorrect G ((lineStep G g isRoot l r σ 0).color g) r.leafSet
+      ((lineStep G g isRoot l r σ 0).ctr g r.leafSet) := by
+    rw [lineStep_ctr_of_ne _ _ _ _ _ _ _ (Or.inr hR)]
+    exact hv
+  have hu2 : CountersCorrect G ((lineStep G g isRoot l r (lineStep G g isRoot l r σ 0) 1).color g)
+      l.leafSet ((lineStep G g isRoot l r (lineStep G g isRoot l r σ 0) 1).ctr g l.leafSet) := by
+    rw [lineStep_ctr_of_ne _ _ _ _ _ _ _ (Or.inr hL)]
+    exact hu1
+  have hv2 : CountersCorrect G ((lineStep G g isRoot l r (lineStep G g isRoot l r σ 0) 1).color g)
+      r.leafSet ((lineStep G g isRoot l r (lineStep G g isRoot l r σ 0) 1).ctr g r.leafSet) := by
+    rw [lineStep_ctr_of_ne _ _ _ _ _ _ _ (Or.inr hR)]
+    exact hv1
+  rw [nodeStep_ctr]
+  refine ⟨fun he => ?_, fun x => ?_⟩
+  · have hr : isRoot = false := hroot.1 he
+    subst hr
+    have p0 := lineStep_plus hG hn he hu hv 0
+    have p1 := lineStep_plus hG hn he hu1 hv1 1
+    have p2 := lineStep_plus hG hn he hu2 hv2 2
+    have m0 := lineStep_minus hG hn he hu hv 0
+    have m1 := lineStep_minus hG hn he hu1 hv1 1
+    have m2 := lineStep_minus hG hn he hu2 hv2 2
+    have t0 := lineStep_three hG hn he hu hv 0
+    have t1 := lineStep_three hG hn he hu1 hv1 1
+    have t2 := lineStep_three hG hn he hu2 hv2 2
+    simp only [lineStep_color] at p1 p2 m1 m2 t1 t2
+    refine ⟨fun t => lineStep_one hG hn he hu2 hv2 2 t, fun x => ?_, fun x => ?_, fun x => ?_,
+      fun x => ?_, fun x y hxy => ?_, fun x => ?_⟩
+    · simp only [p2, p1, p0]
+      fin_cases x <;> simp
+    · simp only [p2, p1, p0]
+      fin_cases x <;> simp
+    · simp only [m2, m1, m0]
+      fin_cases x <;> simp
+    · simp only [m2, m1, m0]
+      fin_cases x <;> simp
+    · simp only [t2, t1, t0]
+      fin_cases x <;> fin_cases y <;> simp at hxy ⊢
+    · simp only [t2, t1, t0]
+      fin_cases x <;> simp
+  · have f0 := lineStep_four hG hn hu hv isRoot 0
+    have f1 := lineStep_four hG hn hu1 hv1 isRoot 1
+    have f2 := lineStep_four hG hn hu2 hv2 isRoot 2
+    simp only [lineStep_color] at f1 f2
+    simp only [f2, f1, f0]
+    fin_cases x <;> simp
+
+/-- `lineStep` keeps the table. -/
+theorem lineStep_W (isRoot : Bool) (x : Color) : (lineStep G g isRoot l r σ x).W = σ.W := rfl
+
+/-- `lineStep` keeps the numbers of calls. -/
+theorem lineStep_calls (isRoot : Bool) (x : Color) :
+    (lineStep G g isRoot l r σ x).calls = σ.calls := rfl
+
+/-- `nodeStep` keeps the table. -/
+theorem nodeStep_W (isRoot : Bool) : (nodeStep G g isRoot l r σ).W = σ.W := by
+  simp only [nodeStep, List.foldl_cons, List.foldl_nil, lineStep_W]
+
+/-- `nodeStep` keeps the numbers of calls. -/
+theorem nodeStep_calls (isRoot : Bool) : (nodeStep G g isRoot l r σ).calls = σ.calls := by
+  simp only [nodeStep, List.foldl_cons, List.foldl_nil, lineStep_calls]
+
+variable (G g) in
+/-- `RecursiveUpdate` keeps the coloring, the table and the numbers of calls. -/
+theorem recursiveUpdate_color_W_calls (j : X) (t : GeneTree X) (isRoot : Bool) (σ : State X k) :
+    (recursiveUpdate G g j isRoot t σ).color = σ.color ∧
+      (recursiveUpdate G g j isRoot t σ).W = σ.W ∧
+      (recursiveUpdate G g j isRoot t σ).calls = σ.calls := by
+  induction t generalizing isRoot σ with
+  | leaf a => exact ⟨rfl, rfl, rfl⟩
+  | node l r ihl ihr =>
+    simp only [recursiveUpdate]
+    split_ifs
+    · rw [nodeStep_color, nodeStep_W, nodeStep_calls]
+      exact ihl false σ
+    · rw [nodeStep_color, nodeStep_W, nodeStep_calls]
+      exact ihr false σ
+    · exact ⟨rfl, rfl, rfl⟩
+
+variable (G g) in
+/-- `RecursiveUpdate` from the leaf `j` changes only the counters of the ancestors of `j`. -/
+theorem recursiveUpdate_ctr_of_notMem (j : X) (t : GeneTree X) (isRoot : Bool) (σ : State X k)
+    {g' : Fin k} {U : Finset X} (h : g' ≠ g ∨ j ∉ U) :
+    (recursiveUpdate G g j isRoot t σ).ctr g' U = σ.ctr g' U := by
+  induction t generalizing isRoot σ with
+  | leaf a => rfl
+  | node l r ihl ihr =>
+    simp only [recursiveUpdate]
+    split_ifs with hl hr
+    · rw [nodeStep_ctr_of_ne isRoot
+        (h.imp id fun hj e => hj (by rw [e]; exact mem_union_left _ hl))]
+      exact ihl false σ
+    · rw [nodeStep_ctr_of_ne isRoot
+        (h.imp id fun hj e => hj (by rw [e]; exact mem_union_right _ hr))]
+      exact ihr false σ
+    · rfl
+
+variable (G g) in
+/-- `RecursiveUpdate` keeps `Q - fourSum`. -/
+theorem recursiveUpdate_Q_sub (𝒢 : Fin k → GeneTreeData X) (j : X) (t : GeneTree X)
+    (ht : t.clusters ⊆ (𝒢 g).tree.clusters) (isRoot : Bool) (σ : State X k) :
+    (recursiveUpdate G g j isRoot t σ).Q - fourSum 𝒢 (recursiveUpdate G g j isRoot t σ) =
+      σ.Q - fourSum 𝒢 σ := by
+  induction t generalizing isRoot σ with
+  | leaf a => rfl
+  | node l r ihl ihr =>
+    have hcw : l.leafSet ∪ r.leafSet ∈ (𝒢 g).tree.clusters :=
+      ht (by rw [GeneTree.clusters]; exact mem_insert_self _ _)
+    have hl : l.clusters ⊆ (𝒢 g).tree.clusters := fun U hU =>
+      ht (by rw [GeneTree.clusters, mem_insert, mem_union]; exact Or.inr (Or.inl hU))
+    have hr : r.clusters ⊆ (𝒢 g).tree.clusters := fun U hU =>
+      ht (by rw [GeneTree.clusters, mem_insert, mem_union]; exact Or.inr (Or.inr hU))
+    simp only [recursiveUpdate]
+    split_ifs
+    · rw [nodeStep_Q_sub 𝒢 hcw isRoot]
+      exact ihl hl false σ
+    · rw [nodeStep_Q_sub 𝒢 hcw isRoot]
+      exact ihr hr false σ
+    · rfl
+
+/-- **`RecursiveUpdate` makes the counters correct** (proof of Proposition 5): when the counters
+of the nodes of the subtree `t` that are not ancestors of the leaf `j` are correct for the coloring,
+the walk from the parent of `j` to the root of `t` makes the counters of all nodes of `t`
+correct. -/
+theorem recursiveUpdate_correct [Fintype X] (hG : G.tree.leaves.Nodup) (j : X) (t : GeneTree X) :
+    ∀ (isRoot : Bool) (σ : State X k), t.internalNodes ⊆ G.tree.internalNodes →
+      t.clusters ⊆ G.tree.clusters → j ∈ t.leafSet → (t.leafSet ∈ G.edges ↔ isRoot = false) →
+      (∀ U ∈ t.clusters, (j ∉ U ∨ U = {j}) → NodeCorrect G (σ.color g) U (σ.ctr g U)) →
+      ∀ U ∈ t.clusters,
+        NodeCorrect G (σ.color g) U ((recursiveUpdate G g j isRoot t σ).ctr g U) := by
+  induction t with
+  | leaf a =>
+    intro isRoot σ _ _ hj _ hpre U hU
+    rw [GeneTree.leafSet_leaf, mem_singleton] at hj
+    rw [GeneTree.clusters, mem_singleton] at hU
+    subst hj hU
+    exact hpre _ (mem_singleton_self _) (Or.inr rfl)
+  | node l r ihl ihr =>
+    intro isRoot σ hsub hcl hj hroot hpre U hU
+    have hn : (l, r) ∈ G.tree.internalNodes := hsub (by simp [GeneTree.internalNodes])
+    have h := isChildPair_of_mem_internalNodes hG hn
+    have hsubl : l.internalNodes ⊆ G.tree.internalNodes := fun v hv =>
+      hsub (by simp only [GeneTree.internalNodes, List.mem_append]; exact Or.inl (Or.inl hv))
+    have hsubr : r.internalNodes ⊆ G.tree.internalNodes := fun v hv =>
+      hsub (by simp only [GeneTree.internalNodes, List.mem_append]; exact Or.inl (Or.inr hv))
+    have hmeml : ∀ V ∈ l.clusters, V ∈ (GeneTree.node l r).clusters := fun V hV => by
+      rw [GeneTree.clusters, mem_insert, mem_union]; exact Or.inr (Or.inl hV)
+    have hmemr : ∀ V ∈ r.clusters, V ∈ (GeneTree.node l r).clusters := fun V hV => by
+      rw [GeneTree.clusters, mem_insert, mem_union]; exact Or.inr (Or.inr hV)
+    have hroot' : l.leafSet ∪ r.leafSet ∈ G.edges ↔ isRoot = false := by
+      rw [← GeneTree.leafSet_node]; exact hroot
+    have hneL : ∀ V ∈ l.clusters, V ≠ l.leafSet ∪ r.leafSet := fun V hV e =>
+      h.not_union_subset_left (e ▸ GeneTree.subset_leafSet_of_mem_clusters hV)
+    have hneR : ∀ V ∈ r.clusters, V ≠ l.leafSet ∪ r.leafSet := fun V hV e =>
+      h.symm.not_union_subset_left
+        (union_comm l.leafSet r.leafSet ▸ e ▸ GeneTree.subset_leafSet_of_mem_clusters hV)
+    rw [GeneTree.clusters, mem_insert, mem_union] at hU
+    simp only [recursiveUpdate]
+    by_cases hjl : j ∈ l.leafSet
+    · rw [ite_eq_left hjl]
+      set σm := recursiveUpdate G g j false l σ with hσm
+      have hcol : σm.color = σ.color := (recursiveUpdate_color_W_calls G g j l false σ).1
+      have hl := ihl false σ hsubl (fun V hV => hcl (hmeml V hV)) hjl
+        ⟨fun _ => rfl, fun _ => h.left_mem⟩ (fun V hV => hpre V (hmeml V hV))
+      have hr : ∀ V ∈ r.clusters, NodeCorrect G (σ.color g) V (σm.ctr g V) := fun V hV => by
+        have hjV : j ∉ V := fun hjV => disjoint_left.1 h.disjoint hjl
+          (GeneTree.subset_leafSet_of_mem_clusters hV hjV)
+        rw [hσm, recursiveUpdate_ctr_of_notMem G g j l false σ (Or.inr hjV)]
+        exact hpre V (hmemr V hV) (Or.inl hjV)
+      rcases hU with rfl | hU | hU
+      · have := nodeStep_correct (σ := σm) hG hn
+          (by rw [hcol]; exact (hl _ (GeneTree.leafSet_mem_clusters l)).1 h.left_mem)
+          (by rw [hcol]; exact (hr _ (GeneTree.leafSet_mem_clusters r)).1 h.right_mem)
+          isRoot hroot'
+        rwa [hcol] at this
+      · rw [nodeStep_ctr_of_ne isRoot (Or.inr (hneL U hU))]
+        exact hl U hU
+      · rw [nodeStep_ctr_of_ne isRoot (Or.inr (hneR U hU))]
+        exact hr U hU
+    · have hjr : j ∈ r.leafSet := by
+        rw [GeneTree.leafSet_node, mem_union] at hj
+        exact hj.resolve_left hjl
+      rw [ite_eq_right hjl, ite_eq_left hjr]
+      set σm := recursiveUpdate G g j false r σ with hσm
+      have hcol : σm.color = σ.color := (recursiveUpdate_color_W_calls G g j r false σ).1
+      have hr := ihr false σ hsubr (fun V hV => hcl (hmemr V hV)) hjr
+        ⟨fun _ => rfl, fun _ => h.right_mem⟩ (fun V hV => hpre V (hmemr V hV))
+      have hl : ∀ V ∈ l.clusters, NodeCorrect G (σ.color g) V (σm.ctr g V) := fun V hV => by
+        have hjV : j ∉ V := fun hjV => disjoint_left.1 h.disjoint
+          (GeneTree.subset_leafSet_of_mem_clusters hV hjV) hjr
+        rw [hσm, recursiveUpdate_ctr_of_notMem G g j r false σ (Or.inr hjV)]
+        exact hpre V (hmeml V hV) (Or.inl hjV)
+      rcases hU with rfl | hU | hU
+      · have := nodeStep_correct (σ := σm) hG hn
+          (by rw [hcol]; exact (hl _ (GeneTree.leafSet_mem_clusters l)).1 h.left_mem)
+          (by rw [hcol]; exact (hr _ (GeneTree.leafSet_mem_clusters r)).1 h.right_mem)
+          isRoot hroot'
+        rwa [hcol] at this
+      · rw [nodeStep_ctr_of_ne isRoot (Or.inr (hneL U hU))]
+        exact hl U hU
+      · rw [nodeStep_ctr_of_ne isRoot (Or.inr (hneR U hU))]
+        exact hr U hU
+
+end AlgorithmS1
+
+end NodeSteps
+
+/-! ### The counters depend only on the colors of the leaves below the node -/
+
+namespace AlgorithmS1
+
+section Congr
+
+variable [DecidableEq X] {G : GeneTreeData X} {col col' : X → Option Color} {U : Finset X}
+
+omit [DecidableEq X] in
+/-- `L_w^X` depends only on the colors of the leaves below `w`. -/
+theorem coloredIn_congr (h : ∀ i ∈ U, col i = col' i) (x : Color) :
+    coloredIn col U x = coloredIn col' U x :=
+  filter_congr fun i hi => by rw [h i hi]
+
+/-- The pairs of colored leaves below `w` depend only on their colors. -/
+theorem colorPairs_congr (h : ∀ i ∈ U, col i = col' i) (x y : Color) :
+    colorPairs col U x y = colorPairs col' U x y := by
+  refine filter_congr fun P hP => ?_
+  have hPU := (mem_powersetCard.1 hP).1
+  constructor
+  · rintro ⟨i, hi, j, hj, hij, h1, h2⟩
+    exact ⟨i, hi, j, hj, hij, (h i (hPU hi)).symm.trans h1, (h j (hPU hj)).symm.trans h2⟩
+  · rintro ⟨i, hi, j, hj, hij, h1, h2⟩
+    exact ⟨i, hi, j, hj, hij, (h i (hPU hi)).trans h1, (h j (hPU hj)).trans h2⟩
+
+/-- A quartet's coloring depends only on the colors of its taxa. -/
+theorem isColoredQuartet_of_eqOn {s : QuartetTree X} (h : ∀ a ∈ s.taxa, col a = col' a)
+    {x : Color} (hs : IsColoredQuartet col x s) : IsColoredQuartet col' x s := by
+  obtain ⟨P, hP, hPx, ⟨b, hb, hcb⟩, ⟨c, hc, hcc⟩⟩ := hs
+  exact ⟨P, hP, fun a ha => (h a (s.subset_taxa hP ha)).symm.trans (hPx a ha),
+    ⟨b, hb, (h b (sdiff_subset hb)).symm.trans hcb⟩,
+    ⟨c, hc, (h c (sdiff_subset hc)).symm.trans hcc⟩⟩
+
+/-- The counters of Table S1 at `w` depend only on the colors of the leaves below `w`. -/
+theorem nodeCorrect_congr [Fintype X] (h : ∀ i ∈ U, col i = col' i) {c : Counters}
+    (hc : NodeCorrect G col U c) : NodeCorrect G col' U c := by
+  have h1 : ∀ x, counterOne G col U x = counterOne G col' U x := fun x => by
+    rw [counterOne, counterOne, coloredIn_congr h]
+  have h2 : ∀ x y, counterPlus G col U x y = counterPlus G col' U x y := fun x y => by
+    rw [counterPlus, counterPlus, colorPairs_congr h]
+  have h3 : ∀ x y, counterMinus G col U x y = counterMinus G col' U x y := fun x y => by
+    rw [counterMinus, counterMinus, colorPairs_congr h]
+  have h4 : ∀ x y z, counterThree G col U x y z = counterThree G col' U x y z := fun x y z => by
+    simp only [counterThree, colorPairs_congr h, coloredIn_congr h]
+  have h5 : ∀ x, counterFour G col U x = counterFour G col' U x := fun x => by
+    refine sum_congr rfl fun s _ => ?_
+    by_cases hm : G.IsMRCA U s.taxa
+    · have h' : ∀ a ∈ s.taxa, col a = col' a := fun a ha => h a (hm.2.1 ha)
+      by_cases hs : IsColoredQuartet col x s
+      · rw [ite_eq_left ⟨hs, hm⟩, ite_eq_left ⟨isColoredQuartet_of_eqOn h' hs, hm⟩]
+      · rw [ite_eq_right (fun h'' => hs h''.1), ite_eq_right (fun h'' => hs
+          (isColoredQuartet_of_eqOn (fun a ha => (h' a ha).symm) h''.1))]
+    · rw [ite_eq_right (fun h'' => hm h''.2), ite_eq_right (fun h'' => hm h''.2)]
+  refine ⟨fun he => ?_, fun x => (hc.2 x).trans (h5 x)⟩
+  have hc' := hc.1 he
+  exact ⟨fun x => (hc'.one x).trans (h1 x), fun x => (hc'.plus_self x).trans (h2 x x),
+    fun x => (hc'.plus_succ x).trans (h2 x _), fun x => (hc'.minus_self x).trans (h3 x x),
+    fun x => (hc'.minus_succ x).trans (h3 x _),
+    fun x y hxy => (hc'.three_self x y hxy).trans (h4 x x y),
+    fun x => (hc'.three_succ x).trans (h4 _ _ x)⟩
+
+end Congr
+
+end AlgorithmS1
+
+/-! ### `UpdateCounters` and `ColorLeafSet` keep the invariant -/
+
+section Invariant
+
+variable [Fintype X] [DecidableEq X] {k : ℕ}
+
+namespace AlgorithmS1
+
+/-- Lines 43-45 of Algorithm S1: the state of `UpdateCounters(leaf of j, X)` before
+`RecursiveUpdate`. -/
+noncomputable def leafUpdate (G : GeneTreeData X) (g : Fin k) (j : X) (x : Color) (σ : State X k) :
+    State X k :=
+  { σ with
+    ctr := Function.update σ.ctr g (Function.update (σ.ctr g) {j}
+      { σ.ctr g {j} with one := fun t => if t = x then Real.exp (-G.len {j}) else 0 })
+    color := Function.update σ.color g (Function.update (σ.color g) j (some x))
+    calls := Function.update σ.calls g (σ.calls g + 1)
+    visits := σ.visits + 1 }
+
+omit [Fintype X] in
+/-- `UpdateCounters` is `leafUpdate` followed by `RecursiveUpdate`. -/
+theorem updateCounters_eq (G : GeneTreeData X) (g : Fin k) (j : X) (x : Color) (σ : State X k) :
+    updateCounters G g j x σ = recursiveUpdate G g j true G.tree (leafUpdate G g j x σ) := rfl
+
+omit [Fintype X] in
+/-- `UpdateCounters` colors the leaf `j` of the gene tree `g` with `X`, and keeps the table; it
+counts one call on `g`. -/
+theorem updateCounters_color_W_calls (G : GeneTreeData X) (g : Fin k) (j : X) (x : Color)
+    (σ : State X k) :
+    (updateCounters G g j x σ).color =
+        Function.update σ.color g (Function.update (σ.color g) j (some x)) ∧
+      (updateCounters G g j x σ).W = σ.W ∧
+      (updateCounters G g j x σ).calls = Function.update σ.calls g (σ.calls g + 1) := by
+  rw [updateCounters_eq]
+  obtain ⟨h1, h2, h3⟩ := recursiveUpdate_color_W_calls G g j G.tree true (leafUpdate G g j x σ)
+  exact ⟨h1, h2, h3⟩
+
+end AlgorithmS1
+
+/-- The invariant gives the correctness of the counters of every node. -/
+theorem Inv.nodeCorrect {𝒢 : Fin k → GeneTreeData X} {σ : State X k} (hσ : Inv 𝒢 σ) (g : Fin k)
+    {U : Finset X} (hU : U ∈ (𝒢 g).tree.clusters) :
+    NodeCorrect (𝒢 g) (σ.color g) U (σ.ctr g U) :=
+  ⟨fun he => hσ.edges g U he, hσ.four g U hU⟩
+
+/-- The invariant from the correctness of the counters of every node and `Q = fourSum`. -/
+theorem Inv.of_nodeCorrect {𝒢 : Fin k → GeneTreeData X} {σ : State X k}
+    (h : ∀ g, ∀ U ∈ (𝒢 g).tree.clusters, NodeCorrect (𝒢 g) (σ.color g) U (σ.ctr g U))
+    (hQ : σ.Q = fourSum 𝒢 σ) : Inv 𝒢 σ :=
+  ⟨fun g U hU => (h g U (mem_clusters_of_mem_edges hU)).1 hU,
+    fun g U hU x => (h g U hU).2 x, hQ⟩
+
+namespace AlgorithmS1
+
+omit [Fintype X] in
+/-- `fourSum` depends only on the counters `w_{XX|YZ}`. -/
+theorem fourSum_congr (𝒢 : Fin k → GeneTreeData X) {σ σ' : State X k}
+    (h : ∀ g U, (σ'.ctr g U).four = (σ.ctr g U).four) : fourSum 𝒢 σ' = fourSum 𝒢 σ := by
+  simp only [fourSum, h]
+
+end AlgorithmS1
+
+end Invariant
+
+section Proposition5
+
+variable [Fintype X] [DecidableEq X] {k : ℕ}
+
 /-- The initial state satisfies the invariant: no leaf is colored and every counter is `0`. -/
 theorem Inv.init (𝒢 : Fin k → GeneTreeData X) : Inv 𝒢 (State.init : State X k) := by
-  sorry
+  have hc : ∀ (U : Finset X) (x : Color), coloredIn (fun _ => none) U x = ∅ := fun U x =>
+    filter_false_of_mem fun _ _ h => by simp at h
+  have hp : ∀ (U : Finset X) (x y : Color), colorPairs (fun _ => none) U x y = ∅ := fun U x y =>
+    filter_false_of_mem fun _ _ ⟨_, _, _, _, _, h, _⟩ => by simp at h
+  have h4 : ∀ (G : GeneTreeData X) (U : Finset X) (x : Color),
+      counterFour G (fun _ => none) U x = 0 := fun G U x =>
+    sum_eq_zero fun s _ => ite_eq_right fun ⟨⟨_, _, _, _, ⟨c, _, hc⟩⟩, _⟩ => by simp at hc
+  refine ⟨fun g U _ => ⟨fun x => ?_, fun x => ?_, fun x => ?_, fun x => ?_, fun x => ?_,
+    fun x y _ => ?_, fun x => ?_⟩, fun g U _ x => ?_, ?_⟩ <;>
+    simp [State.init, Counters.zero, counterOne, counterPlus, counterMinus, counterThree, hc, hp,
+      h4]
 
 /-- `UpdateCounters` keeps the invariant, for the coloring with the leaf `j` of `G` recolored. -/
 theorem Inv.updateCounters {𝒢 : Fin k → GeneTreeData X} (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
     {σ : State X k} (hσ : Inv 𝒢 σ) {g : Fin k} {j : X} (hj : j ∈ (𝒢 g).leafSet) (x : Color) :
     Inv 𝒢 (updateCounters (𝒢 g) g j x σ) := by
-  sorry
+  rw [updateCounters_eq]
+  set σ₁ := leafUpdate (𝒢 g) g j x σ with hσ₁
+  have hcolg : σ₁.color g = Function.update (σ.color g) j (some x) := by
+    simp [σ₁, leafUpdate]
+  have hcolne : ∀ g' ≠ g, σ₁.color g' = σ.color g' := fun g' hg' => by
+    simp [σ₁, leafUpdate, Function.update_of_ne hg']
+  have hctrne : ∀ g' U, g' ≠ g ∨ U ≠ {j} → σ₁.ctr g' U = σ.ctr g' U := by
+    rintro g' U (hg' | hU)
+    · simp [σ₁, leafUpdate, Function.update_of_ne hg']
+    · by_cases hg' : g' = g
+      · subst hg'
+        simp [σ₁, leafUpdate, Function.update_of_ne hU]
+      · simp [σ₁, leafUpdate, Function.update_of_ne hg']
+  have hctrj : σ₁.ctr g {j} = { σ.ctr g {j} with
+      one := fun t => if t = x then Real.exp (-(𝒢 g).len {j}) else 0 } := by
+    simp [σ₁, leafUpdate]
+  have hfour : ∀ g' U, (σ₁.ctr g' U).four = (σ.ctr g' U).four := by
+    intro g' U
+    by_cases h : g' = g ∧ U = {j}
+    · obtain ⟨rfl, rfl⟩ := h
+      rw [hctrj]
+    · rw [hctrne g' U (not_and_or.1 h)]
+  have hjU : {j} ∈ (𝒢 g).tree.clusters := singleton_mem_clusters hj
+  have hpre : ∀ U ∈ (𝒢 g).tree.clusters, (j ∉ U ∨ U = {j}) →
+      NodeCorrect (𝒢 g) (σ₁.color g) U (σ₁.ctr g U) := by
+    rintro U hU (hjU' | rfl)
+    · rw [hctrne g U (Or.inr fun e => hjU' (e ▸ mem_singleton_self j)), hcolg]
+      exact nodeCorrect_congr (fun i hi => (Function.update_of_ne
+        (fun e : i = j => hjU' (e ▸ hi)) _ _).symm) (hσ.nodeCorrect g hU)
+    · rw [hctrj, hcolg]
+      have hz := fun a b d => counter_leaf_eq_zero (G := 𝒢 g) (σ.color g) j a b d
+      have hz' := fun a b d =>
+        counter_leaf_eq_zero (G := 𝒢 g) (Function.update (σ.color g) j (some x)) j a b d
+      have hc := hσ.nodeCorrect g hU
+      refine ⟨fun he => ?_, fun a => ?_⟩
+      · have hc' := hc.1 he
+        refine ⟨fun t => ?_, fun a => ?_, fun a => ?_, fun a => ?_, fun a => ?_,
+          fun a b _ => ?_, fun a => ?_⟩
+        · rw [counterOne_leaf _ he, Function.update_self]
+          simp only [Option.some.injEq, eq_comm]
+        · rw [hc'.plus_self, (hz a a a).1, (hz' a a a).1]
+        · rw [hc'.plus_succ, (hz a (a + 1) a).1, (hz' a (a + 1) a).1]
+        · rw [hc'.minus_self, (hz a a a).2.1, (hz' a a a).2.1]
+        · rw [hc'.minus_succ, (hz a (a + 1) a).2.1, (hz' a (a + 1) a).2.1]
+        · rw [hc'.three_self a b ‹_›, (hz a a b).2.2.1, (hz' a a b).2.2.1]
+        · rw [hc'.three_succ, (hz (a + 1) (a + 2) a).2.2.1, (hz' (a + 1) (a + 2) a).2.2.1]
+      · rw [hc.2 a, (hz a a a).2.2.2, (hz' a a a).2.2.2]
+  have hroot : (𝒢 g).tree.leafSet ∈ (𝒢 g).edges ↔ true = false :=
+    ⟨fun h => absurd h (by simp [GeneTreeData.edges]), fun h => absurd h (by decide)⟩
+  have hcorr := recursiveUpdate_correct (G := 𝒢 g) (g := g) (hG g) j (𝒢 g).tree true σ₁
+    (List.Subset.refl _) subset_rfl hj hroot hpre
+  have hcol' := (recursiveUpdate_color_W_calls (𝒢 g) g j (𝒢 g).tree true σ₁).1
+  refine Inv.of_nodeCorrect (fun g' U hU => ?_) ?_
+  · by_cases hg : g' = g
+    · subst hg
+      rw [hcol']
+      exact hcorr U hU
+    · rw [recursiveUpdate_ctr_of_notMem _ _ _ _ _ _ (Or.inl hg), hcol', hctrne g' U (Or.inl hg),
+        hcolne g' hg]
+      exact hσ.nodeCorrect g' hU
+  · have h1 := recursiveUpdate_Q_sub (𝒢 g) g 𝒢 j (𝒢 g).tree subset_rfl true σ₁
+    have h2 : σ₁.Q = σ.Q := rfl
+    have h3 := fourSum_congr 𝒢 hfour
+    have h4 : σ.Q = fourSum 𝒢 σ := hσ.Q_eq
+    linarith
+
+namespace AlgorithmS1
+
+/-- One step of `ColorLeafSet` (line 11): `W[T] ← UpdateCounters(leaf of j in G, X)`. -/
+noncomputable def colorStep (𝒢 : Fin k → GeneTreeData X) (x : Color)
+    (T : Option (Tripartition X)) (g : Fin k) (σ : State X k) (j : X) : State X k :=
+  let σ' := updateCounters (𝒢 g) g j x σ
+  match T with
+  | some t => { σ' with W := Function.update σ'.W t (some σ'.Q) }
+  | none => σ'
+
+omit [Fintype X] in
+/-- `ColorLeafSet` is a fold of `colorStep` over the gene trees and their leaves in `L*`. -/
+theorem colorLeafSet_eq (𝒢 : Fin k → GeneTreeData X) (L : Finset X) (x : Color)
+    (T : Option (Tripartition X)) (σ : State X k) :
+    colorLeafSet 𝒢 L x T σ = (List.finRange k).foldl (fun σ g =>
+      (L ∩ (𝒢 g).leafSet).toList.foldl (colorStep 𝒢 x T g) σ) σ := rfl
+
+omit [Fintype X] in
+/-- A step of `ColorLeafSet` changes the counters, the coloring, `Q` and the numbers of calls as
+`UpdateCounters` does. -/
+theorem colorStep_eq (𝒢 : Fin k → GeneTreeData X) (x : Color) (T : Option (Tripartition X))
+    (g : Fin k) (σ : State X k) (j : X) :
+    (colorStep 𝒢 x T g σ j).ctr = (updateCounters (𝒢 g) g j x σ).ctr ∧
+      (colorStep 𝒢 x T g σ j).color = (updateCounters (𝒢 g) g j x σ).color ∧
+      (colorStep 𝒢 x T g σ j).Q = (updateCounters (𝒢 g) g j x σ).Q ∧
+      (colorStep 𝒢 x T g σ j).calls = (updateCounters (𝒢 g) g j x σ).calls := by
+  cases T <;> exact ⟨rfl, rfl, rfl, rfl⟩
+
+end AlgorithmS1
+
+/-- A step of `ColorLeafSet` keeps the invariant. -/
+theorem Inv.colorStep {𝒢 : Fin k → GeneTreeData X} (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
+    {σ : State X k} (hσ : Inv 𝒢 σ) (x : Color) (T : Option (Tripartition X)) {g : Fin k} {j : X}
+    (hj : j ∈ (𝒢 g).leafSet) : Inv 𝒢 (colorStep 𝒢 x T g σ j) := by
+  have h := hσ.updateCounters hG hj x
+  obtain ⟨h1, h2, h3, -⟩ := colorStep_eq 𝒢 x T g σ j
+  exact ⟨fun g U hU => h1 ▸ h2 ▸ h.edges g U hU, fun g U hU => h1 ▸ h2 ▸ h.four g U hU,
+    h1 ▸ h3 ▸ h.Q_eq⟩
+
+namespace AlgorithmS1
+
+omit [Fintype X] in
+/-- A step of `ColorLeafSet` colors the leaf `j` of `g` with `X`. -/
+theorem colorStep_color (𝒢 : Fin k → GeneTreeData X) (x : Color) (T : Option (Tripartition X))
+    (g : Fin k) (σ : State X k) (j : X) :
+    (colorStep 𝒢 x T g σ j).color =
+      Function.update σ.color g (Function.update (σ.color g) j (some x)) := by
+  rw [(colorStep_eq 𝒢 x T g σ j).2.1, (updateCounters_color_W_calls (𝒢 g) g j x σ).1]
+
+omit [Fintype X] in
+/-- A step of `ColorLeafSet` counts one call of `UpdateCounters` on `g`. -/
+theorem colorStep_calls (𝒢 : Fin k → GeneTreeData X) (x : Color) (T : Option (Tripartition X))
+    (g : Fin k) (σ : State X k) (j : X) :
+    (colorStep 𝒢 x T g σ j).calls = Function.update σ.calls g (σ.calls g + 1) := by
+  rw [(colorStep_eq 𝒢 x T g σ j).2.2.2, (updateCounters_color_W_calls (𝒢 g) g j x σ).2.2]
+
+omit [Fintype X] in
+/-- A step of `ColorLeafSet` with the tripartition `T` assigns the table only at `T`. -/
+theorem colorStep_W_of_ne (𝒢 : Fin k → GeneTreeData X) (x : Color) {T : Option (Tripartition X)}
+    {t : Tripartition X} (ht : T ≠ some t) (g : Fin k) (σ : State X k) (j : X) :
+    (colorStep 𝒢 x T g σ j).W t = σ.W t := by
+  have hW := (updateCounters_color_W_calls (𝒢 g) g j x σ).2.1
+  cases T with
+  | none => exact congrFun hW t
+  | some t' =>
+    have : t ≠ t' := fun e => ht (e ▸ rfl)
+    simp only [colorStep, Function.update_of_ne this, hW]
+
+omit [Fintype X] in
+/-- A step of `ColorLeafSet` with the tripartition `T` sets `W[T]` to the returned `Q`. -/
+theorem colorStep_W_self (𝒢 : Fin k → GeneTreeData X) (x : Color) (t : Tripartition X)
+    (g : Fin k) (σ : State X k) (j : X) :
+    (colorStep 𝒢 x (some t) g σ j).W t = some (colorStep 𝒢 x (some t) g σ j).Q := by
+  simp only [colorStep, Function.update_self]
+
+omit [Fintype X] in
+/-- The coloring after `ColorLeafSet`'s steps on the leaves `js` of `g`. -/
+theorem foldl_colorStep_color (𝒢 : Fin k → GeneTreeData X) (x : Color)
+    (T : Option (Tripartition X)) (g : Fin k) (js : List X) (σ : State X k) :
+    (js.foldl (colorStep 𝒢 x T g) σ).color =
+      Function.update σ.color g (fun i => if i ∈ js then some x else σ.color g i) := by
+  induction js generalizing σ with
+  | nil => simp
+  | cons j js ih =>
+    rw [List.foldl_cons, ih, colorStep_color, Function.update_idem]
+    congr 1
+    funext i
+    simp only [Function.update_self, List.mem_cons]
+    by_cases hi : i ∈ js
+    · simp [hi]
+    · by_cases hij : i = j
+      · subst hij
+        simp
+      · simp [hi, hij]
+
+omit [Fintype X] in
+/-- The numbers of calls after `ColorLeafSet`'s steps on the leaves `js` of `g`. -/
+theorem foldl_colorStep_calls (𝒢 : Fin k → GeneTreeData X) (x : Color)
+    (T : Option (Tripartition X)) (g : Fin k) (js : List X) (σ : State X k) :
+    (js.foldl (colorStep 𝒢 x T g) σ).calls =
+      Function.update σ.calls g (σ.calls g + js.length) := by
+  induction js generalizing σ with
+  | nil => simp
+  | cons j js ih =>
+    rw [List.foldl_cons, ih, colorStep_calls, Function.update_idem, Function.update_self,
+      List.length_cons, add_assoc, add_comm 1 js.length]
+
+omit [Fintype X] in
+/-- The coloring after `ColorLeafSet`'s steps on the gene trees `gs`. -/
+theorem foldl_colorLeafSet_color (𝒢 : Fin k → GeneTreeData X) (L : Finset X) (x : Color)
+    (T : Option (Tripartition X)) (gs : List (Fin k)) (hgs : gs.Nodup) (σ : State X k)
+    (g' : Fin k) :
+    (gs.foldl (fun σ g => (L ∩ (𝒢 g).leafSet).toList.foldl (colorStep 𝒢 x T g) σ) σ).color g' =
+      if g' ∈ gs then recolor (σ.color g') (L ∩ (𝒢 g').leafSet) x else σ.color g' := by
+  induction gs generalizing σ with
+  | nil => simp
+  | cons g gs ih =>
+    rw [List.foldl_cons, ih (List.nodup_cons.1 hgs).2, foldl_colorStep_color]
+    by_cases hg : g' = g
+    · subst hg
+      have : g' ∉ gs := (List.nodup_cons.1 hgs).1
+      simp only [this, ite_false, List.mem_cons, true_or, ite_true, Function.update_self]
+      funext i
+      simp [recolor]
+    · simp [hg]
+
+omit [Fintype X] in
+/-- The numbers of calls after `ColorLeafSet`'s steps on the gene trees `gs`. -/
+theorem foldl_colorLeafSet_calls (𝒢 : Fin k → GeneTreeData X) (L : Finset X) (x : Color)
+    (T : Option (Tripartition X)) (gs : List (Fin k)) (hgs : gs.Nodup) (σ : State X k)
+    (g' : Fin k) :
+    (gs.foldl (fun σ g => (L ∩ (𝒢 g).leafSet).toList.foldl (colorStep 𝒢 x T g) σ) σ).calls g' =
+      if g' ∈ gs then σ.calls g' + (L ∩ (𝒢 g').leafSet).card else σ.calls g' := by
+  induction gs generalizing σ with
+  | nil => simp
+  | cons g gs ih =>
+    rw [List.foldl_cons, ih (List.nodup_cons.1 hgs).2, foldl_colorStep_calls]
+    by_cases hg : g' = g
+    · subst hg
+      have : g' ∉ gs := (List.nodup_cons.1 hgs).1
+      simp [this, Function.update_self, length_toList]
+    · simp [hg]
+
+omit [Fintype X] in
+/-- When `L*` meets the leaves of some gene tree, `ColorLeafSet` with the tripartition `T` leaves
+`W[T]` equal to the final `Q`. -/
+theorem colorLeafSet_W_self (𝒢 : Fin k → GeneTreeData X) {L : Finset X} (x : Color)
+    (t : Tripartition X) (σ : State X k) (hmeet : ∃ g, (L ∩ (𝒢 g).leafSet).Nonempty) :
+    (Wastral.colorLeafSet 𝒢 L x (some t) σ).W t =
+      some (Wastral.colorLeafSet 𝒢 L x (some t) σ).Q := by
+  rw [colorLeafSet_eq]
+  have hpres : ∀ (g : Fin k) (σ' : State X k), σ'.W t = some σ'.Q →
+      ((L ∩ (𝒢 g).leafSet).toList.foldl (colorStep 𝒢 x (some t) g) σ').W t =
+        some ((L ∩ (𝒢 g).leafSet).toList.foldl (colorStep 𝒢 x (some t) g) σ').Q :=
+    fun g σ' hσ' => List.foldl_invariant (fun σ'' : State X k => σ''.W t = some σ''.Q) _ _ _ hσ'
+      fun σ'' j _ _ => colorStep_W_self 𝒢 x t g σ'' j
+  obtain ⟨g, hg⟩ := hmeet
+  refine List.foldl_of_exists (fun σ' : State X k => σ'.W t = some σ'.Q) _ _ _
+    ⟨g, List.mem_finRange g, fun σ' => ?_⟩ fun σ' g _ hσ' => hpres g σ' hσ'
+  obtain ⟨j, hj⟩ := hg
+  exact List.foldl_of_exists (fun σ'' : State X k => σ''.W t = some σ''.Q) _ _ _
+    ⟨j, mem_toList.2 hj, fun σ'' => colorStep_W_self 𝒢 x t g σ'' j⟩
+    fun σ'' j _ _ => colorStep_W_self 𝒢 x t g σ'' j
+
+end AlgorithmS1
 
 /-- `ColorLeafSet` keeps the invariant. -/
 theorem Inv.colorLeafSet {𝒢 : Fin k → GeneTreeData X} (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
     {σ : State X k} (hσ : Inv 𝒢 σ) (L : Finset X) (x : Color) (T : Option (Tripartition X)) :
     Inv 𝒢 (colorLeafSet 𝒢 L x T σ) := by
-  sorry
+  rw [colorLeafSet_eq]
+  refine List.foldl_invariant _ _ _ _ hσ fun σ' g _ hσ' => ?_
+  refine List.foldl_invariant _ _ _ _ hσ' fun σ'' j hj hσ'' => ?_
+  exact hσ''.colorStep hG x T (mem_inter.1 (mem_toList.1 hj)).2
 
 /-- Under the invariant, `Q = Σ_G Σ_{h,i,j,k} w_G(hi|jk)` (Table S1) for the current coloring. -/
 theorem Inv.Q_eq_counterQ {𝒢 : Fin k → GeneTreeData X} (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
     {σ : State X k} (hσ : Inv 𝒢 σ) : σ.Q = ∑ g, counterQ (𝒢 g) (σ.color g) := by
-  sorry
+  rw [hσ.Q_eq]
+  refine sum_congr rfl fun g _ => ?_
+  rw [counterQ_eq_sum_counterFour _ (hG g)]
+  exact sum_congr rfl fun U hU => sum_congr rfl fun x _ => hσ.four g U hU x
 
+set_option linter.unusedSectionVars false in
 /-- `ColorLeafSet(L*, X, ·)` colors the leaves of the species of `L*` with `X` in every gene
 tree. -/
 theorem colorLeafSet_color (𝒢 : Fin k → GeneTreeData X) (L : Finset X) (x : Color)
     (T : Option (Tripartition X)) (σ : State X k) (g : Fin k) :
     (colorLeafSet 𝒢 L x T σ).color g = recolor (σ.color g) (L ∩ (𝒢 g).leafSet) x := by
-  sorry
+  rw [colorLeafSet_eq, foldl_colorLeafSet_color _ _ _ _ _ (List.nodup_finRange k),
+    ite_eq_left (List.mem_finRange g)]
 
+set_option linter.unusedSectionVars false in
 /-- `ColorLeafSet(L*, X, ·)` calls `UpdateCounters` once for each leaf of `L*` in each gene tree. -/
 theorem colorLeafSet_calls (𝒢 : Fin k → GeneTreeData X) (L : Finset X) (x : Color)
     (T : Option (Tripartition X)) (σ : State X k) (g : Fin k) :
     (colorLeafSet 𝒢 L x T σ).calls g = σ.calls g + (L ∩ (𝒢 g).leafSet).card := by
-  sorry
+  rw [colorLeafSet_eq, foldl_colorLeafSet_calls _ _ _ _ _ (List.nodup_finRange k),
+    ite_eq_left (List.mem_finRange g)]
 
+set_option linter.unusedSectionVars false in
 /-- `ColorLeafSet` with the tripartition `T` assigns the table only at `T`. -/
 theorem colorLeafSet_W_of_ne (𝒢 : Fin k → GeneTreeData X) (L : Finset X) (x : Color)
     (T : Option (Tripartition X)) (σ : State X k) {t : Tripartition X} (ht : T ≠ some t) :
     (colorLeafSet 𝒢 L x T σ).W t = σ.W t := by
-  sorry
+  rw [colorLeafSet_eq]
+  refine List.foldl_invariant (fun σ' : State X k => σ'.W t = σ.W t) _ _ _ rfl
+    fun σ' g _ hσ' => ?_
+  refine List.foldl_invariant (fun σ'' : State X k => σ''.W t = σ.W t) _ _ _ hσ'
+    fun σ'' j _ hσ'' => ?_
+  exact (colorStep_W_of_ne 𝒢 x ht g σ'' j).trans hσ''
 
+set_option linter.unusedSectionVars false in
 /-- When `L*` meets the leaves of no gene tree, `ColorLeafSet` makes no call to `UpdateCounters` and
 assigns nothing: `W[T]` is unassigned if it was. This is the case that Proposition 5 has to
 exclude. -/
 theorem colorLeafSet_W_of_forall_disjoint (𝒢 : Fin k → GeneTreeData X) {L : Finset X}
     (hL : ∀ g, Disjoint L (𝒢 g).leafSet) (x : Color) (T : Option (Tripartition X))
     (σ : State X k) : (colorLeafSet 𝒢 L x T σ).W = σ.W := by
-  sorry
+  rw [colorLeafSet_eq]
+  refine List.foldl_invariant (fun σ' : State X k => σ'.W = σ.W) _ _ _ rfl
+    fun σ' g _ hσ' => ?_
+  rw [disjoint_iff_inter_eq_empty.1 (hL g), toList_empty, List.foldl_nil]
+  exact hσ'
 
 /-- **Proposition 5** (`supp:prop5`). After `ColorLeafSet(L*, X, T, 𝒢, W)` with a tripartition
 `T ≠ ∅`, from a state satisfying the invariant, when coloring `L*` with `X` makes the coloring match
@@ -1648,7 +2555,13 @@ theorem colorLeafSet_W_eq {𝒢 : Fin k → GeneTreeData X} (hG : ∀ g, (𝒢 g
     (hpre : ∀ g, Matches (𝒢 g) (recolor (σ.color g) L x) t)
     (hmeet : ∃ g, (L ∩ (𝒢 g).leafSet).Nonempty) :
     (colorLeafSet 𝒢 L x (some t) σ).W t = some (tripartitionScore 𝒢 t) := by
-  sorry
+  rw [colorLeafSet_W_self 𝒢 x t σ hmeet, (hσ.colorLeafSet hG L x (some t)).Q_eq_counterQ hG]
+  congr 1
+  refine sum_congr rfl fun g _ => ?_
+  rw [colorLeafSet_color]
+  refine counterQ_eq_tripartitionWeight fun j hj c => ?_
+  rw [← hpre g j hj c]
+  simp only [recolor, mem_inter, hj, and_true]
 
 end Proposition5
 

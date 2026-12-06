@@ -6,10 +6,11 @@ public import Wastral.Score.Defs
 # The clusters of a rooted gene tree
 
 Facts on the clusters of a rooted binary gene tree (`Phylogenetics.GeneTree`) with distinct leaf
-labels, for the counters of Algorithm S1 (`Wastral.Algorithm.Counters`): its clusters are nonempty
-and form a laminar family (`clusters_laminar`), and the subtrees `l`, `r` below an internal node have disjoint
-clusters `L`, `R` such that every cluster of the tree lies in `L`, lies in `R`, contains `L ∪ R`
-or is disjoint from it (`IsChildPair`, `isChildPair_of_mem_internalNodes`).
+labels, for the counters of Algorithm S1 (`Wastral.Algorithm.Counters`), in the namespace
+`Wastral.GeneTreeClusters`: the clusters are nonempty and form a laminar family
+(`clusters_laminar`), and the subtrees `l`, `r` below an internal node have disjoint clusters `L`,
+`R` such that every cluster of the tree lies in `L`, lies in `R`, contains `L ∪ R` or is disjoint
+from it (`IsChildPair`, `isChildPair_of_mem_internalNodes`).
 -/
 
 @[expose] public section
@@ -17,6 +18,8 @@ or is disjoint from it (`IsChildPair`, `isChildPair_of_mem_internalNodes`).
 open Finset Phylogenetics
 
 namespace Wastral
+
+namespace GeneTreeClusters
 
 variable {X : Type*} [DecidableEq X]
 
@@ -87,8 +90,8 @@ theorem clusters_laminar {t : GeneTree X} (ht : t.leaves.Nodup) {U V : Finset X}
     · exact Or.inr (Or.inr (hd.mono (sub hV) (sub hU)).symm)
     · exact ihr ht.2.1 hU hV
 
-/-- The subtree `node l r` at an internal node `(l, r)` of a gene tree: its clusters and its internal
-nodes are those of the gene tree, and its leaves are a block of the gene tree's leaves. -/
+/-- The clusters and the internal nodes of the subtree `node l r` at an internal node `(l, r)` of a
+gene tree are clusters and internal nodes of the gene tree. -/
 theorem subtree_of_mem_internalNodes {t l r : GeneTree X} (h : (l, r) ∈ t.internalNodes) :
     (GeneTree.node l r).clusters ⊆ t.clusters ∧
       (GeneTree.node l r).internalNodes ⊆ t.internalNodes := by
@@ -119,17 +122,10 @@ theorem nodup_of_mem_internalNodes {t l r : GeneTree X} (ht : t.leaves.Nodup)
     (h : (l, r) ∈ t.internalNodes) : (GeneTree.node l r).leaves.Nodup :=
   ht.sublist (GeneTree.leaves_infix_of_mem_internalNodes h).sublist
 
-namespace GeneTreeData
-
-variable (G : GeneTreeData X)
-
-theorem mem_edges {C : Finset X} : C ∈ G.edges ↔ C ≠ G.tree.leafSet ∧ C ∈ G.tree.clusters :=
-  mem_erase
-
-theorem mem_clusters_of_mem_edges {C : Finset X} (h : C ∈ G.edges) : C ∈ G.tree.clusters :=
+/-- An edge of a gene tree is a cluster of its rooted tree. -/
+theorem mem_clusters_of_mem_edges {G : GeneTreeData X} {C : Finset X} (h : C ∈ G.edges) :
+    C ∈ G.tree.clusters :=
   (mem_erase.1 h).2
-
-end GeneTreeData
 
 /-- `L` and `R` are the clusters of the two children of a node of the gene tree `G`: disjoint
 clusters other than the root's, whose union is a cluster, such that every cluster lies in `L`, lies
@@ -159,10 +155,10 @@ theorem symm (h : IsChildPair G L R) : IsChildPair G R L where
     · exact Or.inr (Or.inr (Or.inr (union_comm L R ▸ h1)))
 
 theorem left_nonempty (h : IsChildPair G L R) : L.Nonempty :=
-  nonempty_of_mem_clusters (G.mem_clusters_of_mem_edges h.left_mem)
+  nonempty_of_mem_clusters (mem_clusters_of_mem_edges h.left_mem)
 
 theorem right_nonempty (h : IsChildPair G L R) : R.Nonempty :=
-  nonempty_of_mem_clusters (G.mem_clusters_of_mem_edges h.right_mem)
+  nonempty_of_mem_clusters (mem_clusters_of_mem_edges h.right_mem)
 
 /-- A cluster that meets `L` but does not contain `L ∪ R` lies in `L`. -/
 theorem subset_left (h : IsChildPair G L R) {V : Finset X} (hV : V ∈ G.tree.clusters) {a : X}
@@ -209,7 +205,7 @@ theorem isChildPair_of_mem_internalNodes {G : GeneTreeData X} (hG : G.tree.leave
   have hUG := GeneTree.subset_leafSet_of_mem_clusters hU
   obtain ⟨a, ha⟩ := leafSet_nonempty l
   obtain ⟨b, hb⟩ := leafSet_nonempty r
-  refine ⟨hd, (G.mem_edges).2 ⟨fun e => ?_, hL⟩, (G.mem_edges).2 ⟨fun e => ?_, hR⟩, hU, ?_⟩
+  refine ⟨hd, mem_erase.2 ⟨fun e => ?_, hL⟩, mem_erase.2 ⟨fun e => ?_, hR⟩, hU, ?_⟩
   · exact disjoint_left.1 hd (e ▸ hUG (mem_union_right _ hb)) hb
   · exact disjoint_left.1 hd ha (e ▸ hUG (mem_union_left _ ha))
   · intro V hV
@@ -229,5 +225,7 @@ theorem isChildPair_of_mem_internalNodes {G : GeneTreeData X} (hG : G.tree.leave
         · exact h4
     · exact Or.inr (Or.inr (Or.inl h1))
     · exact Or.inr (Or.inr (Or.inr h1))
+
+end GeneTreeClusters
 
 end Wastral
