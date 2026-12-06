@@ -308,7 +308,93 @@ theorem integral_mul_variableWeight_sq_le (hS : S.IsValid) (hρ : IsRateLaw ν �
   calc _ ≤ _ := this
     _ = _ := by ring
 
+omit [MeasurableSpace Ω'] [IsProbabilityMeasure ν] in
+/-- `X_G² = w_G(ab|cd)² + w_G(ac|bd)²`: the two quartet trees are never displayed together. -/
+theorem variableX_sq (hS : S.IsValid) (p : Sources × Ω') :
+    S.variableX ρ p ^ 2 = (S.variableGeneTree ρ p).weightLength quartetABCD ^ 2 +
+      (S.variableGeneTree ρ p).weightLength quartetACBD ^ 2 := by
+  have h := delta_mul_delta_eq_zero (S.geneTree p.1).toGeneTreeData
+    ((S.geneTree_isValid hS).1 p.1).2
+  unfold variableX lengthGap
+  rw [variableWeight_eq, variableWeight_eq]
+  have : Real.exp (-(S.suGeneTree (ρ p.2) (S.geneTree p.1)).cherryLength quartetABCD) *
+      (S.geneTree p.1).toGeneTreeData.delta quartetABCD *
+      (Real.exp (-(S.suGeneTree (ρ p.2) (S.geneTree p.1)).cherryLength quartetACBD) *
+      (S.geneTree p.1).toGeneTreeData.delta quartetACBD) = 0 := by
+    rw [mul_mul_mul_comm, h, mul_zero]
+  nlinarith [this]
+
+/-- `X_G² = w_G(ab|cd)² + w_G(ac|bd)²` under the naive model. -/
+theorem naiveX_sq (hS : S.IsValid) (lam : ℝ) (ω : Sources) :
+    S.naiveX lam ω ^ 2 = (S.naiveGeneTree lam ω).weightLength quartetABCD ^ 2 +
+      (S.naiveGeneTree lam ω).weightLength quartetACBD ^ 2 := by
+  have h := delta_mul_delta_eq_zero (S.geneTree ω).toGeneTreeData ((S.geneTree_isValid hS).1 ω).2
+  unfold naiveX lengthGap
+  rw [naiveWeight_eq, naiveWeight_eq]
+  have : Real.exp (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength quartetABCD)) *
+      (S.geneTree ω).toGeneTreeData.delta quartetABCD *
+      (Real.exp (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength quartetACBD)) *
+      (S.geneTree ω).toGeneTreeData.delta quartetACBD) = 0 := by
+    rw [mul_mul_mul_comm, h, mul_zero]
+  nlinarith [this]
+
+/-- The length weights of the variable-rate model are integrable, and so are their squares. -/
+theorem integrable_variableWeight_pow (hS : S.IsValid) (hρ : IsRateLaw ν ρ lam ε)
+    (q : QuartetTree (Fin 4)) (k : ℕ) :
+    Integrable (fun p => (S.variableGeneTree ρ p).weightLength q ^ k) (sourcesLaw.prod ν) := by
+  have := S.integrable_mul_variableWeight_pow hS hρ q (F := fun _ => 1) measurable_const
+    (fun _ => zero_le_one) (fun _ => le_rfl) k
+  simpa using this
+
+/-- `X_G` of the variable-rate model is square integrable. -/
+theorem memLp_variableX (hS : S.IsValid) (hρ : IsRateLaw ν ρ lam ε) :
+    MemLp (S.variableX ρ) 2 (sourcesLaw.prod ν) := by
+  refine memLp_of_bounded (a := -1) (b := 1) ?_
+    (S.measurable_variableX hρ.measurable).aestronglyMeasurable 2
+  filter_upwards [S.ae_variableWeight_bounds hS hρ quartetABCD,
+    S.ae_variableWeight_bounds hS hρ quartetACBD] with p h1 h2
+  have d1 := delta_le_one (S.geneTree p.1).toGeneTreeData quartetABCD
+  have d2 := delta_le_one (S.geneTree p.1).toGeneTreeData quartetACBD
+  unfold variableX lengthGap
+  constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
+
+/-- `E[X_G] = E[w_G(ab|cd)] - E[w_G(ac|bd)]` under the variable-rate model. -/
+theorem integral_variableX (hS : S.IsValid) (hρ : IsRateLaw ν ρ lam ε) :
+    ∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν) =
+      ∫ p, (S.variableGeneTree ρ p).weightLength quartetABCD ∂(sourcesLaw.prod ν) -
+        ∫ p, (S.variableGeneTree ρ p).weightLength quartetACBD ∂(sourcesLaw.prod ν) := by
+  have h1 := S.integrable_variableWeight_pow hS hρ quartetABCD 1
+  have h2 := S.integrable_variableWeight_pow hS hρ quartetACBD 1
+  simp only [pow_one] at h1 h2
+  unfold variableX lengthGap
+  exact integral_sub h1 h2
+
+/-- `Var[X_G] = E[w_G(ab|cd)²] + E[w_G(ac|bd)²] - E[X_G]²` under the variable-rate model. -/
+theorem variance_variableX (hS : S.IsValid) (hρ : IsRateLaw ν ρ lam ε) :
+    variance (S.variableX ρ) (sourcesLaw.prod ν) =
+      ∫ p, (S.variableGeneTree ρ p).weightLength quartetABCD ^ 2 ∂(sourcesLaw.prod ν) +
+        ∫ p, (S.variableGeneTree ρ p).weightLength quartetACBD ^ 2 ∂(sourcesLaw.prod ν) -
+          (∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν)) ^ 2 := by
+  have h1 := S.integrable_variableWeight_pow hS hρ quartetABCD 2
+  have h2 := S.integrable_variableWeight_pow hS hρ quartetACBD 2
+  rw [variance_eq_sub (S.memLp_variableX hS hρ), ← integral_add h1 h2]
+  congr 2
+  funext p
+  exact S.variableX_sq hS p
+
 end Integrated
+
+/-- The three scenarios are exhaustive and disjoint: `δ₁ + δ₂ + δ₃ = 1`. -/
+theorem scenarioIndicator_add (ω : Sources) :
+    S.scenarioIndicator 1 ω + S.scenarioIndicator 2 ω + S.scenarioIndicator 3 ω = 1 := by
+  unfold scenarioIndicator
+  cases S <;> simp only [scenario] <;> split_ifs <;> simp_all
+
+theorem scenarioIndicator_nonneg (i : ℕ) (ω : Sources) : 0 ≤ S.scenarioIndicator i ω := by
+  unfold scenarioIndicator; split_ifs <;> norm_num
+
+theorem scenarioIndicator_le_one (i : ℕ) (ω : Sources) : S.scenarioIndicator i ω ≤ 1 := by
+  unfold scenarioIndicator; split_ifs <;> norm_num
 
 end QuartetSpeciesTree
 
