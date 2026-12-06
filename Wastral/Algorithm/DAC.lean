@@ -1991,6 +1991,21 @@ theorem eventually_log_add_one_sq_le_rpow {ε : ℝ} (hε : 0 < ε) :
       rw [← Real.rpow_natCast, ← Real.rpow_mul hn0]
       norm_num
 
+/-- The edge above a node of a rooted binary tree on at least two species is an edge of the tree. -/
+theorem edgeAt_mem_edgesOf {R : Finset (Finset X)} {C U : Finset X}
+    (hR : IsBinaryClusterTree univ C R) (hC : 2 ≤ C.card) (hU : U ∈ R) :
+    edgeAt R C U ∈ edgesOf R C := by
+  unfold edgeAt edgesOf
+  split_ifs with h
+  · obtain ⟨A, hA, B, hB, hAB, hABC, hch, -⟩ := childClusters_root hR hC
+    rw [hch]
+    have hAC : A ≠ C := fun h' => by
+      obtain ⟨y, hy⟩ := hR.nonempty B hB
+      exact disjoint_left.1 hAB (h' ▸ hABC ▸ mem_union_right _ hy) hy
+    refine mem_image.2 ⟨A, mem_erase.2 ⟨hAC, hA⟩, ?_⟩
+    rw [← hABC, union_sdiff_left, sdiff_eq_self_of_disjoint hAB.symm]
+  · exact mem_image.2 ⟨U, mem_erase.2 ⟨h, hU⟩, rfl⟩
+
 /-! ### Theorem 5 -/
 
 /-- **Theorem 5** (`thm:5`). When (6) holds, the running time of Algorithm S3 is `O(n^{1.5+ε} k H)`
@@ -2006,7 +2021,265 @@ theorem twoStepPlacement_cost {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) (r : �
           (∀ i j, (π i j).Nodup ∧ (π i j).toFinset = Ti i) →
           ((twoStepPlacement 𝒢 univ r Ti π).2 : ℝ) ≤
             C * r * (n : ℝ) ^ ((3 : ℝ) / 2 + ε) * ∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)) := by
-  sorry
+  set η := δ / (3 * (r + 1))
+  have hη : 0 < η := by positivity
+  set K := 1 / η
+  have hK : 0 < K := by positivity
+  set C₀ := 54 * K ^ 2 + 38 * K + 95
+  refine ⟨C₀ + 8, ?_⟩
+  have E2 : ∀ᶠ n : ℕ in atTop, 4 * (Real.log (4 / η) + 1) ≤ Real.sqrt n :=
+    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop _
+  have E3 : ∀ᶠ n : ℕ in atTop, 4 / η ≤ (n : ℝ) :=
+    tendsto_natCast_atTop_atTop.eventually_ge_atTop _
+  obtain ⟨N, hN⟩ := eventually_atTop.1 ((eventually_log_add_one_sq_le_rpow hε).and
+    (E2.and (E3.and (eventually_ge_atTop 4))))
+  refine ⟨N, fun n hn k 𝒢 Sstar hG hS h6 => ?_⟩
+  obtain ⟨hlogε, hsq, hnη, hn4⟩ := hN n hn
+  have hn1 : 1 ≤ n := by omega
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn1
+  have hX : 4 ≤ Fintype.card (Fin n) := by simpa using hn4
+  have hcov := GeneCondition6.exists_mem_leafSet hS h6 hX
+  set S := ∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)
+  have hS1 : 1 ≤ S := by
+    obtain ⟨g₀, -⟩ := hcov ⟨0, by omega⟩
+    have := single_le_sum (f := fun g => (treeHeight (𝒢 g).tree : ℝ) + 1)
+      (fun g _ => by positivity) (mem_univ g₀)
+    have : (0 : ℝ) ≤ treeHeight (𝒢 g₀).tree := Nat.cast_nonneg _
+    simp only [S] at *
+    linarith
+  obtain ⟨H, hH, hHS, hbin⟩ := hS
+  set sn := Real.sqrt n
+  have hsn0 : 0 < sn := Real.sqrt_pos.2 hn0
+  have hsn1 : 1 ≤ sn := by
+    rw [Real.le_sqrt zero_le_one hn0.le, one_pow]
+    exact_mod_cast hn1
+  set x := 3 * sn * Real.log n
+  have hx0 : 0 ≤ x := by have := Real.log_natCast_nonneg n; positivity
+  set m := ⌈x⌉₊
+  set G : Finset (Fin n) → Prop := fun T => 4 ≤ T.card ∧ (T.card : ℝ) < K * sn ∧
+    ¬ ∃ U ∈ H, ∃ V ∈ H, m ≤ (pathSpecies H U V).card ∧ Disjoint (pathSpecies H U V) T
+  -- the good event has probability at least `1 - 3 η`
+  have hbad : subsampleProb n (fun T => ¬ G T) ≤ 3 * η := by
+    refine (subsampleProb_mono n (F := fun T => T.card < 4 ∨ (K * sn ≤ T.card ∨
+      ∃ U ∈ H, ∃ V ∈ H, m ≤ (pathSpecies H U V).card ∧ Disjoint (pathSpecies H U V) T))
+      fun T hT => ?_).trans ?_
+    · simp only [G, not_and_or, not_le, not_lt, not_not] at hT
+      tauto
+    refine (subsampleProb_or_le n _ _).trans ?_
+    have h1 : subsampleProb n (fun T => T.card < 4) ≤ η := by
+      refine (subsampleProb_card_lt_four_le n).trans ?_
+      set p := 1 / sn
+      have hp0 : 0 ≤ p := by positivity
+      have hq0 : 0 ≤ 1 - p := by have := one_div_sqrt_le_one n; linarith
+      have hq : (1 - p) ^ (n / 4) ≤ Real.exp (-(p * (n / 4 : ℕ))) := by
+        rw [neg_mul_eq_neg_mul, Real.exp_mul_natCast]
+        exact pow_le_pow_left₀ hq0 (by linarith [Real.add_one_le_exp (-p)]) _
+      have hfl : (n : ℝ) - 3 ≤ 4 * ((n / 4 : ℕ) : ℝ) := by
+        have : n ≤ 4 * (n / 4) + 3 := by omega
+        have : (n : ℝ) ≤ 4 * ((n / 4 : ℕ) : ℝ) + 3 := by exact_mod_cast this
+        linarith
+      have hpn : sn / 4 - 1 ≤ p * (n / 4 : ℕ) := by
+        have hss : sn * sn = n := Real.mul_self_sqrt hn0.le
+        simp only [p]
+        rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ hsn0]
+        nlinarith
+      have hlog : Real.log (4 / η) ≤ sn / 4 - 1 := by linarith
+      calc 4 * (1 - p) ^ (n / 4) ≤ 4 * Real.exp (-(p * (n / 4 : ℕ))) := by linarith
+        _ ≤ 4 * Real.exp (-Real.log (4 / η)) := by
+          gcongr
+          linarith
+        _ = η := by
+          rw [Real.exp_neg, Real.exp_log (by positivity)]
+          field_simp
+    have h2 : subsampleProb n (fun T => K * sn ≤ T.card) ≤ η := by
+      refine (subsampleProb_card_ge_le n (by positivity)).trans (le_of_eq ?_)
+      simp only [K, sn]
+      field_simp
+    have h3 : subsampleProb n (fun T => ∃ U ∈ H, ∃ V ∈ H, m ≤ (pathSpecies H U V).card ∧
+        Disjoint (pathSpecies H U V) T) ≤ η := by
+      refine (subsampleProb_exists_pathSpecies_le_exp hn1 hH hbin x).trans ?_
+      have hxs : x / sn = 3 * Real.log n := by simp only [x]; field_simp
+      rw [hxs]
+      have : Real.exp (-(3 * Real.log n)) * n ^ 3 = 1 := by
+        rw [Real.exp_neg, Real.exp_ofNat_mul, Real.exp_log hn0]
+        field_simp
+      have h4n : 4 / (n : ℝ) ≤ η := by
+        rw [div_le_iff₀ hn0]
+        rw [div_le_iff₀ hη] at hnη
+        linarith
+      calc 4 * (n : ℝ) ^ 2 * Real.exp (-(3 * Real.log n))
+          = (4 : ℝ) / n * (Real.exp (-(3 * Real.log n)) * n ^ 3) := by field_simp
+        _ = (4 : ℝ) / n := by rw [this, mul_one]
+        _ ≤ η := h4n
+    have := subsampleProb_or_le n (fun T => K * sn ≤ T.card) (fun T => ∃ U ∈ H, ∃ V ∈ H,
+      m ≤ (pathSpecies H U V).card ∧ Disjoint (pathSpecies H U V) T)
+    linarith
+  have hgood : 1 - 3 * η ≤ subsampleProb n G := by
+    have := subsampleProb_add_not n G
+    linarith
+  -- the running time on the good event
+  have hcost : ∀ Ti : Fin r → Finset (Fin n), (∀ i, G (Ti i)) →
+      ∀ π : Fin r → ℕ → List (Fin n), (∀ i j, (π i j).Nodup ∧ (π i j).toFinset = Ti i) →
+        ((twoStepPlacement 𝒢 univ r Ti π).2 : ℝ) ≤
+          (C₀ + 8) * r * (n : ℝ) ^ ((3 : ℝ) / 2 + ε) * S := by
+    intro Ti hTi π hπ
+    have hr' : 0 < dacRounds (univ : Finset (Fin n)).card := by
+      rw [Finset.card_fin]
+      exact Nat.ceil_pos.2 hsn0
+    have hr'le : (dacRounds (univ : Finset (Fin n)).card : ℝ) ≤ sn + 1 := by
+      rw [Finset.card_fin]
+      exact (Nat.ceil_lt_add_one hsn0.le).le
+    set P := (n : ℝ) * sn * (Real.log n + 1) ^ 2 * S
+    have hround : ∀ i, ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).cost : ℝ) ≤
+        C₀ * P ∧
+        (tableDom (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table).card ≤
+          4 * (2 * n) := by
+      intro i
+      obtain ⟨ht4, htK, hnoC⟩ := hTi i
+      set t := (Ti i).card
+      have htn : t ≤ n := by simpa using card_le_univ (Ti i)
+      have hπi : ∀ j : Fin (dacRounds (univ : Finset (Fin n)).card), (π i j).Nodup ∧ (π i j).toFinset = Ti i :=
+        fun j => hπ i j
+      obtain ⟨hSi, -⟩ := naivePlacement_agrees hG ⟨H, hH, hHS, hbin⟩ h6 ht4 hr'
+        (fun j => π i j) hπi
+      have hc : ∀ e, t + ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e).length ≤
+          min (t + m) n := by
+        intro e
+        have hgr : ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e).Nodup ∧
+            ∀ j ∈ (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e,
+              j ∈ univ ∧ j ∉ Ti i ∧ _ :=
+          groupSpecies_spec (𝒢 := 𝒢) (naivePlacement 𝒢 (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).1
+            univ (Ti i) e
+        have hlen : t + ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e).length ≤
+            n := by
+          rw [← List.toFinset_card_of_nodup hgr.1]
+          have : ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e).toFinset ⊆
+              univ \ Ti i := fun j hj =>
+            Finset.mem_sdiff.2 ⟨mem_univ _, (hgr.2 j (List.mem_toFinset.1 hj)).2.1⟩
+          have hu : (univ \ Ti i).card = n - t := by
+            rw [card_sdiff_of_subset (subset_univ _), Finset.card_fin]
+          have := card_le_card this
+          rw [hu] at this
+          omega
+        refine le_min ?_ hlen
+        by_cases h : (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e = []
+        · rw [h]; simp
+        obtain ⟨j, hj⟩ := List.exists_mem_of_ne_nil _ h
+        obtain ⟨-, hjTi, hje⟩ := hgr.2 j hj
+        have hcov' : ∀ j, ∃ g, j ∈ (𝒢 g).leafSet := hcov
+        obtain ⟨hU, -, -, -⟩ := placeSpecies_spec hG ⟨H, hH, hHS, hbin⟩ h6 hcov' hSi hjTi
+          (naivePlacement_agrees hG ⟨H, hH, hHS, hbin⟩ h6 ht4 hr' (fun j => π i j) hπi).2
+        have he : e ∈ edgesOf (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).backbone
+            (Ti i) := by
+          rw [← hje]
+          exact edgeAt_mem_edgesOf hSi (by omega) hU
+        obtain ⟨U, hU', V, hV', hUV⟩ := dacRound_groups_eq_pathSpecies hG ⟨H, hH, hHS, hbin⟩ h6
+          ht4 hr' (fun j => π i j) hπi hH hbin hHS e he
+        have hlt : ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).groups e).length < m := by
+          rw [← List.toFinset_card_of_nodup hgr.1, hUV]
+          by_contra hge
+          refine hnoC ⟨U, hU', V, hV', not_lt.1 hge, ?_⟩
+          rw [← hUV, disjoint_left]
+          intro y hy
+          exact (hgr.2 y (List.mem_toFinset.1 hy)).2.1
+        omega
+      obtain ⟨hcost, hdom⟩ := dacRound_cost_le hG ⟨H, hH, hHS, hbin⟩ h6 ht4 hr' (fun j => π i j)
+        hπi hc
+      simp only [Fintype.card_fin] at hcost hdom
+      refine ⟨hcost.trans ?_, hdom⟩
+      refine dacRound_bound_le hS1 hK hn1 ht4 htn htK (min_le_right _ _) ?_ hr'le
+      have : ((min (t + m) n : ℕ) : ℝ) ≤ t + m := by exact_mod_cast min_le_left _ _
+      have hm : (m : ℝ) ≤ x + 1 := (Nat.ceil_lt_add_one hx0).le
+      linarith
+    -- adding up the rounds
+    have heq : ((twoStepPlacement 𝒢 univ r Ti π).2 : ℝ) =
+        ∑ i, ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).cost : ℝ) +
+          (dpCost (collectTables fun i =>
+            (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table) univ : ℝ) := by
+      simp only [twoStepPlacement, Nat.cast_add, Nat.cast_sum]
+    rw [heq]
+    have hdp : (dpCost (collectTables fun i =>
+        (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table) univ : ℝ) ≤
+        r * (8 * n) := by
+      have h1 := dpCost_le_card_dom (collectTables fun i =>
+        (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table) univ
+      have h2 := card_tableDom_collectTables_le fun i =>
+        (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table
+      have h3 : ∑ i : Fin r, (tableDom (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card)
+          (fun j => π i j)).table).card ≤ ∑ _i : Fin r, 4 * (2 * n) :=
+        sum_le_sum fun i _ => (hround i).2
+      rw [sum_const, Finset.card_fin r, smul_eq_mul,
+        show 4 * (2 * n) = 8 * n by ring] at h3
+      have : dpCost (collectTables fun i =>
+          (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table) univ ≤ r * (8 * n) := by
+        unfold tableDom at h2 h3
+        omega
+      exact_mod_cast this
+    have hsum : ∑ i, ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).cost : ℝ) ≤
+        r * (C₀ * P) := by
+      have := sum_le_sum fun i (_ : i ∈ univ) => (hround i).1
+      rwa [sum_const, Finset.card_fin r, nsmul_eq_mul] at this
+    have hL1 : 1 ≤ (Real.log n + 1) ^ 2 := by
+      have := Real.log_natCast_nonneg n
+      nlinarith
+    have hnP : (n : ℝ) ≤ P := by
+      simp only [P]
+      have h1 : (n : ℝ) * 1 ≤ n * sn := mul_le_mul_of_nonneg_left hsn1 hn0.le
+      have h2 : (n : ℝ) * sn * 1 ≤ n * sn * (Real.log n + 1) ^ 2 :=
+        mul_le_mul_of_nonneg_left hL1 (by positivity)
+      have h3 : (n : ℝ) * sn * (Real.log n + 1) ^ 2 * 1 ≤ n * sn * (Real.log n + 1) ^ 2 * S :=
+        mul_le_mul_of_nonneg_left hS1 (by positivity)
+      linarith
+    have hP : P ≤ (n : ℝ) ^ ((3 : ℝ) / 2 + ε) * S := by
+      have hpow : (n : ℝ) ^ ((3 : ℝ) / 2 + ε) = n * sn * (n : ℝ) ^ ε := by
+        rw [Real.rpow_add hn0, show (3 : ℝ) / 2 = 1 + 1 / 2 by norm_num, Real.rpow_add hn0,
+          Real.rpow_one, ← Real.sqrt_eq_rpow]
+      rw [hpow]
+      simp only [P]
+      have : (0 : ℝ) ≤ n * sn := by positivity
+      have hS0 : (0 : ℝ) ≤ S := by linarith
+      gcongr
+    have hr0 : (0 : ℝ) ≤ r := r.cast_nonneg
+    have hC0 : 0 ≤ C₀ := by positivity
+    calc ∑ i, ((dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).cost : ℝ) +
+          (dpCost (collectTables fun i =>
+            (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset (Fin n)).card) (fun j => π i j)).table) univ : ℝ)
+        ≤ r * (C₀ * P) + r * (8 * P) := by
+          have : (r : ℝ) * (8 * n) ≤ r * (8 * P) := by gcongr
+          linarith
+      _ = (C₀ + 8) * r * P := by ring
+      _ ≤ (C₀ + 8) * r * ((n : ℝ) ^ ((3 : ℝ) / 2 + ε) * S) := by gcongr
+      _ = (C₀ + 8) * r * (n : ℝ) ^ ((3 : ℝ) / 2 + ε) * S := by ring
+  -- independence of the rounds
+  have hPG : subsampleProb n G ≤ 1 := by
+    have := subsampleProb_add_not n G
+    have : 0 ≤ subsampleProb n (fun T => ¬ G T) := by
+      unfold subsampleProb
+      have hq0 : 0 ≤ 1 - 1 / Real.sqrt n := by have := one_div_sqrt_le_one n; linarith
+      exact sum_nonneg fun T _ => by positivity
+    linarith
+  calc 1 - δ ≤ 1 + r * (subsampleProb n G - 1) := by
+        have : (r : ℝ) * (3 * η) ≤ δ := by
+          have he : (r : ℝ) * (3 * η) = r * δ / (r + 1) := by
+            simp only [η]
+            field_simp
+          rw [he, div_le_iff₀ (by positivity)]
+          nlinarith
+        have : (r : ℝ) * (subsampleProb n G - 1) ≥ -(r * (3 * η)) := by
+          have : subsampleProb n G - 1 ≥ -(3 * η) := by linarith
+          have hr0 : (0 : ℝ) ≤ r := r.cast_nonneg
+          nlinarith
+        linarith
+    _ ≤ subsampleProb n G ^ r := by
+        have := one_add_mul_le_pow (a := subsampleProb n G - 1) (by
+          have : 0 ≤ subsampleProb n G := by
+            unfold subsampleProb
+            have hq0 : 0 ≤ 1 - 1 / Real.sqrt n := by have := one_div_sqrt_le_one n; linarith
+            exact sum_nonneg fun T _ => by positivity
+          linarith) r
+        simpa using this
+    _ = roundsProb n r (fun Ti => ∀ i, G (Ti i)) := (roundsProb_forall n r G).symm
+    _ ≤ _ := roundsProb_mono n r fun Ti hTi π hπ => hcost Ti hTi π hπ
 
 /-- **`O(n^{2.5+ε} k)`** (`opt:2.5`, Methods "Optimization Algorithm": "This strategy improves the
 running time to `O(n^{2.5+ϵ}k)` under some assumptions"): Theorem 5 with `H_G < n`. -/
