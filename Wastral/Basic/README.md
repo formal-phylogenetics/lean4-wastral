@@ -24,7 +24,9 @@ that a second repository of the collection needs moves up the tree, to the lowes
 | `Probability/Distributions/Beta.lean` | the beta integral, and the mean and variance of the beta law |
 | `Probability/Distributions/Exponential.lean` | tails and expectations of the exponential law |
 | `Probability/ExponentialIntegrals.lean` | mixtures of exponential laws, and integrals of exponentials |
+| `Probability/ExponentialMixture.lean` | memorylessness and thinning of exponential laws, for lower integrals |
 | `Probability/IdentDistrib.lean` | composition with a measure-preserving map |
+| `Probability/IndepSplit.lean` | integrating out an independent variable; independent pairs from independent families |
 | `Probability/LaplaceDerivative.lean` | the mean from the derivative of the Laplace transform at `0` |
 | `Probability/Moments/ExpNeg.lean` | `E[e^{-Y}] ≤ e^{-m} + v/m²` for `Y ≥ 0` with mean `m` and variance `v` |
 | `Probability/Moments/IntegralOfField.lean` | the mean and variance of the integral of a random field |
