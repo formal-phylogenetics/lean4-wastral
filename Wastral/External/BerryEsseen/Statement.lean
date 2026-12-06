@@ -34,8 +34,8 @@ namespace External.BerryEsseen
 
 universe u v
 
-/-- **The Berry-Esseen theorem** (Berry 1941, Esseen 1942), with the constant `30`. Let
-`X 0, …, X (n-1)` be independent random variables on `(Ω, μ)`, each distributed as `Y` on
+/-- **The Berry-Esseen theorem** (`berry-esseen`, Berry 1941, Esseen 1942), with the constant
+`30`. Let `X 0, …, X (n-1)` be independent random variables on `(Ω, μ)`, each distributed as `Y` on
 `(Ω₀, μ₀)`, where `Y` has mean `m`, variance `σ² > 0` and a finite third moment. Then for every
 `x`, `|P((S_n - n m)/(σ sqrt n) ≤ x) - Φ(x)| ≤ 30 E|Y - m|³/(σ³ sqrt n)`, with `Φ` the standard
 normal distribution function. -/
@@ -118,9 +118,9 @@ theorem berryEsseen {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω} [IsProb
   calc _ ≤ thirdMomentBerryEsseenConstant * thirdMomentSum (X := ξ) μ := hBE
     _ = _ := by rw [hthird, thirdMomentBerryEsseenConstant]; ring
 
-/-- **The Berry-Esseen theorem** (Berry 1941, Esseen 1942), as the paper cites it: there is an
-absolute constant `C` such that, for independent identically distributed real random variables
-with mean `m`, variance `σ² > 0` and `ρ = E|Y - m|³ < ∞`,
+/-- **The Berry-Esseen theorem** (`berry-esseen`, Berry 1941, Esseen 1942), as the paper cites
+it: there is an absolute constant `C` such that, for independent identically distributed real
+random variables with mean `m`, variance `σ² > 0` and `ρ = E|Y - m|³ < ∞`,
 `sup_x |P((S_n - n m)/(σ sqrt n) ≤ x) - Φ(x)| ≤ C ρ/(σ³ sqrt n)`. -/
 theorem berryEsseen_exists_const : ∃ C : ℝ, 0 < C ∧
     ∀ {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]

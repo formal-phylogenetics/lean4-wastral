@@ -40,8 +40,8 @@ only on the unrooted tree (its splits with their lengths and supports).
 * `displays G s`: `δ_G(s) = 1`, for a quartet tree `s = ab|cd` of the collection
   (`Phylogenetics.QuartetTree`): its four taxa are leaves of `G` and some cluster of `G` meets them
   in a cherry of `s`.
-* `anchorPath G s`: `P_G(Q)` for `s = ab|cd`, the edges whose cluster meets `{a, b, c, d}` in `{a, b}`
-  or in `{c, d}` (`Wastral.Score.Bridge` proves this is the path between the two anchors of `G↾Q`,
+* `anchorPath G s`: `P_G(Q)` for `s = ab|cd`, the edges whose cluster meets `{a, b, c, d}` in
+  `{a, b}` or in `{c, d}` (`Wastral.Score.Bridge` proves this is the path between the two anchors of `G↾Q`,
   the medians of `a, b, c` and of `b, c, d`).
 * `cherryLength G s`: `l_G(a, b) + l_G(c, d)`.
 * `weightUnweighted`, `weightSupport`, `weightLength`, `weightHybrid`: equations (2), (3), (4), (5).
@@ -100,8 +100,9 @@ contains exactly one of them. -/
 def pairLength (P : Finset X) : ℝ :=
   ∑ C ∈ G.edges.filter (fun C => (C ∩ P).card = 1), G.len C
 
-/-- **`δ_G`** (`def:delta`). `δ_G(s) = 1`: the four taxa of the quartet tree `s` are leaves of `G`, and `G↾Q` has the
-topology `s`, that is, some cluster of `G` meets the four taxa in a cherry of `s`. -/
+/-- **`δ_G`** (`def:delta`). `δ_G(s) = 1`: the four taxa of the quartet tree `s` are leaves of
+`G`, and `G↾Q` has the topology `s`, that is, some cluster of `G` meets the four taxa in a cherry
+of `s`. -/
 def Displays (s : QuartetTree X) : Prop :=
   s.taxa ⊆ G.leafSet ∧ ∃ C ∈ G.tree.clusters, C ∩ s.taxa ∈ s.val
 
