@@ -2,7 +2,6 @@ module
 
 public import Wastral.Length.MSCTimes.GeneTree
 public import Wastral.Length.Proposition3.Measurable
-public import Mathlib.Probability.IdentDistrib
 
 /-!
 # The quartets of the coalescent with coalescence times: restriction and marginalization
@@ -30,11 +29,8 @@ that `S*` induces on the quartet.
   traces on the quartet of the clusters of `σ`, and the node of each cluster `D` is at the height
   of the most recent common ancestor of `e(D)` in `σ`, measured from that of `e 0` and `e 1`.
 
-## Main statement
-
-* `marginal_quartet` (`msc-times:marginal`): the law of the timed tree that the true gene tree on
-  `X` induces on a quartet is the law of the true gene tree of the four-taxon coalescent
-  (`QuartetSpeciesTree.geneTree`) on the induced quartet species tree.
+The marginalization of the coalescent to a quartet, `marginal_quartet` (`msc-times:marginal`), is
+stated in `Wastral.Length.MSCTimes.Marginal`.
 -/
 
 @[expose] public noncomputable section
@@ -98,20 +94,5 @@ structure QuartetSpeciesTree.IsInducedBy (S : QuartetSpeciesTree) (σ : SpeciesT
     D ∈ S.clusters ↔ D.Nonempty ∧ ∃ A ∈ σ.clusters, A ∩ univ.map e = D.map e
   nodeHeight : ∀ D ∈ S.clusters,
     S.nodeHeight D = speciesHeight σ (D.map e) - speciesHeight σ (({0, 1} : Finset (Fin 4)).map e)
-
-/-- **Marginalization of the coalescent with coalescence times to a quartet**
-(`msc-times:marginal`). Let `S` be the quartet species tree that the species tree `σ` on `X`
-induces on the quartet `e 0, e 1, e 2, e 3`. Under the multispecies coalescent on `σ`, the timed
-tree that the true gene tree induces on the quartet, relabelled `0, 1, 2, 3` and with its heights
-measured from the node `p` of `S` (the most recent common ancestor of `e 0` and `e 1` in `σ`), has
-the law of the true gene tree of the multispecies coalescent on `S`: their clusters and the
-heights of their clusters (`TimedTree.profile`) are identically distributed. -/
-theorem marginal_quartet (σ : SpeciesTree X) (e : Fin 4 ↪ X) (S : QuartetSpeciesTree)
-    (hS : S.IsInducedBy σ e) :
-    IdentDistrib
-      (fun ω => ((mscGeneTree σ ω).restrictQuartet e
-        (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))).profile)
-      (fun ω => (S.geneTree ω).profile) (mscSourcesLaw X) sourcesLaw := by
-  sorry
 
 end Wastral
