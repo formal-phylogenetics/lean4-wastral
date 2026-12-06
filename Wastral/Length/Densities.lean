@@ -438,6 +438,132 @@ theorem expAvg_shiftedH_expH (hκ : 0 ≤ κ) (r : ℝ) {g : ℝ} (hg : 0 ≤ g)
     ring
   · simp [h]
 
+/-- The normal form of `integral_density_caterpillar_eq_normal` for the first scenario. -/
+theorem normal_expH_one (hκ : 0 ≤ κ) {f y₀ : ℝ} (hf : 0 ≤ f) (hy : 0 ≤ y₀) :
+    ∫ a, (if a < f then expAvg (expH (fun x => 0 ≤ x ∧ x < f) κ L) a else 0) ∂expMeasure 1 +
+        exp (-f) * (1 / 3 * ∫ c, (if c < y₀ then expAvg (expH (fun x => 0 ≤ x ∧ x < f) κ L)
+          (f + c) else 0) ∂expMeasure 3) +
+        exp (-f) * exp (-(3 * y₀)) * (1 / 6 * ∫ g, expAvg (shiftedH
+          (expH (fun x => 0 ≤ x ∧ x < f) κ L) (f + y₀)) g ∂expMeasure 6) =
+      exp (-(κ * L)) * (1 - exp (-((1 + 2 * κ) * f))) / (1 + 2 * κ) ^ 2 := by
+  have h1 : ∫ a, (if a < f then expAvg (expH (fun x => 0 ≤ x ∧ x < f) κ L) a else 0)
+      ∂expMeasure 1 = exp (-(κ * L)) / (1 + 2 * κ) *
+        ∫ a, (if a < f then exp (-(2 * κ * a)) else 0) ∂expMeasure 1 := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae ?_
+    filter_upwards [ae_nonneg_expMeasure 1] with a ha
+    rw [expAvg_expH hκ]
+    by_cases h : a < f
+    · simp only [h, ha, and_self, ite_true]
+      rw [show -(κ * (2 * a + L)) = -(κ * L) + -(2 * κ * a) by ring, exp_add]
+      ring
+    · simp [h]
+  have h2 : ∫ c, (if c < y₀ then expAvg (expH (fun x => 0 ≤ x ∧ x < f) κ L) (f + c) else 0)
+      ∂expMeasure 3 = 0 := by
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [ae_nonneg_expMeasure 3] with c hc
+    simp only [Pi.zero_apply]
+    have : ¬ (0 ≤ f + c ∧ f + c < f) := fun h' => by linarith [h'.2]
+    by_cases h : c < y₀
+    · rw [ite_eq_left h, expAvg_expH hκ, ite_eq_right this]
+    · rw [ite_eq_right h]
+  have h3 : ∫ g, expAvg (shiftedH (expH (fun x => 0 ≤ x ∧ x < f) κ L) (f + y₀)) g
+      ∂expMeasure 6 = 0 := by
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [ae_nonneg_expMeasure 6] with g hg
+    simp only [Pi.zero_apply]
+    rw [expAvg_shiftedH_expH hκ _ hg]
+    have : ¬ (0 ≤ f + y₀ + g ∧ f + y₀ + g < f) := fun h' => by linarith [h'.2]
+    rw [ite_eq_right this]
+  rw [h1, h2, h3, integral_expMeasure_ite_lt_exp one_pos (by linarith) hf]
+  field_simp
+  ring
+
+/-- The normal form of `integral_density_caterpillar_eq_normal` for the second scenario. -/
+theorem normal_expH_two (hκ : 0 ≤ κ) {f y₀ : ℝ} (hy : 0 ≤ y₀) :
+    ∫ a, (if a < f then expAvg (expH (fun x => f ≤ x ∧ x < f + y₀) κ L) a else 0)
+        ∂expMeasure 1 +
+        exp (-f) * (1 / 3 * ∫ c, (if c < y₀ then expAvg (expH (fun x => f ≤ x ∧ x < f + y₀) κ L)
+          (f + c) else 0) ∂expMeasure 3) +
+        exp (-f) * exp (-(3 * y₀)) * (1 / 6 * ∫ g, expAvg (shiftedH
+          (expH (fun x => f ≤ x ∧ x < f + y₀) κ L) (f + y₀)) g ∂expMeasure 6) =
+      (1 - exp (-((3 + 2 * κ) * y₀))) * exp (-((1 + 2 * κ) * f) - κ * L) /
+        ((1 + 2 * κ) * (3 + 2 * κ)) := by
+  have h1 : ∫ a, (if a < f then expAvg (expH (fun x => f ≤ x ∧ x < f + y₀) κ L) a else 0)
+      ∂expMeasure 1 = 0 := by
+    refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun a => ?_)
+    simp only [Pi.zero_apply]
+    by_cases h : a < f
+    · have : ¬ (f ≤ a ∧ a < f + y₀) := fun h' => by linarith [h'.1]
+      rw [ite_eq_left h, expAvg_expH hκ, ite_eq_right this]
+    · rw [ite_eq_right h]
+  have h2 : ∫ c, (if c < y₀ then expAvg (expH (fun x => f ≤ x ∧ x < f + y₀) κ L) (f + c)
+      else 0) ∂expMeasure 3 = exp (-(κ * (2 * f + L))) / (1 + 2 * κ) *
+        ∫ c, (if c < y₀ then exp (-(2 * κ * c)) else 0) ∂expMeasure 3 := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae ?_
+    filter_upwards [ae_nonneg_expMeasure 3] with c hc
+    by_cases h : c < y₀
+    · have : f ≤ f + c ∧ f + c < f + y₀ := ⟨by linarith, by linarith⟩
+      rw [ite_eq_left h, ite_eq_left h, expAvg_expH hκ, ite_eq_left this,
+        show -(κ * (2 * (f + c) + L)) = -(κ * (2 * f + L)) + -(2 * κ * c) by ring, exp_add]
+      ring
+    · rw [ite_eq_right h, ite_eq_right h, mul_zero]
+  have h3 : ∫ g, expAvg (shiftedH (expH (fun x => f ≤ x ∧ x < f + y₀) κ L) (f + y₀)) g
+      ∂expMeasure 6 = 0 := by
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [ae_nonneg_expMeasure 6] with g hg
+    simp only [Pi.zero_apply]
+    rw [expAvg_shiftedH_expH hκ _ hg]
+    have : ¬ (f ≤ f + y₀ + g ∧ f + y₀ + g < f + y₀) := fun h' => by linarith [h'.2]
+    rw [ite_eq_right this]
+  rw [h1, h2, h3, integral_expMeasure_ite_lt_exp (by norm_num) (by linarith) hy]
+  rw [show -((1 + 2 * κ) * f) - κ * L = -f + -(κ * (2 * f + L)) by ring, exp_add]
+  field_simp
+  ring
+
+/-- The normal form of `integral_density_caterpillar_eq_normal` for the third scenario. -/
+theorem normal_expH_three (hκ : 0 ≤ κ) {f y₀ : ℝ} (hy : 0 ≤ y₀) :
+    ∫ a, (if a < f then expAvg (expH (fun x => f + y₀ ≤ x) κ L) a else 0) ∂expMeasure 1 +
+        exp (-f) * (1 / 3 * ∫ c, (if c < y₀ then expAvg (expH (fun x => f + y₀ ≤ x) κ L)
+          (f + c) else 0) ∂expMeasure 3) +
+        exp (-f) * exp (-(3 * y₀)) * (1 / 6 * ∫ g, expAvg (shiftedH
+          (expH (fun x => f + y₀ ≤ x) κ L) (f + y₀)) g ∂expMeasure 6) =
+      exp (-((1 + 2 * κ) * f) - (3 + 2 * κ) * y₀ - κ * L) / ((1 + 2 * κ) * (6 + 4 * κ)) := by
+  have h1 : ∫ a, (if a < f then expAvg (expH (fun x => f + y₀ ≤ x) κ L) a else 0)
+      ∂expMeasure 1 = 0 := by
+    refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun a => ?_)
+    simp only [Pi.zero_apply]
+    by_cases h : a < f
+    · have : ¬ (f + y₀ ≤ a) := fun h' => by linarith
+      rw [ite_eq_left h, expAvg_expH hκ, ite_eq_right this]
+    · rw [ite_eq_right h]
+  have h2 : ∫ c, (if c < y₀ then expAvg (expH (fun x => f + y₀ ≤ x) κ L) (f + c) else 0)
+      ∂expMeasure 3 = 0 := by
+    refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun c => ?_)
+    simp only [Pi.zero_apply]
+    by_cases h : c < y₀
+    · have : ¬ (f + y₀ ≤ f + c) := fun h' => by linarith
+      rw [ite_eq_left h, expAvg_expH hκ, ite_eq_right this]
+    · rw [ite_eq_right h]
+  have h3 : ∫ g, expAvg (shiftedH (expH (fun x => f + y₀ ≤ x) κ L) (f + y₀)) g ∂expMeasure 6 =
+      exp (-(κ * (2 * (f + y₀) + L))) / (1 + 2 * κ) *
+        ∫ g, exp (-(4 * κ * g)) ∂expMeasure 6 := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae ?_
+    filter_upwards [ae_nonneg_expMeasure 6] with g hg
+    rw [expAvg_shiftedH_expH hκ _ hg]
+    have : f + y₀ ≤ f + y₀ + g := by linarith
+    simp only [this, ite_true]
+    rw [show -(κ * (2 * (f + y₀) + 4 * g + L)) = -(κ * (2 * (f + y₀) + L)) + -(4 * κ * g) by
+      ring, exp_add]
+    ring
+  rw [h1, h2, h3, integral_exp_neg_mul_expMeasure (by norm_num) (by linarith)]
+  rw [show -((1 + 2 * κ) * f) - (3 + 2 * κ) * y₀ - κ * L =
+    -f + -(3 * y₀) + -(κ * (2 * (f + y₀) + L)) by ring, exp_add, exp_add]
+  field_simp
+  ring
+
 end ExpH
 
 end Wastral
