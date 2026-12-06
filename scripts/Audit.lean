@@ -25,6 +25,7 @@ import all Wastral.Basic.Analysis.SpecialFunctions.ExpBounds
 import all Wastral.Basic.Data.List.Foldl
 import all Wastral.Basic.MeasureTheory.CountablePiecewise
 import all Wastral.Basic.MeasureTheory.Integral.PiFinThree
+import all Wastral.Basic.MeasureTheory.Integral.SignChange
 import all Wastral.Basic.MeasureTheory.IntervalIntegralParam
 import all Wastral.Basic.MeasureTheory.Measure.Prod
 import all Wastral.Basic.MeasureTheory.ProdDirac
@@ -38,6 +39,7 @@ import all Wastral.Basic.Probability.Moments.ExpNeg
 import all Wastral.Basic.Probability.Moments.IntegralOfField
 import all Wastral.Basic.Probability.Moments.Variance
 import all Wastral.BranchSupport.Defs
+import all Wastral.BranchSupport.LocalPP
 import all Wastral.ChallengeBridge
 import all Wastral.Defs
 import all Wastral.External.BerryEsseen.Concentration
@@ -484,7 +486,10 @@ meta def paperResults : List (String × Name) :=
    ("bs:only-when: normalizedCount_eq_perGene_iff", ``Wastral.normalizedCount_eq_perGene_iff),
    ("bs:old-votes: perGeneNormalizedCount_votes", ``Wastral.perGeneNormalizedCount_votes),
    ("bs:new-votes: normalizedCount_votes", ``Wastral.normalizedCount_votes),
-   ("disc:localpp-decrease: totalVote_le_card", ``Wastral.totalVote_le_card)]
+   ("disc:localpp-decrease: totalVote_le_card", ``Wastral.totalVote_le_card),
+   ("disc:localpp-decrease: localPP_scale_le", ``Wastral.localPP_scale_le),
+   ("disc:localpp-decrease: localPP_normalizedCount_le", ``Wastral.localPP_normalizedCount_le),
+   ("disc:localpp-decrease: localPP_decrease_false", ``Wastral.localPP_decrease_false)]
 
 /-- The theorems that Palomar's comparator checks (`theorem_names` of
 `palomar/Wastral/comparator.json`), as the Solution restates them. -/
