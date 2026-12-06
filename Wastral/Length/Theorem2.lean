@@ -31,7 +31,7 @@ of the input gene tree `G`, whose topology is that of the true gene tree.
 
 The proof's equation (15) has a wrong sign and quotes the constant of Proposition 3 for the naive
 model; with the constants of `prop2` and `prop3`, both larger than the `sqrt(3/2)` of equation
-(16) when `λ > 0`, the argument goes through (E8).
+(16) when `λ > 0`, the argument goes through (E9).
 
 ## Proof
 
@@ -674,7 +674,7 @@ theorem theorem2_segment {lam L c₁ c₂ : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤ 
   exact ⟨f₀, hf₀, fun S hS hSL hf hf' Ω' _ ν _ cuts Λ hΛ k hk₁ hk₂ =>
     h S hS hSL hf hf' Ω' ν (fun ω => segmentRate cuts (Λ ω)) (hΛ.isRateLaw cuts) k hk₁ hk₂⟩
 
-/-- **Theorem 2 under the printed conditions of Proposition 3 is false** (`thm:2`, E8). With
+/-- **Theorem 2 under the printed conditions of Proposition 3 is false** (`thm:2`, E9). With
 `λ = 1`, `L = 10`, the printed `ε` and the two-point global multiplier of
 `prop3_printed_false` (which satisfies the printed hypotheses), for every species tree with
 `L = 10` and `f` small enough and every `k` with `1/f² ≤ k ≤ 2/f²`, weighting by length fails to

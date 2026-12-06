@@ -351,7 +351,7 @@ theorem prop3_mean_ge (S : QuartetSpeciesTree) (hS : S.IsValid) (hlam : 0 ≤ la
 
 /-- **The variance under the variable-rate model** (the bound that the proof of Proposition 3
 needs). Departure from the paper: it replaces the paper's bound by quantiles and Chebyshev's
-inequality (pp. 38-42), whose last steps are wrong (E7). For `λ > 0`,
+inequality (pp. 38-42), whose last steps are wrong (E8). For `λ > 0`,
 `Var[X_G] ≤ Var_naive[X_G] + ε²/λ²`, where `Var_naive` is the variance under the naive model with
 multiplier `λ`. Given the coalescent, the SU length `s` of the two cherry paths has mean `λ` times
 their CU length `l` and standard deviation at most `ε l`, so
@@ -605,11 +605,11 @@ multiplier `λ ≥ 0`, for random rate fields whose multipliers have mean `λ` a
 * `E[X_G]/sqrt(Var[X_G]) ≥ sqrt(3/2)(1 - 4λ²/(1+4λ)²)^{-1/2} f + O(f²)` (`prop3Const`), uniformly
   over these species trees and laws.
 
-The printed `ε² = (e^{-λL}/C)(…)³` makes the statement false (`prop3_printed_false`, E7).
+The printed `ε² = (e^{-λL}/C)(…)³` makes the statement false (`prop3_printed_false`, E8).
 Departure from the paper: the variance is bounded by `prop3_variance_le`,
 `Var[X_G] ≤ Var_naive[X_G] + ε²/λ²`, in place of the paper's bound through comonotone quantiles and
 Chebyshev's inequality (pp. 38-42), whose last steps are wrong and do not reach the constant for
-small `λ` (E7). The bound on the mean is the paper's (Jensen's inequality). -/
+small `λ` (E8). The bound on the mean is the paper's (Jensen's inequality). -/
 theorem prop3 {lam L : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤ L) :
     (∃ c₁ > 0, ∃ c₂ > 0, ∃ f₀ > 0, ∀ S : QuartetSpeciesTree, S.IsValid → S.L = L → 0 < S.f →
       S.f < f₀ → ∀ (Ω' : Type u) [MeasurableSpace Ω'] (ν : Measure Ω') [IsProbabilityMeasure ν]
@@ -874,7 +874,7 @@ theorem variableX_globalRate (S : QuartetSpeciesTree) (p : Sources × ℝ) :
   rw [← this]
   simp only [variableGeneTree, globalRate_eq]
 
-/-- **The counterexample to the printed Proposition 3, quantitatively** (`prop:3`, E7): with
+/-- **The counterexample to the printed Proposition 3, quantitatively** (`prop:3`, E8): with
 `λ = 1`, `L = 10` and the two-point global multiplier at the printed `ε`, the ratio
 `E[X_G]/sqrt(Var[X_G])` is at most `f/4` for every species tree with `L = 10` and `f` small enough
 (its leading coefficient is `≈ 0.2143`), while the printed constant is `≈ 1.336` and the
@@ -1015,7 +1015,7 @@ theorem prop3_counterexample :
     _ = f / 4 * (4 * M) := by ring
     _ ≤ f / 4 * sqrt (v - m ^ 2) := by gcongr
 
-/-- **Proposition 3 as printed is false** (`prop:3`, E7). Take `λ = 1`, `L = 10` and `ε` the
+/-- **Proposition 3 as printed is false** (`prop:3`, E8). Take `λ = 1`, `L = 10` and `ε` the
 printed bound (`ε² = printedEpsSq 1 10`). A single multiplier shared by all segments, with the
 two-point law `twoPointMultiplier 1 ε`, satisfies the printed hypotheses (each segment multiplier
 is nonnegative with mean `1` and variance `ε²`). For every family of species trees `S f` with

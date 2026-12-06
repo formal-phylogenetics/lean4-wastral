@@ -786,9 +786,9 @@ theorem unbiased_gap {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμ : μ (Set
   · exact absurd rfl hj
   all_goals simp [condExp, deltaEst, estProb, mscProb, Fin.sum_univ_three]; ring
 
-/-- **No bias** (`model:unbiased`, E3). The paper says that with no bias "unweighted ASTRAL
+/-- **No bias** (`model:unbiased`, E4). The paper says that with no bias "unweighted ASTRAL
 remains consistent (easy to prove)"; the expected gap is positive exactly when `θ ᾱ > 0`, so the
-claim needs `θ > 0` and `ᾱ > 0` (E3): when `θ ᾱ = 0` the three topologies have equal expected
+claim needs `θ > 0` and `ᾱ > 0` (E4): when `θ ᾱ = 0` the three topologies have equal expected
 scores. -/
 theorem unbiased_gap_pos_iff {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : μ (Set.Icc 0 1)ᶜ = 0) {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {j : Fin 3} (hj : j ≠ 0) :

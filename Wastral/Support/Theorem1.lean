@@ -19,7 +19,7 @@ statistical consistency" as these bounds being nonnegative for every quartet: th
 families `(θ_Q, ᾱ_Q, σ_α, β_Q) ∈ [0, 1]⁴`, one per quartet `Q : ι`, form the sets `Dprime ι`
 (unweighted) and `D ι` (weighted), and the theorem is `Dprime ι ⊊ D ι`.
 
-Consistency needs the strict inequalities (E5): a zero gap leaves the species tree tied with an
+Consistency needs the strict inequalities (E6): a zero gap leaves the species tree tied with an
 alternative. The strict sets `DprimeStrict ι ⊊ DStrict ι` nest in the same way
 (`theorem1_strict`); `Wastral.Support.Consistency` turns them into statements about estimators.
 
@@ -58,12 +58,12 @@ def Dprime (ι : Type*) : Set (ι → ℝ × ℝ × ℝ × ℝ) :=
 def D (ι : Type*) : Set (ι → ℝ × ℝ × ℝ × ℝ) :=
   {x | ∀ Q, x Q ∈ unitCube4 ∧ 0 ≤ boundWeighted (x Q).1 (x Q).2.1 (x Q).2.2.1 (x Q).2.2.2}
 
-/-- The strict version of `Dprime` (E5): the bound of unweighted ASTRAL is positive for every
+/-- The strict version of `Dprime` (E6): the bound of unweighted ASTRAL is positive for every
 quartet. -/
 def DprimeStrict (ι : Type*) : Set (ι → ℝ × ℝ × ℝ × ℝ) :=
   {x | ∀ Q, x Q ∈ unitCube4 ∧ 0 < boundUnweighted (x Q).1 (x Q).2.1 (x Q).2.2.2}
 
-/-- The strict version of `D` (E5): the bound of wASTRAL-s is positive for every quartet. -/
+/-- The strict version of `D` (E6): the bound of wASTRAL-s is positive for every quartet. -/
 def DStrict (ι : Type*) : Set (ι → ℝ × ℝ × ℝ × ℝ) :=
   {x | ∀ Q, x Q ∈ unitCube4 ∧ 0 < boundWeighted (x Q).1 (x Q).2.1 (x Q).2.2.1 (x Q).2.2.2}
 
@@ -135,7 +135,7 @@ theorem theorem1 (ι : Type*) [Nonempty ι] : Dprime ι ⊂ D ι := by
     have h1 := h (fun Q' => ⟨(hmem.1 Q').1, (hmem.1 Q').2.le⟩)
     exact hmem.2 h1
 
-/-- **Theorem 1, strict version** (`thm:1`, E5). The strict sets nest in the same way:
+/-- **Theorem 1, strict version** (`thm:1`, E6). The strict sets nest in the same way:
 `DprimeStrict ι ⊊ DStrict ι` for a nonempty set `ι` of quartets. -/
 theorem theorem1_strict (ι : Type*) [Nonempty ι] : DprimeStrict ι ⊂ DStrict ι := by
   refine ⟨fun x hx Q => ⟨(hx Q).1, ?_⟩, fun h => ?_⟩
