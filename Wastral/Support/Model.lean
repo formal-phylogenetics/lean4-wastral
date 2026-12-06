@@ -39,8 +39,11 @@ sum `condExp θ p f α`, and `integral_supportModel` integrates it against `μ`.
 ## Main statements
 
 * `table1`: Table 1, the exact joint probabilities and weights in the worst case `worstP β`.
-* `table2_delta`, `table2_weight`: Table 2, the bounds for every bias vector.
-* `lemma1_unweighted`, `lemma1_weighted`: Lemma 1 of the supplement.
+* `table2_delta`, `table2_weight`: Table 2, the bounds for every bias vector;
+  `table2_delta_alt`, `table2_weight_alt`: its bounds for the column `ad|bc`, by the symmetry
+  exchanging the two alternatives (`condExp_swap`).
+* `lemma1_unweighted`, `lemma1_weighted`: Lemma 1 of the supplement, by the paper's argument: split
+  by the true topology (`condExp_sub_eq_sum_deltaTrue`) and bound each cell by Table 2.
 * `prop1_unweighted`, `prop1_weighted`: Proposition 1.
 * `estLaw_one`, `estLaw_zero_of_unbiased`, `estLaw_worst`: the marginal law of the estimated
   topology at `α = 1`, at `α = β = 0`, and in the worst case.
@@ -372,6 +375,34 @@ theorem continuous_weightEst (p : Fin 3 → ℝ) (j t e : Fin 3) :
   · exact continuous_estProb p t e
   · exact continuous_const
 
+/-! ### Splitting by the true topology, and the symmetry of the alternatives -/
+
+/-- **Splitting by the true topology**: `E[f - g | α] = E[(f - g)(δ_{G*}(ab|cd) + δ_{G*}(ac|bd) +
+δ_{G*}(ad|bc)) | α]`, the sum over the true topology `t` of
+`E[δ_{G*}(t) f | α] - E[δ_{G*}(t) g | α]`. -/
+theorem condExp_sub_eq_sum_deltaTrue (θ : ℝ) (p : Fin 3 → ℝ) (f g : ℝ → Fin 3 → Fin 3 → ℝ)
+    (α : ℝ) :
+    condExp θ p (f - g) α =
+      ∑ t, (condExp θ p (deltaTrue t * f) α - condExp θ p (deltaTrue t * g) α) := by
+  simp only [condExp, deltaTrue, Fin.sum_univ_three, Pi.sub_apply, Pi.mul_apply]
+  simp
+  ring
+
+/-- Exchanging the error probabilities of `ac|bd` and `ad|bc` keeps the bias bound. -/
+theorem IsBiasBounded.comp_swap {p : Fin 3 → ℝ} {β : ℝ} (hp : IsBiasBounded p β) :
+    IsBiasBounded (p ∘ Equiv.swap 1 2) β :=
+  ⟨fun _ => hp.nonneg _, (Equiv.sum_comp (Equiv.swap 1 2) p).trans hp.sum_eq_one,
+    fun _ => hp.abs_le _⟩
+
+/-- **The symmetry of the alternatives**: exchanging `ac|bd` and `ad|bc`, in the bias vector and in
+the random quantity, leaves the conditional expectation unchanged, since the multispecies coalescent
+gives the two alternatives the same probability. -/
+theorem condExp_swap (θ : ℝ) (p : Fin 3 → ℝ) (f : ℝ → Fin 3 → Fin 3 → ℝ) (α : ℝ) :
+    condExp θ (p ∘ Equiv.swap 1 2) (fun α t e => f α (Equiv.swap 1 2 t) (Equiv.swap 1 2 e)) α =
+      condExp θ p f α := by
+  simp [condExp, Fin.sum_univ_three, estProb, mscProb, Equiv.swap_apply_def]
+  ring
+
 /-! ### The law of the estimated topology -/
 
 /-- **The estimated topology at `α = 1`** (`model:alpha1`, first part): "The estimated gene tree
@@ -543,7 +574,63 @@ theorem table2_weight_false (θ : ℝ) (hθ : θ ∈ Set.Icc (0 : ℝ) 1) :
   simp [condExp, deltaTrue, weightEst, estProb, mscProb]
   nlinarith [hθ.1]
 
+/-- **Table 2 for the column `ad|bc`, joint probabilities** (`tab:2`, `prop:1:alt`). Table 2's upper
+bounds for the estimated topology `ad|bc`: for every bias vector with bias at most `β`, the entries
+`E[δ_{G*}(i) δ_G(ad|bc) | α]` for the true topologies `i = ab|cd`, `ac|bd`, `ad|bc` are at most the
+bounds of the column `δ_G(ac|bd)` in the rows `ab|cd`, `ad|bc`, `ac|bd`, by the symmetry exchanging
+the two alternatives. -/
+theorem table2_delta_alt {θ α β : ℝ} {p : Fin 3 → ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hα : α ∈ Set.Icc (0 : ℝ) 1) (hp : IsBiasBounded p β) :
+    condExp θ p (deltaTrue 0 * deltaEst 2) α ≤
+        1 / 3 * (1 + 2 * θ) * (1 / 3 * (1 - α) * (1 + β)) ∧
+      condExp θ p (deltaTrue 1 * deltaEst 2) α ≤
+        1 / 3 * (1 - θ) * (1 / 3 * (1 - α) * (1 + β)) ∧
+      condExp θ p (deltaTrue 2 * deltaEst 2) α ≤
+        1 / 3 * (1 - θ) * (α + 1 / 3 * (1 - α) * (1 + β)) := by
+  have hc : ∀ t, condExp θ p (deltaTrue t * deltaEst 2) α =
+      condExp θ (p ∘ Equiv.swap 1 2) (deltaTrue (Equiv.swap 1 2 t) * deltaEst 1) α := fun t => by
+    rw [← condExp_swap θ p]
+    congr 1
+    funext a t' e'
+    simp [deltaTrue, deltaEst, Equiv.swap_apply_eq_iff]
+  obtain ⟨-, h01, -, h11, -, h21⟩ := table2_delta hθ hα hp.comp_swap
+  rw [hc, hc, hc, Equiv.swap_apply_of_ne_of_ne (by decide) (by decide), Equiv.swap_apply_left,
+    Equiv.swap_apply_right]
+  exact ⟨h01, h21, h11⟩
+
+/-- **Table 2 for the column `ad|bc`, expected weights** (`tab:2`, `prop:1:alt`). Table 2's upper
+bounds for the weight of `ad|bc`: for every bias vector with bias at most `β ≤ 1`, the entries
+`E[δ_{G*}(i) w_G(ad|bc) | α]` for `i = ab|cd`, `ac|bd`, `ad|bc` are at most the bounds of the
+column `w_G(ac|bd)` in the rows `ab|cd`, `ad|bc`, `ac|bd`, by the symmetry exchanging the two
+alternatives. -/
+theorem table2_weight_alt {θ α β : ℝ} {p : Fin 3 → ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hα : α ∈ Set.Icc (0 : ℝ) 1) (hp : IsBiasBounded p β) (hβ : β ≤ 1) :
+    condExp θ p (deltaTrue 0 * weightEst p 2) α ≤
+        1 / 3 * (1 + 2 * θ) * (1 / 3 * (1 - α) * (1 + β)) ^ 2 ∧
+      condExp θ p (deltaTrue 1 * weightEst p 2) α ≤
+        1 / 3 * (1 - θ) * (1 / 3 * (1 - α) * (1 + β)) ^ 2 ∧
+      condExp θ p (deltaTrue 2 * weightEst p 2) α ≤
+        1 / 3 * (1 - θ) * (α + 1 / 3 * (1 - α) * (1 + β)) ^ 2 := by
+  have hc : ∀ t, condExp θ p (deltaTrue t * weightEst p 2) α =
+      condExp θ (p ∘ Equiv.swap 1 2)
+        (deltaTrue (Equiv.swap 1 2 t) * weightEst (p ∘ Equiv.swap 1 2) 1) α := fun t => by
+    rw [← condExp_swap θ p]
+    congr 1
+    funext a t' e'
+    simp [deltaTrue, weightEst, estProb, Equiv.swap_apply_eq_iff]
+  obtain ⟨-, h01, -, h11, -, h21⟩ := table2_weight hθ hα hp.comp_swap hβ
+  rw [hc, hc, hc, Equiv.swap_apply_of_ne_of_ne (by decide) (by decide), Equiv.swap_apply_left,
+    Equiv.swap_apply_right]
+  exact ⟨h01, h21, h11⟩
+
 /-! ### Lemma 1 -/
+
+/-- The unweighted gap `E[δ_G(ab|cd) - δ_G(j) | α]` at `θ` is its value at `θ = 0` plus `θ α`. -/
+theorem condExp_deltaGap_eq {j : Fin 3} (hj : j ≠ 0) (θ : ℝ) (p : Fin 3 → ℝ) (α : ℝ) :
+    condExp θ p (deltaEst 0 - deltaEst j) α =
+      condExp 0 p (deltaEst 0 - deltaEst j) α + θ * α := by
+  obtain rfl | rfl : j = 1 ∨ j = 2 := by fin_cases j <;> simp_all
+  all_goals simp [condExp, deltaEst, estProb, mscProb, Fin.sum_univ_three]; ring
 
 /-- **Lemma 1, unweighted** (`supp:lem1`, first inequality; `prop:1:alt` for `j = 2`). For each
 estimated gene tree with a given quality `α`, and each alternative topology `j` (`ac|bd` or
@@ -551,15 +638,21 @@ estimated gene tree with a given quality `α`, and each alternative topology `j`
 theorem lemma1_unweighted {θ α β : ℝ} {p : Fin 3 → ℝ} (hα : α ∈ Set.Icc (0 : ℝ) 1)
     (hp : IsBiasBounded p β) {j : Fin 3} (hj : j ≠ 0) :
     θ * α - 2 / 3 * (1 - α) * β ≤ condExp θ p (deltaEst 0 - deltaEst j) α := by
-  have h0 := abs_le.1 (hp.abs_le 0)
-  fin_cases j
-  · exact absurd rfl hj
-  · have h1 := abs_le.1 (hp.abs_le 1)
-    simp [condExp, deltaEst, estProb, mscProb, Fin.sum_univ_three]
-    nlinarith [mul_nonneg (sub_nonneg.2 hα.2) (show 0 ≤ p 0 - p 1 + 2 / 3 * β by linarith)]
-  · have h1 := abs_le.1 (hp.abs_le 2)
-    simp [condExp, deltaEst, estProb, mscProb, Fin.sum_univ_three]
-    nlinarith [mul_nonneg (sub_nonneg.2 hα.2) (show 0 ≤ p 0 - p 2 + 2 / 3 * β by linarith)]
+  -- for `θ ∈ [0, 1]`: split by the true topology and bound each cell by Table 2
+  have key : ∀ θ' ∈ Set.Icc (0 : ℝ) 1,
+      θ' * α - 2 / 3 * (1 - α) * β ≤ condExp θ' p (deltaEst 0 - deltaEst j) α := by
+    intro θ' hθ'
+    rw [condExp_sub_eq_sum_deltaTrue, Fin.sum_univ_three]
+    obtain ⟨h00, h01, h10, h11, h20, h21⟩ := table2_delta hθ' hα hp
+    obtain rfl | rfl : j = 1 ∨ j = 2 := by fin_cases j <;> simp_all
+    · linarith
+    · obtain ⟨h02, h12, h22⟩ := table2_delta_alt hθ' hα hp
+      linarith
+  -- for any other `θ`, the gap is its value at `θ = 0` plus `θ α`
+  by_cases hθ : θ ∈ Set.Icc (0 : ℝ) 1
+  · exact key θ hθ
+  · rw [condExp_deltaGap_eq hj]
+    linarith [key 0 ⟨le_rfl, zero_le_one⟩]
 
 /-- **Lemma 1, weighted** (`supp:lem1`, second inequality; `prop:1:alt` for `j = 2`). For each
 estimated gene tree with a given quality `α`, and each alternative topology `j`,
@@ -571,28 +664,13 @@ theorem lemma1_weighted {θ α β : ℝ} {p : Fin 3 → ℝ} (hθ : θ ∈ Set.I
     (hj : j ≠ 0) :
     1 / 9 * (3 * α - 2 * β + 2 * α * β + 6) * θ * α - 4 / 9 * (1 - α) * β ≤
       condExp θ p (weightEst p 0 - weightEst p j) α := by
-  obtain ⟨hα0, hα1⟩ := hα
-  obtain ⟨hθ0, hθ1⟩ := hθ
-  have h0 := abs_le.1 (hp.abs_le 0)
-  have hn := hp.nonneg
-  have hαα : 0 ≤ α * (1 - α) := mul_nonneg hα0 (by linarith)
-  have h1α : 0 ≤ (1 - α) ^ 2 := sq_nonneg _
-  have m0 : 0 ≤ (1 + 2 * θ) / 3 := by linarith
-  have m1 : 0 ≤ (1 - θ) / 3 := by linarith
-  have a1 : 0 ≤ p 0 - (1 - β) / 3 := by linarith
-  fin_cases j
-  · exact absurd rfl hj
-  all_goals simp [condExp, weightEst, estProb, mscProb, Fin.sum_univ_three]
-  · have h1 := abs_le.1 (hp.abs_le 1)
-    have a2 : 0 ≤ (1 + β) / 3 - p 1 := by linarith
-    nlinarith [mul_nonneg hαα (mul_nonneg m0 a1), mul_nonneg hαα (mul_nonneg m1 a2),
-      mul_nonneg h1α (mul_nonneg a1 (show 0 ≤ p 0 + (1 - β) / 3 by linarith)),
-      mul_nonneg h1α (mul_nonneg a2 (show 0 ≤ p 1 + (1 + β) / 3 by linarith [hn 1]))]
-  · have h1 := abs_le.1 (hp.abs_le 2)
-    have a2 : 0 ≤ (1 + β) / 3 - p 2 := by linarith
-    nlinarith [mul_nonneg hαα (mul_nonneg m0 a1), mul_nonneg hαα (mul_nonneg m1 a2),
-      mul_nonneg h1α (mul_nonneg a1 (show 0 ≤ p 0 + (1 - β) / 3 by linarith)),
-      mul_nonneg h1α (mul_nonneg a2 (show 0 ≤ p 2 + (1 + β) / 3 by linarith [hn 2]))]
+  -- split by the true topology and bound each cell by Table 2
+  rw [condExp_sub_eq_sum_deltaTrue, Fin.sum_univ_three]
+  obtain ⟨h00, h01, h10, h11, h20, h21⟩ := table2_weight hθ hα hp hβ
+  obtain rfl | rfl : j = 1 ∨ j = 2 := by fin_cases j <;> simp_all
+  · linarith
+  · obtain ⟨h02, h12, h22⟩ := table2_weight_alt hθ hα hp hβ
+    linarith
 
 /-- The weighted inequality of Lemma 1 is false for every `β ∈ (1, 2]`: the bias vector
 `p = (0, (1 + β)/3, (2 - β)/3)` has bias `β`, and at `α = 0` the expected gap is
