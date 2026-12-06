@@ -190,15 +190,16 @@ theorem remark2_naive {lam : ℝ} (hlam : 0 ≤ lam) (S : QuartetSpeciesTree) (h
     (tendsto_geneCondition6_naive hlam S hS hf)
   exact h
 
-/-- **Remark 1 for wASTRAL-bl under the variable-rate model** (`rem:1`), with the `ε` of the
-paper's proof of Proposition 3. Let `S` be a valid quartet species tree with `L(S) = L` and internal
-branch `f > 0`, `λ ≥ 0`, and the genes independent, each with its own coalescent sources and its own
-rate field drawn from a law `ν` with mean `λ` and variances at most `proofEps λ L ^ 2`. As the number
-of genes grows, condition (6) for `ab|cd` holds with probability tending to `1`, and Algorithm S2,
-weighting by length, returns `ab|cd` with probability tending to `1`. -/
-theorem remark1_variable {lam L : ℝ} (hlam : 0 ≤ lam) (S : QuartetSpeciesTree) (hS : S.IsValid)
-    (hL : S.L = L) (hf : 0 < S.f) {Ω' : Type*} [MeasurableSpace Ω'] (ν : Measure Ω')
-    [IsProbabilityMeasure ν] (ρ : Ω' → RateField) (hρ : IsRateLaw ν ρ lam (proofEps lam L)) :
+/-- **Remark 1 for wASTRAL-bl under the variable-rate model** (`rem:1`). Let `S` be a valid quartet
+species tree with internal branch `f > 0`, `λ ≥ 0`, and the genes independent, each with its own
+coalescent sources and its own rate field drawn from a law `ν` with mean `λ` and variances at most
+`ε²`. As the number of genes grows, condition (6) for `ab|cd` holds with probability tending to `1`,
+and Algorithm S2, weighting by length, returns `ab|cd` with probability tending to `1`. The paper
+assumes the hypotheses of Theorem 2, which bound `ε` (Proposition 3); consistency needs only the
+positive mean gap, which holds for every `ε` (`prop3_mean_ge`). -/
+theorem remark1_variable {lam ε : ℝ} (hlam : 0 ≤ lam) (S : QuartetSpeciesTree) (hS : S.IsValid)
+    (hf : 0 < S.f) {Ω' : Type*} [MeasurableSpace Ω'] (ν : Measure Ω') [IsProbabilityMeasure ν]
+    (ρ : Ω' → RateField) (hρ : IsRateLaw ν ρ lam ε) :
     Tendsto (fun k => (Measure.infinitePi fun _ : ℕ => sourcesLaw.prod ν)
         {ω | GeneCondition6 GeneTreeData.weightLength
           (fun g : Fin k => S.variableGeneTree ρ (ω g)) speciesTree4}) atTop (𝓝 1) ∧
@@ -209,7 +210,6 @@ theorem remark1_variable {lam L : ℝ} (hlam : 0 ≤ lam) (S : QuartetSpeciesTre
               (fun g : Fin k => (S.variableGeneTree ρ (ω g)).withSupportOne) univ r π).1 =
               speciesTree4}) atTop (𝓝 1) := by
   -- the mean gap is at least that of the naive model whatever the bound on the variances
-  subst hL
   have h6 := tendsto_geneCondition6_weightLength (sourcesLaw.prod ν) (S.variableGeneTree ρ)
     (fun q => S.measurable_variableWeight q hρ.measurable)
     (fun q => by
@@ -229,5 +229,27 @@ theorem remark1_variable {lam L : ℝ} (hlam : 0 ≤ lam) (S : QuartetSpeciesTre
     GeneTreeData.weightLength GeneTreeData.withSupportOne
     (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩) isBinaryTree_speciesTree4 (by simp) h6
   exact ⟨h6, h⟩
+
+/-- **Remark 2 for wASTRAL-bl under the variable-rate model** (`rem:2`). Under the hypotheses of
+`remark1_variable`, the probability that Algorithm S3, weighting by length, returns `ab|cd` for every
+number of rounds, all subsamples with at least four species and all shuffles, tends to `1`. -/
+theorem remark2_variable {lam ε : ℝ} (hlam : 0 ≤ lam) (S : QuartetSpeciesTree) (hS : S.IsValid)
+    (hf : 0 < S.f) {Ω' : Type*} [MeasurableSpace Ω'] (ν : Measure Ω') [IsProbabilityMeasure ν]
+    (ρ : Ω' → RateField) (hρ : IsRateLaw ν ρ lam ε) :
+    Tendsto (fun k => (Measure.infinitePi fun _ : ℕ => sourcesLaw.prod ν)
+        {ω | ∀ r, 0 < r → ∀ Ti : Fin r → Finset (Fin 4), (∀ i, 4 ≤ (Ti i).card) →
+          ∀ π : Fin r → ℕ → List (Fin 4), (∀ i j, (π i j).Nodup ∧ (π i j).toFinset = Ti i) →
+            unroot (twoStepPlacement
+              (fun g : Fin k => (S.variableGeneTree ρ (ω g)).withSupportOne) univ r Ti π).1 =
+              speciesTree4}) atTop (𝓝 1) := by
+  have hG : ∀ (ω : ℕ → Sources × Ω') (g : ℕ),
+      (S.variableGeneTree ρ (ω g)).tree.leaves.Nodup :=
+    fun ω g => ((S.geneTree_isValid hS).1 (ω g).1).2
+  have h := twoStepPlacement_consistent (Measure.infinitePi fun _ : ℕ => sourcesLaw.prod ν)
+    (fun ω g => S.variableGeneTree ρ (ω g)) hG
+    GeneTreeData.weightLength GeneTreeData.withSupportOne
+    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩) isBinaryTree_speciesTree4
+    (remark1_variable hlam S hS hf ν ρ hρ).1
+  exact h
 
 end Wastral

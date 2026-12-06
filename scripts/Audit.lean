@@ -21,13 +21,21 @@ import all Wastral.Algorithm.Place
 import all Wastral.Algorithm.Quartets
 import all Wastral.Basic.Algebra.BigOperators.List
 import all Wastral.Basic.Algebra.BigOperators.PowersetCard
+import all Wastral.Basic.Analysis.SpecialFunctions.ExpBounds
 import all Wastral.Basic.Data.List.Foldl
+import all Wastral.Basic.MeasureTheory.CountablePiecewise
+import all Wastral.Basic.MeasureTheory.Integral.PiFinThree
+import all Wastral.Basic.MeasureTheory.IntervalIntegralParam
 import all Wastral.Basic.MeasureTheory.Measure.Prod
+import all Wastral.Basic.MeasureTheory.ProdDirac
 import all Wastral.Basic.Probability.ConcentratedIcc
 import all Wastral.Basic.Probability.Distributions.Beta
 import all Wastral.Basic.Probability.Distributions.Exponential
+import all Wastral.Basic.Probability.ExponentialIntegrals
 import all Wastral.Basic.Probability.IdentDistrib
+import all Wastral.Basic.Probability.LaplaceDerivative
 import all Wastral.Basic.Probability.Moments.ExpNeg
+import all Wastral.Basic.Probability.Moments.IntegralOfField
 import all Wastral.Basic.Probability.Moments.Variance
 import all Wastral.BranchSupport.Defs
 import all Wastral.ChallengeBridge
@@ -40,11 +48,32 @@ import all Wastral.External.BerryEsseen.Uniform
 import all Wastral.External.Degnan2013.FourTaxa
 import all Wastral.External.Mirarab2014.NPHard
 import all Wastral.Length.Coalescent
+import all Wastral.Length.Densities
+import all Wastral.Length.Evaluation
+import all Wastral.Length.GeneTrees
+import all Wastral.Length.HTree
+import all Wastral.Length.Identities
 import all Wastral.Length.Model
 import all Wastral.Length.Moments
 import all Wastral.Length.Proposition2
+import all Wastral.Length.Proposition3.AeFacts
+import all Wastral.Length.Proposition3.Balanced
+import all Wastral.Length.Proposition3.Caterpillar
+import all Wastral.Length.Proposition3.Explicit
+import all Wastral.Length.Proposition3.Join
+import all Wastral.Length.Proposition3.Measurable
+import all Wastral.Length.Proposition3.PickSymmetry
+import all Wastral.Length.Proposition3.Rates
+import all Wastral.Length.Proposition3.SymAlternatives
+import all Wastral.Length.Proposition3.SymBalanced
+import all Wastral.Length.Proposition3.SymCaterpillar
+import all Wastral.Length.Proposition3.Weights
 import all Wastral.Length.Proposition3
+import all Wastral.Length.Remark1
+import all Wastral.Length.Sources
+import all Wastral.Length.Symmetry
 import all Wastral.Length.Theorem2
+import all Wastral.Length.TimedTree
 import all Wastral.Score.Bridge
 import all Wastral.Score.Condition6
 import all Wastral.Score.Defs
@@ -417,6 +446,8 @@ meta def paperResults : List (String × Name) :=
    ("thm:4: naivePlacement_eq", ``Wastral.naivePlacement_eq),
    ("thm:4: naivePlacement_eq_of_weighting", ``Wastral.naivePlacement_eq_of_weighting),
    ("rem:1: naivePlacement_consistent", ``Wastral.naivePlacement_consistent),
+   ("rem:1: remark1_naive", ``Wastral.remark1_naive),
+   ("rem:1: remark1_variable", ``Wastral.remark1_variable),
    ("supp:prop7: colorNode_calls_le", ``Wastral.colorNode_calls_le),
    ("supp:prop7: colorNode_calls_sum_le", ``Wastral.colorNode_calls_sum_le),
    ("supp:prop7: colorNode_visits_le", ``Wastral.colorNode_visits_le),
@@ -434,6 +465,8 @@ meta def paperResults : List (String × Name) :=
    ("thm:5: twoStepPlacement_cost", ``Wastral.twoStepPlacement_cost),
    ("opt:2.5: twoStepPlacement_cost_rpow", ``Wastral.twoStepPlacement_cost_rpow),
    ("rem:2: twoStepPlacement_consistent", ``Wastral.twoStepPlacement_consistent),
+   ("rem:2: remark2_naive", ``Wastral.remark2_naive),
+   ("rem:2: remark2_variable", ``Wastral.remark2_variable),
    ("disc:nphard: score_unweighted_eq_astral", ``Wastral.score_unweighted_eq_astral),
    ("disc:nphard: npHard", ``Wastral.npHard),
    ("bs:quadripartition: quadripartition_quartet", ``Wastral.quadripartition_quartet),
