@@ -36,7 +36,8 @@ rate of the Yule prior (default `1/2`).
   missing data, (8) agrees with the definition of Sayyari and Mirarab.
 * `normalizedCount_eq_perGene_iff` (`bs:only-when`).
 * `perGeneNormalizedCount_votes` (`bs:old-votes`), `normalizedCount_votes` (`bs:new-votes`).
-* `totalVote_le_card` (`disc:localpp-decrease`, the part about counts).
+* `totalVote_le_card` (`disc:localpp-decrease`, the part about counts; the localPP itself is in
+  `Wastral.BranchSupport.LocalPP`).
 -/
 
 @[expose] public noncomputable section
