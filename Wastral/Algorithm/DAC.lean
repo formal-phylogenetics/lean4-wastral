@@ -756,7 +756,11 @@ theorem dacRound_orphans_eq_nil (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : I
     (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) {Ti : Finset X} (hTi : 4 ≤ Ti.card)
     {r' : ℕ} (hr' : 0 < r') (π : Fin r' → List X) (hπ : ∀ j, (π j).Nodup ∧ (π j).toFinset = Ti) :
     (dacRound 𝒢 univ Ti r' π).orphans = [] := by
-  sorry
+  have hcov := GeneCondition6.exists_mem_leafSet hS h6 (hTi.trans (card_le_univ _))
+  obtain ⟨hSi, hSiS⟩ := naivePlacement_agrees hG hS h6 hTi hr' π hπ
+  exact refineEdges_orphans hG hS h6 hcov hSi hSiS hTi
+    (fun e => ⟨(groupSpecies_spec _ univ Ti e).1, fun j hj =>
+      ((groupSpecies_spec _ univ Ti e).2 j hj).2⟩) _
 
 /-- **`C_e = C_{u,v}`** (`supp:Ce`, proof of Proposition 8: "for every `e` of `S_i`, `C_e = C_{u,v}`
 for some nodes `u, v` of `S*`"): under (6), in a round whose subsample has at least four species,
