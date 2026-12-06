@@ -2,6 +2,7 @@ module
 
 public import Wastral.Support.Model
 public import Wastral.Support.Theorem1
+public import Wastral.Score.Condition6
 public import Phylogenetics.Tree.Splits
 public import Mathlib.Probability.IdentDistrib
 
@@ -67,11 +68,6 @@ def sampleScore (w : ℕ → Ω → QuartetTree X → ℝ) (k : ℕ) (ω : Ω) :
 quartet support is larger than that of every other binary tree. -/
 def IsUniqueOptimum (c : QuartetTree X → ℝ) (B : Finset (Finset X)) : Prop :=
   IsBinaryTree B ∧ ∀ T, IsBinaryTree T → T ≠ B → quartetSupport c T < quartetSupport c B
-
-/-- **Condition (6)** of Theorem 4: for every quartet tree `ab|cd` displayed by `S`, its total
-weight exceeds those of both alternatives, `c(ab|cd) > max(c(ac|bd), c(ad|bc))`. -/
-def Condition6 (c : QuartetTree X → ℝ) (S : Finset (Finset X)) : Prop :=
-  ∀ s, Displays S s → ∀ r ∈ s.alternatives, c r < c s
 
 /-! ### Consistency from the expected gaps -/
 
