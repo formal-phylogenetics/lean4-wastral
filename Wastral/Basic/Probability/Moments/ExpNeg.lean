@@ -55,3 +55,29 @@ theorem exp_neg_le_of_mean_var {Ω : Type*} [MeasurableSpace Ω] {μ : Measure �
           | exact (integrable_const _).sub ((hYi.sub (integrable_const m)).const_mul _)
 
 end ProbabilityTheory
+
+namespace ProbabilityTheory
+
+/-- Jensen's inequality for `e^{-y}`: `e^{-E[Y]} ≤ E[e^{-Y}]`. -/
+theorem exp_neg_integral_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {Y : Ω → ℝ} (hY : Integrable Y μ)
+    (hexp : Integrable (fun ω => Real.exp (-Y ω)) μ) :
+    Real.exp (-∫ ω, Y ω ∂μ) ≤ ∫ ω, Real.exp (-Y ω) ∂μ := by
+  set m := ∫ ω, Y ω ∂μ
+  have hpt : ∀ ω, Real.exp (-m) * (1 - (Y ω - m)) ≤ Real.exp (-Y ω) := by
+    intro ω
+    have h := Real.add_one_le_exp (-(Y ω - m))
+    have e : Real.exp (-Y ω) = Real.exp (-m) * Real.exp (-(Y ω - m)) := by
+      rw [← Real.exp_add]; ring_nf
+    rw [e]
+    exact mul_le_mul_of_nonneg_left (by linarith) (Real.exp_pos _).le
+  have hint : Integrable (fun ω => Real.exp (-m) * (1 - (Y ω - m))) μ :=
+    ((integrable_const 1).sub (hY.sub (integrable_const m))).const_mul _
+  calc Real.exp (-m) = ∫ ω, Real.exp (-m) * (1 - (Y ω - m)) ∂μ := by
+        have h1 : Integrable (fun ω => Y ω - m) μ := hY.sub (integrable_const m)
+        rw [integral_const_mul, integral_sub (integrable_const 1) h1,
+          integral_sub hY (integrable_const m)]
+        simp [m]
+    _ ≤ ∫ ω, Real.exp (-Y ω) ∂μ := integral_mono hint hexp hpt
+
+end ProbabilityTheory
