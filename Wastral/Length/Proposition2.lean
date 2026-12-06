@@ -2,6 +2,7 @@ module
 
 public import Wastral.Length.Moments
 public import Wastral.Basic.Analysis.SpecialFunctions.ExpBounds
+public import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
 # Proposition 2: the naive model
@@ -145,6 +146,36 @@ theorem abs_naiveVarCore_sub_le {lam f : ℝ} (hlam : 0 ≤ lam) (hf : 0 ≤ f) 
   rw [abs_le]
   constructor <;> nlinarith [mul_le_mul_of_nonneg_left k1 hE0, mul_le_mul_of_nonneg_left k2 hE0,
     mul_nonneg hE0 k5, mul_nonneg hE0 k6, sq_nonneg (naiveMeanCore lam f)]
+
+/-- `E[X_G] > 0` under the naive model when `f > 0`. -/
+theorem naiveMean_pos {lam L f : ℝ} (hlam : 0 ≤ lam) (hf : 0 < f) : 0 < naiveMean lam L f := by
+  unfold naiveMean
+  have : exp (-(1 + 2 * lam) * f) < 1 := exp_lt_one_iff.2 (by nlinarith)
+  have : 0 < 1 - exp (-(1 + 2 * lam) * f) := by linarith
+  positivity
+
+/-- `E[X_G²] > 0` under the naive model. -/
+theorem naiveSecondMoment_pos {lam L f : ℝ} (hlam : 0 ≤ lam) (hf : 0 ≤ f) :
+    0 < naiveSecondMoment lam L f := by
+  unfold naiveSecondMoment
+  have : exp (-(1 + 4 * lam) * f) ≤ 1 := exp_le_one_iff.2 (by nlinarith)
+  have : 0 ≤ 1 - exp (-(1 + 4 * lam) * f) := by linarith
+  positivity
+
+/-- Under the naive model with `f > 0`, `X_G` is square integrable. -/
+theorem memLp_naiveX (S : QuartetSpeciesTree) (hS : S.IsValid) (hf : 0 < S.f) {lam : ℝ}
+    (hlam : 0 ≤ lam) : MemLp (S.naiveX lam) 2 sourcesLaw := by
+  have hint : Integrable (S.naiveX lam) sourcesLaw := by
+    by_contra h
+    have := naive_mean S hS hlam
+    rw [integral_undef h] at this
+    linarith [naiveMean_pos (L := S.L) hlam hf]
+  have hsq : Integrable (fun ω => S.naiveX lam ω ^ 2) sourcesLaw := by
+    by_contra h
+    have := naive_second_moment S hS hlam
+    rw [integral_undef h] at this
+    linarith [naiveSecondMoment_pos (L := S.L) hlam hf.le]
+  exact (memLp_two_iff_integrable_sq hint.1).2 hsq
 
 /-- Under the naive model `E[X_G]/sqrt(Var[X_G])` depends on `λ` and `f` only. -/
 theorem standardizedMean_naiveX (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ}

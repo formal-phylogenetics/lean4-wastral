@@ -3,6 +3,7 @@ module
 public import Wastral.Length.Proposition2
 public import Wastral.Basic.Probability.Moments.ExpNeg
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
+public import Wastral.Basic.MeasureTheory.ProdDirac
 
 /-!
 # Proposition 3: the variable-rate model
@@ -36,6 +37,7 @@ instance (`IsSegmentLaw.isRateLaw`); `prop3_segment` is the statement for the se
 @[expose] public noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter Topology Real
+open scoped NNReal ENNReal
 
 namespace Wastral
 
@@ -66,7 +68,29 @@ def prop3Const (lam : ℝ) : ℝ := Real.sqrt (3 / 2) / Real.sqrt (1 - 4 * lam ^
 ASTRAL (equation (16)) and the constant of the naive model (`prop2Const`), for `λ > 0`. -/
 theorem prop3Const_bounds {lam : ℝ} (hlam : 0 < lam) :
     Real.sqrt (3 / 2) < prop3Const lam ∧ prop3Const lam < prop2Const lam := by
-  sorry
+  have hb : 0 < 1 + 4 * lam := by linarith
+  have hu : 1 - 4 * lam ^ 2 / (1 + 4 * lam) ^ 2 = (1 + 2 * lam) * (1 + 6 * lam) / (1 + 4 * lam) ^ 2 := by
+    field_simp; ring
+  have hu0 : 0 < 1 - 4 * lam ^ 2 / (1 + 4 * lam) ^ 2 := by rw [hu]; positivity
+  have hu1 : 1 - 4 * lam ^ 2 / (1 + 4 * lam) ^ 2 < 1 := by
+    have : 0 < 4 * lam ^ 2 / (1 + 4 * lam) ^ 2 := by positivity
+    linarith
+  have hs : 0 < Real.sqrt (3 / 2) := by positivity
+  unfold prop3Const
+  constructor
+  · rw [lt_div_iff₀ (sqrt_pos.2 hu0)]
+    exact mul_lt_of_lt_one_right hs ((sqrt_lt' one_pos).2 (by simpa using hu1))
+  · unfold prop2Const
+    rw [div_lt_iff₀ (sqrt_pos.2 hu0), mul_assoc, mul_comm (Real.sqrt (3 / 2)), ← mul_assoc]
+    refine lt_mul_of_one_lt_left hs ?_
+    rw [← sqrt_mul (by positivity), lt_sqrt zero_le_one, one_pow, hu]
+    have ha : 0 < 1 + 2 * lam := by linarith
+    rw [show (1 + (4 * lam + 4 * lam ^ 2) / (3 * (1 + 2 * lam) ^ 2)) *
+        ((1 + 2 * lam) * (1 + 6 * lam) / (1 + 4 * lam) ^ 2) =
+        (3 + 4 * lam) * (1 + 6 * lam) / (3 * (1 + 2 * lam) * (1 + 4 * lam)) by
+      field_simp; ring]
+    rw [one_lt_div (by positivity)]
+    nlinarith
 
 /-! ### Symmetry and equations (11)-(14) under the variable-rate model -/
 
@@ -204,7 +228,11 @@ theorem prop3_segment {lam L : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤ L) :
           prop3Const lam * S.f - C * S.f ^ 2 ≤
             standardizedMean (S.variableX fun ω => segmentRate cuts (Λ ω))
               (sourcesLaw.prod ν) := by
-  sorry
+  obtain ⟨⟨c₁, hc₁, c₂, hc₂, f₀, hf₀, h1⟩, ⟨C, hC, f₁, hf₁, h2⟩⟩ := prop3.{u} hlam hL
+  exact ⟨⟨c₁, hc₁, c₂, hc₂, f₀, hf₀, fun S hS hSL hf hff Ω' _ ν _ cuts Λ hΛ =>
+      h1 S hS hSL hf hff Ω' ν _ (hΛ.isRateLaw cuts)⟩,
+    ⟨C, hC, f₁, hf₁, fun S hS hSL hf hff Ω' _ ν _ cuts Λ hΛ =>
+      h2 S hS hSL hf hff Ω' ν _ (hΛ.isRateLaw cuts)⟩⟩
 
 /-! ### The printed statement is false -/
 
@@ -221,14 +249,235 @@ instance (lam ε : ℝ) : IsFiniteMeasure (twoPointMultiplier lam ε) := by
   unfold twoPointMultiplier
   infer_instance
 
+/-- `q ≥ 0`. -/
+theorem twoPointQ_nonneg (lam ε : ℝ) : 0 ≤ twoPointQ lam ε := by
+  unfold twoPointQ; positivity
+
+/-- `q < 1` when `λ > 0`. -/
+theorem twoPointQ_lt_one {lam : ℝ} (hlam : 0 < lam) (ε : ℝ) : twoPointQ lam ε < 1 := by
+  unfold twoPointQ; rw [div_lt_one (by positivity)]; nlinarith
+
+/-- `1 - q = λ²/(λ² + ε²)`. -/
+theorem one_sub_twoPointQ {lam : ℝ} (hlam : 0 < lam) (ε : ℝ) :
+    1 - twoPointQ lam ε = lam ^ 2 / (lam ^ 2 + ε ^ 2) := by
+  unfold twoPointQ; field_simp; ring
+
 /-- The two-point multiplier is a probability law. -/
 theorem isProbabilityMeasure_twoPointMultiplier {lam : ℝ} (hlam : 0 < lam) (ε : ℝ) :
     IsProbabilityMeasure (twoPointMultiplier lam ε) := by
-  sorry
+  constructor
+  have h0 := twoPointQ_nonneg lam ε
+  have h1 := twoPointQ_lt_one hlam ε
+  simp only [twoPointMultiplier, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+    measure_univ]
+  rw [ENNReal.smul_def, ENNReal.smul_def, smul_eq_mul, smul_eq_mul, mul_one, mul_one,
+    ← ENNReal.coe_add, ← Real.toNNReal_add h0 (by linarith)]
+  simp
 
 /-- The rate field of a single multiplier `m` shared by all the segments: the segment model with
 no cuts. -/
 def globalRate (m : ℝ) : RateField := segmentRate (fun _ => ∅) fun _ _ => m
+
+/-- The integral of a function against the law of the two-point multiplier. -/
+theorem integral_twoPointMultiplier {lam : ℝ} (hlam : 0 < lam) (ε : ℝ) (g : ℝ → ℝ) :
+    ∫ m, g m ∂twoPointMultiplier lam ε =
+      twoPointQ lam ε * g 0 + (1 - twoPointQ lam ε) * g (lam / (1 - twoPointQ lam ε)) := by
+  have h0 := twoPointQ_nonneg lam ε
+  have h1 := twoPointQ_lt_one hlam ε
+  unfold twoPointMultiplier
+  rw [integral_add_measure, integral_smul_nnreal_measure, integral_smul_nnreal_measure,
+    integral_dirac, integral_dirac, NNReal.smul_def, NNReal.smul_def, smul_eq_mul, smul_eq_mul,
+    Real.coe_toNNReal _ h0, Real.coe_toNNReal _ (by linarith)]
+  · exact (integrable_dirac (by simp)).smul_measure_nnreal
+  · exact (integrable_dirac (by simp)).smul_measure_nnreal
+
+
+/-- The two-point multiplier satisfies the assumptions of the segment model, as one multiplier
+shared by all the segments: it is nonnegative, of mean `λ` and of variance `ε²`. -/
+theorem isSegmentLaw_twoPointMultiplier {lam : ℝ} (hlam : 0 < lam) (ε : ℝ) :
+    IsSegmentLaw (twoPointMultiplier lam ε) (fun m _ _ => m) lam ε := by
+  have h0 := twoPointQ_nonneg lam ε
+  have h1 := twoPointQ_lt_one hlam ε
+  have := isProbabilityMeasure_twoPointMultiplier hlam ε
+  have hc : 0 ≤ lam / (1 - twoPointQ lam ε) := div_nonneg hlam.le (by linarith)
+  have hmem : MemLp (fun m : ℝ => m) 2 (twoPointMultiplier lam ε) := by
+    unfold twoPointMultiplier
+    exact ((memLp_dirac (by simp)).smul_measure_nnreal).add_measure
+      (memLp_dirac (by simp)).smul_measure_nnreal
+  have hmean : ∫ m, m ∂twoPointMultiplier lam ε = lam := by
+    rw [integral_twoPointMultiplier hlam ε (fun m => m)]
+    field_simp
+    ring
+  refine ⟨fun _ _ => measurable_id, fun _ _ => ?_, fun _ _ => hmem, fun _ _ => hmean, ?_⟩
+  · unfold twoPointMultiplier
+    rw [ae_add_measure_iff]
+    exact ⟨Measure.ae_smul_measure (by simp) _, Measure.ae_smul_measure (by simp [hc]) _⟩
+  · intro _ _
+    rw [variance_eq_sub hmem]
+    have hsq : ∫ m, ((fun m : ℝ => m) ^ 2) m ∂twoPointMultiplier lam ε =
+        lam ^ 2 / (1 - twoPointQ lam ε) := by
+      rw [integral_twoPointMultiplier hlam ε]
+      simp only [Pi.pow_apply]
+      field_simp
+      ring
+    rw [hsq, hmean, one_sub_twoPointQ hlam]
+    field_simp
+    ring_nf
+    rfl
+
+/-- The single multiplier `m` shared by all the segments is the constant rate field `m`. -/
+theorem globalRate_eq (m : ℝ) : globalRate m = fun _ _ => m := by
+  funext D h; simp [globalRate, segmentRate]
+
+/-- With a single multiplier `m` shared by all the segments, `X_G` is the naive `X_G` with
+multiplier `m`. -/
+theorem variableX_globalRate (S : QuartetSpeciesTree) (p : Sources × ℝ) :
+    S.variableX globalRate p = S.naiveX p.2 p.1 := by
+  have := S.variableGeneTree_const p.2 p
+  unfold variableX naiveX
+  rw [← this]
+  simp only [variableGeneTree, globalRate_eq]
+
+/-- **The counterexample to the printed Proposition 3, quantitatively** (`prop:3`, E2): with
+`λ = 1`, `L = 10` and the two-point global multiplier at the printed `ε`, the ratio
+`E[X_G]/sqrt(Var[X_G])` is at most `f/4` for every species tree with `L = 10` and `f` small enough
+(its leading coefficient is `≈ 0.2143`), while the printed constant is `≈ 1.336` and the
+constant of unweighted ASTRAL is `sqrt(3/2) ≈ 1.225`. -/
+theorem prop3_counterexample :
+    ∃ f₀ > 0, ∀ S : QuartetSpeciesTree, S.IsValid → S.L = 10 → 0 < S.f → S.f < f₀ →
+      standardizedMean (S.variableX globalRate)
+          (sourcesLaw.prod (twoPointMultiplier 1 (Real.sqrt (printedEpsSq 1 10)))) ≤ S.f / 4 := by
+  refine ⟨1, one_pos, fun S hS hL hf hf1 => ?_⟩
+  set ε := Real.sqrt (printedEpsSq 1 10) with hε
+  set q := twoPointQ 1 ε with hq
+  have hq0 : 0 ≤ q := twoPointQ_nonneg 1 ε
+  have hq1 : q < 1 := twoPointQ_lt_one one_pos ε
+  set c := 1 / (1 - q) with hc
+  have hc1 : 1 ≤ c := by rw [hc, le_div_iff₀ (by linarith)]; linarith
+  have hc0 : 0 ≤ c := by linarith
+  set f := S.f with hfdef
+  -- the moments of `X_G` against the two-point multiplier
+  have hX0 := memLp_naiveX S hS hf (le_refl 0)
+  have hXc := memLp_naiveX S hS hf hc0
+  have hslice : ∀ m : ℝ, (fun ω => S.variableX globalRate (ω, m)) = S.naiveX m := by
+    intro m; funext ω; exact variableX_globalRate S (ω, m)
+  have hmem : MemLp (S.variableX globalRate)
+      2 (sourcesLaw.prod (twoPointMultiplier 1 ε)) := by
+    unfold twoPointMultiplier
+    exact memLp_prod_two_dirac (by rw [hslice]; exact hX0) (by rw [hslice]; exact hXc)
+  have hcoe : ((q.toNNReal : ℝ≥0) : ℝ) = q := Real.coe_toNNReal _ hq0
+  have hcoe' : (((1 - q).toNNReal : ℝ≥0) : ℝ) = 1 - q := Real.coe_toNNReal _ (by linarith)
+  have hmean : ∫ p, S.variableX globalRate p ∂(sourcesLaw.prod (twoPointMultiplier 1 ε)) =
+      q * naiveMean 0 10 f + (1 - q) * naiveMean c 10 f := by
+    unfold twoPointMultiplier
+    rw [integral_prod_two_dirac (by rw [hslice]; exact hX0.integrable one_le_two)
+      (by rw [hslice]; exact hXc.integrable one_le_two), hslice, hslice, NNReal.smul_def,
+      NNReal.smul_def, smul_eq_mul, smul_eq_mul, hcoe, hcoe', naive_mean S hS le_rfl,
+      naive_mean S hS hc0, hL]
+  have hsq : ∫ p, (S.variableX globalRate ^ 2) p ∂(sourcesLaw.prod (twoPointMultiplier 1 ε)) =
+      q * naiveSecondMoment 0 10 f + (1 - q) * naiveSecondMoment c 10 f := by
+    unfold twoPointMultiplier
+    have hslice2 : ∀ m : ℝ, (fun ω => (S.variableX globalRate ^ 2) (ω, m)) =
+        fun ω => S.naiveX m ω ^ 2 := by
+      intro m; funext ω; simp [variableX_globalRate]
+    rw [integral_prod_two_dirac (by rw [hslice2]; exact hX0.integrable_sq)
+      (by rw [hslice2]; exact hXc.integrable_sq), hslice2, hslice2, NNReal.smul_def,
+      NNReal.smul_def, smul_eq_mul, smul_eq_mul, hcoe, hcoe', naive_second_moment S hS le_rfl,
+      naive_second_moment S hS hc0, hL]
+  -- the numbers
+  set E := exp (-10) with hE
+  have hE0 : 0 < E := exp_pos _
+  have hE1 : E ≤ 1 / 20000 := exp_neg_ten_le
+  have heps : ε ^ 2 = E * (16000 / 99379467) := by
+    rw [hε, sq_sqrt (by unfold printedEpsSq prop3C prop3G; positivity)]
+    unfold printedEpsSq prop3C prop3G
+    rw [hE]; norm_num; ring
+  have hqE : q = E * (16000 / 99379467) / (1 + E * (16000 / 99379467)) := by
+    rw [hq]; unfold twoPointQ; rw [heps]; ring
+  -- bounds on the moments
+  have hm0 : naiveMean 0 10 f ≤ f := by
+    have := one_sub_exp_neg_le f
+    unfold naiveMean; norm_num; linarith
+  have hm0' : 0 ≤ naiveMean 0 10 f := (naiveMean_pos (L := 10) le_rfl hf).le
+  have hmc : naiveMean c 10 f ≤ E * f / 3 := by
+    rw [naiveMean_eq]
+    have h1 : naiveMeanCore c f ≤ f / (1 + 2 * c) := by
+      unfold naiveMeanCore
+      have := one_sub_exp_neg_le ((1 + 2 * c) * f)
+      rw [div_le_div_iff₀ (by positivity) (by positivity)]
+      have e : -(1 + 2 * c) * f = -((1 + 2 * c) * f) := by ring
+      rw [e]; nlinarith
+    have h2 : f / (1 + 2 * c) ≤ f / 3 := div_le_div_of_nonneg_left hf.le (by norm_num)
+      (by linarith)
+    have h3 : exp (-c * 10) ≤ E := exp_le_exp.2 (by linarith)
+    have h4 : 0 ≤ naiveMeanCore c f := naiveMeanCore_nonneg hc0 hf.le
+    calc exp (-c * 10) * naiveMeanCore c f ≤ E * (f / 3) := by
+          gcongr; exact h1.trans h2
+      _ = E * f / 3 := by ring
+  have hmc' : 0 ≤ naiveMean c 10 f := (naiveMean_pos (L := 10) hc0 hf).le
+  have hs0 : 2 / 3 ≤ naiveSecondMoment 0 10 f := by
+    unfold naiveSecondMoment
+    have : exp (-f) ≤ 1 := exp_le_one_iff.2 (by linarith)
+    norm_num
+    linarith
+  have hsc : 0 ≤ naiveSecondMoment c 10 f := (naiveSecondMoment_pos hc0 hf.le).le
+  set M := q + E / 3 with hM
+  have hmean_le : q * naiveMean 0 10 f + (1 - q) * naiveMean c 10 f ≤ f * M := by
+    have : (1 - q) * naiveMean c 10 f ≤ E * f / 3 := by
+      calc (1 - q) * naiveMean c 10 f ≤ 1 * naiveMean c 10 f := by gcongr; linarith
+        _ ≤ E * f / 3 := by rw [one_mul]; exact hmc
+    nlinarith
+  have hmean_ge : 0 ≤ q * naiveMean 0 10 f + (1 - q) * naiveMean c 10 f := by
+    have : 0 ≤ 1 - q := by linarith
+    positivity
+  have hsq_ge : 2 / 3 * q ≤ q * naiveSecondMoment 0 10 f + (1 - q) * naiveSecondMoment c 10 f := by
+    have : 0 ≤ 1 - q := by linarith
+    nlinarith
+  -- the key numerical inequality `17 M² ≤ (2/3) q`
+  have hkey : 17 * M ^ 2 ≤ 2 / 3 * q := by
+    set K : ℝ := 16000 / 99379467 with hK
+    set D := 1 + E * K with hD
+    have hK0 : 0 < K := by rw [hK]; norm_num
+    have hD1 : 1 ≤ D := by rw [hD]; nlinarith
+    have hD2 : D ≤ 1 + K := by rw [hD]; nlinarith
+    have hnum : 17 * (1 / 20000) * (K + (1 + K) / 3) ^ 2 ≤ 2 / 3 * K := by rw [hK]; norm_num
+    have step1 : 17 * (E * K + E * D / 3) ^ 2 ≤ 2 / 3 * (E * K) * D := by
+      have h1 : (K + D / 3) ^ 2 ≤ (K + (1 + K) / 3) ^ 2 := by
+        gcongr
+      calc 17 * (E * K + E * D / 3) ^ 2 = E * (17 * E * (K + D / 3) ^ 2) := by ring
+        _ ≤ E * (17 * (1 / 20000) * (K + (1 + K) / 3) ^ 2) := by
+          gcongr
+        _ ≤ E * (2 / 3 * K) := by gcongr
+        _ = 2 / 3 * (E * K) * 1 := by ring
+        _ ≤ 2 / 3 * (E * K) * D := by gcongr
+    have hMD : M = (E * K + E * D / 3) / D := by
+      rw [hM, hqE]; field_simp
+    have hqD : q = E * K / D := hqE
+    have hD0 : 0 < D := by linarith
+    have e1 : 17 * ((E * K + E * D / 3) / D) ^ 2 = 17 * (E * K + E * D / 3) ^ 2 / D ^ 2 := by
+      field_simp
+    have e2 : 2 / 3 * (E * K / D) = 2 / 3 * (E * K) * D / D ^ 2 := by
+      field_simp
+    rw [hMD, hqD, e1, e2]
+    exact div_le_div_of_nonneg_right step1 (by positivity)
+  have hMpos : 0 < M := by positivity
+  -- conclusion
+  have := isProbabilityMeasure_twoPointMultiplier one_pos ε
+  unfold standardizedMean
+  rw [variance_eq_sub hmem, hsq, hmean]
+  set m := q * naiveMean 0 10 f + (1 - q) * naiveMean c 10 f
+  set v := q * naiveSecondMoment 0 10 f + (1 - q) * naiveSecondMoment c 10 f
+  have hv : 16 * M ^ 2 ≤ v - m ^ 2 := by
+    have : m ^ 2 ≤ M ^ 2 := by
+      have : m ≤ M := hmean_le.trans (by nlinarith)
+      exact pow_le_pow_left₀ hmean_ge this 2
+    linarith
+  have hsv : 4 * M ≤ sqrt (v - m ^ 2) := by
+    rw [le_sqrt (by positivity) (by nlinarith)]; nlinarith
+  rw [div_le_iff₀ (by linarith)]
+  calc m ≤ f * M := hmean_le
+    _ = f / 4 * (4 * M) := by ring
+    _ ≤ f / 4 * sqrt (v - m ^ 2) := by gcongr
 
 /-- **Proposition 3 as printed is false** (`prop:3`, E2). Take `λ = 1`, `L = 10` and `ε` the
 printed bound (`ε² = printedEpsSq 1 10`). A single multiplier shared by all segments, with the
@@ -244,17 +493,30 @@ theorem prop3_printed_false :
       ¬ ∃ C, ∀ᶠ f in 𝓝[>] 0, prop3Const 1 * f - C * f ^ 2 ≤
         standardizedMean ((S f).variableX globalRate)
           (sourcesLaw.prod (twoPointMultiplier 1 (Real.sqrt (printedEpsSq 1 10)))) := by
-  sorry
+  refine ⟨isSegmentLaw_twoPointMultiplier one_pos _, fun S hS => ?_⟩
+  rintro ⟨C, hC⟩
+  obtain ⟨f₀, hf₀, h⟩ := prop3_counterexample
+  have hs : 1 < Real.sqrt (3 / 2) := by rw [lt_sqrt zero_le_one]; norm_num
+  set δ := prop3Const 1 - 1 / 4 with hδ
+  have hδ0 : 0 < δ := by rw [hδ]; linarith [(prop3Const_bounds one_pos).1]
+  have hlim : Tendsto (fun f : ℝ => |C| * f) (𝓝[>] 0) (𝓝 0) := by
+    have : Tendsto (fun f : ℝ => |C| * f) (𝓝 0) (𝓝 (|C| * 0)) :=
+      (continuous_const.mul continuous_id).tendsto 0
+    rw [mul_zero] at this
+    exact this.mono_left nhdsWithin_le_nhds
+  have hsmall : ∀ᶠ f in 𝓝[>] 0, |C| * f < δ := hlim.eventually (gt_mem_nhds hδ0)
+  have hpos : ∀ᶠ f in 𝓝[>] (0 : ℝ), 0 < f ∧ f < f₀ := Ioo_mem_nhdsGT hf₀
+  obtain ⟨f, hCf, hsf, hf0, hff⟩ := (hC.and (hsmall.and hpos)).exists
+  obtain ⟨hSv, hSf, hSL⟩ := hS f hf0
+  have h2 := h (S f) hSv hSL (by rw [hSf]; exact hf0) (by rw [hSf]; exact hff)
+  rw [hSf] at h2
+  have h3 : δ * f ≤ |C| * f ^ 2 := by
+    have := le_abs_self C
+    nlinarith [sq_nonneg f]
+  have : δ ≤ |C| * f := by
+    rw [pow_two, ← mul_assoc] at h3
+    exact le_of_mul_le_mul_right h3 hf0
+  linarith
 
-/-- **The counterexample to the printed Proposition 3, quantitatively** (`prop:3`, E2): with
-`λ = 1`, `L = 10` and the two-point global multiplier at the printed `ε`, the ratio
-`E[X_G]/sqrt(Var[X_G])` is at most `f/4` for every species tree with `L = 10` and `f` small enough
-(its leading coefficient is `≈ 0.2143`), while the printed constant is `≈ 1.336` and the
-constant of unweighted ASTRAL is `sqrt(3/2) ≈ 1.225`. -/
-theorem prop3_counterexample :
-    ∃ f₀ > 0, ∀ S : QuartetSpeciesTree, S.IsValid → S.L = 10 → 0 < S.f → S.f < f₀ →
-      standardizedMean (S.variableX globalRate)
-          (sourcesLaw.prod (twoPointMultiplier 1 (Real.sqrt (printedEpsSq 1 10)))) ≤ S.f / 4 := by
-  sorry
 
 end Wastral

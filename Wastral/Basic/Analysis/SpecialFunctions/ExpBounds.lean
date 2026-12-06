@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Elementary bounds on the exponential function
@@ -137,5 +138,14 @@ theorem abs_div_sqrt_sub_le {m v v₀ α A B f : ℝ} (hv₀ : 0 < v₀) (hα : 
           field_simp
   calc _ ≤ A * f ^ 2 / sqrt (v₀ / 2) + α * B / v₀ / sqrt (v₀ / 2) * f ^ 2 := add_le_add h1 h2
     _ = _ := by ring
+
+/-- `e^{-10} ≤ 1/20000`. -/
+theorem exp_neg_ten_le : exp (-10) ≤ 1 / 20000 := by
+  have h1 : (2.7182818283 : ℝ) ^ 10 ≤ exp 1 ^ 10 := by
+    gcongr; exact exp_one_gt_d9.le
+  have h2 : exp 1 ^ 10 = exp 10 := by rw [← exp_natCast_mul]; norm_num
+  have h3 : (20000 : ℝ) ≤ exp 10 := by rw [← h2]; refine le_trans ?_ h1; norm_num
+  rw [exp_neg, inv_eq_one_div]
+  exact one_div_le_one_div_of_le (by norm_num) h3
 
 end Real
