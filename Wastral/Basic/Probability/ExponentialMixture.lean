@@ -131,4 +131,33 @@ theorem lintegral_expMeasure_eq_mix {a r : ℝ} (ha : 0 < a) (har : a < r) {φ :
     lintegral_map hφ hmeas, smul_eq_mul, smul_eq_mul,
     lintegral_prod (fun p : ℝ × ℝ => φ (p.1 + p.2)) (hφ.comp hmeas).aemeasurable]
 
+/-- **Thinning of exponential laws**, with integer rates `0 < a ≤ r`:
+`∫ φ dExp(a) = ∫ (a φ(w) + (r - a) ∫ φ(w + w') dExp(a)(w')) / r dExp(r)(w)`. -/
+theorem lintegral_expMeasure_natCast_eq_mix {a r : ℕ} (ha : 0 < a) (har : a ≤ r)
+    {φ : ℝ → ℝ≥0∞} (hφ : Measurable φ) :
+    ∫⁻ w, φ w ∂expMeasure (a : ℝ) =
+      ∫⁻ w, ((a : ℝ≥0∞) * φ w + ((r - a : ℕ) : ℝ≥0∞) * ∫⁻ w', φ (w + w') ∂expMeasure (a : ℝ)) /
+        (r : ℝ≥0∞) ∂expMeasure (r : ℝ) := by
+  have := isProbabilityMeasure_expMeasure (r := (a : ℝ)) (by exact_mod_cast ha)
+  rcases har.lt_or_eq with har | rfl
+  · have hr : (0 : ℝ) < r := by exact_mod_cast ha.trans har
+    have har' : (a : ℝ) < r := by exact_mod_cast har
+    have hΨ : Measurable fun w => ∫⁻ w', φ (w + w') ∂expMeasure (a : ℝ) :=
+      (hφ.comp (measurable_fst.add measurable_snd)).lintegral_prod_right'
+    have h1 : ENNReal.ofReal ((a : ℝ) / r) = (a : ℝ≥0∞) / (r : ℝ≥0∞) := by
+      rw [ENNReal.ofReal_div_of_pos hr, ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
+    have h2 : ENNReal.ofReal (1 - (a : ℝ) / r) = ((r - a : ℕ) : ℝ≥0∞) / (r : ℝ≥0∞) := by
+      have : 1 - (a : ℝ) / r = ((r - a : ℕ) : ℝ) / r := by
+        rw [Nat.cast_sub har.le]
+        field_simp
+      rw [this, ENNReal.ofReal_div_of_pos hr, ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
+    rw [lintegral_expMeasure_eq_mix (by exact_mod_cast ha) har' hφ, h1, h2]
+    simp_rw [ENNReal.add_div, ENNReal.mul_div_right_comm]
+    rw [lintegral_add_left (hφ.const_mul _), lintegral_const_mul _ hφ,
+      lintegral_const_mul _ hΨ]
+  · have hc : (a : ℝ≥0∞) ≠ 0 := by exact_mod_cast ha.ne'
+    simp only [Nat.sub_self, Nat.cast_zero, zero_mul, add_zero]
+    refine lintegral_congr fun w => ?_
+    rw [mul_comm, ENNReal.mul_div_cancel_right hc (ENNReal.natCast_ne_top a)]
+
 end ProbabilityTheory

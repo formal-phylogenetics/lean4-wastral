@@ -263,19 +263,18 @@ theorem measurable_forestObs_popRun {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
 
 /-- The probability of a measurable set under `kingmanLaw t top o` is measurable in `t` and
 `o`. -/
-theorem measurable_kingmanLaw_apply (top : WithTop ℝ) {B : Set (ForestObs (Fin 4))}
-    (hB : MeasurableSet B) :
-    Measurable fun p : ℝ × ForestObs (Fin 4) => kingmanLaw p.1 top p.2 B := by
-  have hm := measurable_forestObs_popRun (Ω := ℝ × ForestObs (Fin 4)) (N := 3)
-    (GoodForest.decode measurable_snd) measurable_fst top
-  have : (fun p : ℝ × ForestObs (Fin 4) => kingmanLaw p.1 top p.2 B) =
-      fun p => popLaw 3 (Prod.mk p ⁻¹'
-        {q : (ℝ × ForestObs (Fin 4)) × PopSources 3 |
-          forestObs (popRun top q.1.1 (decodeForest q.1.2) q.2) ∈ B}) := by
-    funext p
-    have hmp : Measurable fun s : PopSources 3 => forestObs (popRun top p.1 (decodeForest p.2) s) :=
+theorem Measurable.kingmanLaw_apply {α : Type*} [MeasurableSpace α] {f : α → ℝ}
+    {g : α → ForestObs (Fin 4)} (hf : Measurable f) (hg : Measurable g) (top : WithTop ℝ)
+    {B : Set (ForestObs (Fin 4))} (hB : MeasurableSet B) :
+    Measurable fun a => kingmanLaw (f a) top (g a) B := by
+  have hm := measurable_forestObs_popRun (Ω := α) (N := 3) (GoodForest.decode hg) hf top
+  have : (fun a => kingmanLaw (f a) top (g a) B) =
+      fun a => popLaw 3 (Prod.mk a ⁻¹'
+        {q : α × PopSources 3 | forestObs (popRun top (f q.1) (decodeForest (g q.1)) q.2) ∈ B}) := by
+    funext a
+    have hma : Measurable fun s : PopSources 3 => forestObs (popRun top (f a) (decodeForest (g a)) s) :=
       hm.comp measurable_prodMk_left
-    rw [kingmanLaw, Measure.map_apply hmp hB]
+    rw [kingmanLaw, Measure.map_apply hma hB]
     rfl
   rw [this]
   exact measurable_measure_prodMk_left (hm hB)
@@ -360,5 +359,417 @@ theorem kingmanLaw_forestObs {L : List (TimedTree (Fin 4))} (hL : ValidForest L)
     kingmanLaw t top (forestObs L) = (popLaw 3).map fun s => forestObs (popRun top t L s) := by
   have hdec := decodeForest_spec hL
   exact popLaw_map_forestObs_popRun_eq _ rfl hdec.1 hL hdec.2 top t
+
+/-! ### The first step of the coalescent on a forest -/
+
+section Realizable
+
+variable {Y : Type*} [DecidableEq Y]
+
+/-- The observation of a forest with distinct taxa. -/
+def Realizable (o : ForestObs Y) : Prop := ∃ L : List (TimedTree Y), ValidForest L ∧ forestObs L = o
+
+/-- The forest after a coalescence. -/
+theorem forestObs_mergeLineages {L : List (TimedTree Y)} (hL : ValidForest L) {i j : ℕ}
+    (hij : i < j) (hj : j < L.length) (t : ℝ) :
+    forestObs (mergeLineages L i j t) =
+      (forestObs L).merge {L[i].tree.leafSet, L[j].tree.leafSet} t := by
+  have hperm := perm_eraseIdx_eraseIdx hij hj
+  have hv' : ValidForest (L[i] :: L[j] :: (L.eraseIdx j).eraseIdx i) :=
+    (hL.perm hperm).perm (List.Perm.swap _ _ _)
+  rw [mergeLineages_eq hij hj, forestObs_append_join hv',
+    forestObs_perm ((List.Perm.swap _ _ _).trans hperm.symm)]
+
+/-- After a coalescence of two of its trees, the observation of a forest with distinct taxa is
+still one, with one tree less. -/
+theorem Realizable.exists_merge {o : ForestObs Y} (ho : Realizable o) {P : Finset (Finset Y)}
+    (hP : P ∈ o.1.1.powersetCard 2) (t : ℝ) :
+    ∃ L', ValidForest L' ∧ forestObs L' = o.merge P t ∧ L'.length + 1 = o.1.1.card := by
+  obtain ⟨L, hL, rfl⟩ := ho
+  rw [Finset.mem_powersetCard] at hP
+  obtain ⟨C, D, hCD, rfl⟩ := Finset.card_eq_two.1 hP.2
+  have hC := hP.1 (Finset.mem_insert_self C _)
+  have hD := hP.1 (Finset.mem_insert_of_mem (Finset.mem_singleton_self D))
+  simp only [forestObs, List.mem_toFinset, List.mem_map] at hC hD
+  obtain ⟨T, hT, rfl⟩ := hC
+  obtain ⟨T', hT', rfl⟩ := hD
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hT
+  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hT'
+  have hij : i ≠ j := by
+    rintro rfl
+    exact hCD rfl
+  rw [card_forestObs_roots hL]
+  rcases lt_or_gt_of_ne hij with h | h
+  · exact ⟨mergeLineages L i j t,
+      (lineageTaxa_mergeLineages_perm h hj t).nodup_iff.2 hL, forestObs_mergeLineages hL h hj t,
+      by rw [length_mergeLineages h hj]; omega⟩
+  · refine ⟨mergeLineages L j i t,
+      (lineageTaxa_mergeLineages_perm h hi t).nodup_iff.2 hL, ?_,
+      by rw [length_mergeLineages h hi]; omega⟩
+    rw [forestObs_mergeLineages hL h hi t, Finset.pair_comm]
+
+theorem Realizable.merge {o : ForestObs Y} (ho : Realizable o) {P : Finset (Finset Y)}
+    (hP : P ∈ o.1.1.powersetCard 2) (t : ℝ) : Realizable (o.merge P t) := by
+  obtain ⟨L', hL', h, -⟩ := ho.exists_merge hP t
+  exact ⟨L', hL', h⟩
+
+theorem Realizable.card_merge {o : ForestObs Y} (ho : Realizable o) {P : Finset (Finset Y)}
+    (hP : P ∈ o.1.1.powersetCard 2) (t : ℝ) : (o.merge P t).1.1.card + 1 = o.1.1.card := by
+  obtain ⟨L', hL', h, hlen⟩ := ho.exists_merge hP t
+  rw [← h, card_forestObs_roots hL', hlen]
+
+end Realizable
+
+/-- The forest after the trees with the taxa sets of `P` coalesce, as a function of the height. -/
+theorem measurable_forestObs_merge (o : ForestObs (Fin 4)) (P : Finset (Finset (Fin 4))) :
+    Measurable fun t : ℝ => o.merge P t := by
+  refine Measurable.prodMk measurable_const (measurable_pi_iff.2 fun D => ?_)
+  simp only [Function.update_apply]
+  split_ifs
+  · exact measurable_id
+  · exact measurable_const
+
+/-- The first step of Kingman's coalescent on the forest `o`, after the waiting time `w`: if
+`t + w` is below the top, the trees of a uniformly chosen pair coalesce at `t + w` and the
+coalescent goes on; otherwise the forest leaves the population unchanged. -/
+def kingmanStep (t : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4)) (w : ℝ) :
+    Measure (ForestObs (Fin 4)) :=
+  if ((t + w : ℝ) : WithTop ℝ) < top then
+    ((o.1.1.card.choose 2 : ℕ) : ℝ≥0∞)⁻¹ •
+      ∑ P ∈ o.1.1.powersetCard 2, kingmanLaw (t + w) top (o.merge P (t + w))
+  else Measure.dirac o
+
+theorem kingmanStep_apply (t : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4)) (w : ℝ)
+    {B : Set (ForestObs (Fin 4))} (hB : MeasurableSet B) :
+    kingmanStep t top o w B =
+      if ((t + w : ℝ) : WithTop ℝ) < top then
+        ((o.1.1.card.choose 2 : ℕ) : ℝ≥0∞)⁻¹ *
+          ∑ P ∈ o.1.1.powersetCard 2, kingmanLaw (t + w) top (o.merge P (t + w)) B
+      else B.indicator 1 o := by
+  unfold kingmanStep
+  split_ifs
+  · rw [smul_apply, sum_apply, smul_eq_mul]
+  · rw [Measure.dirac_apply' _ hB]
+
+theorem measurable_kingmanStep_apply (t : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4))
+    {B : Set (ForestObs (Fin 4))} (hB : MeasurableSet B) :
+    Measurable fun w => kingmanStep t top o w B := by
+  have e : (fun w => kingmanStep t top o w B) = fun w =>
+      if ((t + w : ℝ) : WithTop ℝ) < top then
+        ((o.1.1.card.choose 2 : ℕ) : ℝ≥0∞)⁻¹ *
+          ∑ P ∈ o.1.1.powersetCard 2, kingmanLaw (t + w) top (o.merge P (t + w)) B
+      else B.indicator 1 o := funext fun w => kingmanStep_apply t top o w hB
+  have htw : Measurable fun w : ℝ => t + w := measurable_const_add t
+  rw [e]
+  refine Measurable.ite (measurableSet_coe_lt_top htw top)
+    (Measurable.const_mul (Finset.measurable_sum _ fun P _ => ?_) _) measurable_const
+  exact Measurable.kingmanLaw_apply htw ((measurable_forestObs_merge o P).comp htw) top hB
+
+theorem measurable_kingmanStep (t : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4)) :
+    Measurable (kingmanStep t top o) :=
+  Measure.measurable_of_measurable_coe _ fun _ hB => measurable_kingmanStep_apply t top o hB
+
+theorem kingmanStep_add (t w w' : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4)) :
+    kingmanStep (t + w) top o w' = kingmanStep t top o (w + w') := by
+  simp only [kingmanStep, add_assoc]
+
+/-- With at most one tree, nothing happens. -/
+theorem kingmanLaw_of_card_le_one {o : ForestObs (Fin 4)} (ho : Realizable o)
+    (h : o.1.1.card ≤ 1) (t : ℝ) (top : WithTop ℝ) : kingmanLaw t top o = Measure.dirac o := by
+  obtain ⟨L, hL, rfl⟩ := ho
+  rw [card_forestObs_roots hL] at h
+  rw [kingmanLaw_forestObs hL]
+  have e : (fun s : PopSources 3 => forestObs (popRun top t L s)) = fun _ => forestObs L := by
+    funext s
+    rw [popRun_of_length_le_one top t h]
+  rw [e, Measure.map_const, measure_univ, one_smul]
+
+/-- An average of a constant. -/
+theorem sum_range_const_div {n : ℕ} (hn : n ≠ 0) (x : ℝ≥0∞) :
+    (∑ _q ∈ range n, x) / (n : ℝ≥0∞) = x := by
+  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_comm,
+    ENNReal.mul_div_cancel_right (by exact_mod_cast hn) (ENNReal.natCast_ne_top n)]
+
+/-- **The first step of Kingman's coalescent on a forest** with `m ≥ 2` trees: an exponential
+time of rate `C(m, 2)`, then `kingmanStep`. -/
+theorem kingmanLaw_eq_bind {o : ForestObs (Fin 4)} (ho : Realizable o) (h : 2 ≤ o.1.1.card)
+    (t : ℝ) (top : WithTop ℝ) :
+    kingmanLaw t top o = (expMeasure (coalescenceRate o.1.1.card)).bind (kingmanStep t top o) := by
+  obtain ⟨L, hL, rfl⟩ := ho
+  rw [card_forestObs_roots hL] at h ⊢
+  have hmeas : ∀ (t' : ℝ) (M : List (TimedTree (Fin 4))),
+      Measurable fun s : PopSources 3 => forestObs (popRun top t' M s) := fun t' M =>
+    GoodForest.measurable_forestObs (GoodForest.popRun measurable_id top 0 measurable_const
+      (GoodForest.const M))
+  ext B hB
+  rw [kingmanLaw_forestObs hL, Measure.map_apply (hmeas _ _) hB,
+    Measure.bind_apply hB (measurable_kingmanStep t top _).aemeasurable]
+  show popLaw 3 {s | forestObs (popRun top t L s) ∈ B} = _
+  rw [popLaw_setOf_popRun top t h (by simpa using hL.length_le) _ (fun q =>
+      measurable_forestObs_popRun (Ω := ℝ) ((GoodForest.const L).merge _ _
+        (measurable_const.add measurable_id) 0) (measurable_const.add measurable_id) top) hB]
+  refine lintegral_congr fun w => ?_
+  rw [kingmanStep_apply t top _ w hB, card_forestObs_roots hL]
+  split_ifs with hgo
+  · have hq : ∀ q ∈ range (L.length.choose 2),
+        popLaw 3 {s | forestObs (popRun top (t + w) (mergeLineages L (pairAt L.length q).1
+          (pairAt L.length q).2 (t + w)) s) ∈ B} =
+        kingmanLaw (t + w) top (forestObs (mergeLineages L (pairAt L.length q).1
+          (pairAt L.length q).2 (t + w))) B := by
+      intro q hq
+      have hp := pairAt_lt (Finset.mem_range.1 hq)
+      have hv := (lineageTaxa_mergeLineages_perm hp.1 hp.2 (t + w)).nodup_iff.2 hL
+      rw [kingmanLaw_forestObs hv, Measure.map_apply (hmeas _ _) hB]
+      rfl
+    rw [Finset.sum_congr rfl hq, sum_forestObs_mergeLineages hL (t + w)
+      (fun o' => kingmanLaw (t + w) top o' B), ENNReal.div_eq_inv_mul]
+  · exact sum_range_const_div (Nat.choose_pos h).ne' _
+
+/-! ### Consistency under sampling -/
+
+/-- The top of a population, with heights measured from `c`. -/
+def shiftTop (top : WithTop ℝ) (c : ℝ) : WithTop ℝ := top.map (· - c)
+
+theorem coe_sub_lt_shiftTop_iff (y c : ℝ) (top : WithTop ℝ) :
+    ((y - c : ℝ) : WithTop ℝ) < shiftTop top c ↔ (y : WithTop ℝ) < top := by
+  cases top with
+  | top => simp only [shiftTop, WithTop.map_top, WithTop.coe_lt_top]
+  | coe a =>
+    simp only [shiftTop, WithTop.map_coe, WithTop.coe_lt_coe]
+    constructor <;> intro h <;> linarith
+
+/-- **Kingman's coalescent is consistent under sampling** (`msc-times:marginal`, step 1). In one
+population, the forest that the marked lineages leave, run with all the lineages, has the law of
+Kingman's coalescent run on the marked lineages alone: the forest of the marked lineages entering
+it, at the heights measured from `c`. The proof is by induction on the number of lineages: the
+first coalescence comes after an exponential time of rate `r = C(i, 2)` and merges two marked
+lineages with probability `a / r`, `a = C(j, 2)`; otherwise the marked forest is unchanged and the
+coalescent starts again (`lintegral_expMeasure_natCast_eq_mix`). -/
+theorem popLaw_map_restrictForest_popRun {X : Type*} [DecidableEq X] [Fintype X] {N : ℕ}
+    {g : X → Option (Fin 4)} (hg : ∀ x x' y, g x = some y → g x' = some y → x = x') (c : ℝ)
+    (top : WithTop ℝ) :
+    ∀ (i : ℕ) (t : ℝ) {L : List (TimedTree X)}, L.length = i → ValidForest L →
+      L.length ≤ N + 1 →
+      (popLaw N).map (fun s => forestObs (restrictForest g c (popRun top t L s))) =
+        kingmanLaw (t - c) (shiftTop top c) (forestObs (restrictForest g c L)) := by
+  intro i
+  induction i using Nat.strong_induction_on with
+  | _ i ih =>
+  intro t L hi hL hLN
+  have hR : ValidForest (restrictForest g c L) := hL.restrictForest hg c
+  have hRo : Realizable (forestObs (restrictForest g c L)) := ⟨_, hR, rfl⟩
+  by_cases hi1 : i ≤ 1
+  · have e : (fun s : PopSources N => forestObs (restrictForest g c (popRun top t L s))) =
+        fun _ => forestObs (restrictForest g c L) := by
+      funext s
+      rw [popRun_of_length_le_one top t (by omega)]
+    have hlenR : (restrictForest g c L).length ≤ 1 :=
+      (List.length_filterMap_le _ _).trans (by omega)
+    rw [e, Measure.map_const, measure_univ, one_smul,
+      kingmanLaw_of_card_le_one hRo (by rwa [card_forestObs_roots hR])]
+  · obtain ⟨x⟩ : Nonempty X := by
+      obtain ⟨T, -⟩ := List.exists_mem_of_ne_nil L (by rintro rfl; simp at hi; omega)
+      obtain ⟨x, -⟩ := List.exists_mem_of_ne_nil _ T.tree.leaves_ne_nil
+      exact ⟨x⟩
+    have hmeasN : ∀ (t' : ℝ) (M : List (TimedTree X)), Measurable fun s : PopSources N =>
+        forestObs (restrictForest g c (popRun top t' M s)) := fun t' M =>
+      (GoodForest.popRun measurable_id top x measurable_const
+        (GoodForest.const M)).measurable_forestObs_restrictForest g c
+    set oR := forestObs (restrictForest g c L) with hoR
+    set j := (restrictForest g c L).length with hj
+    have hji : j ≤ i := hi ▸ List.length_filterMap_le _ _
+    have hcard : oR.1.1.card = j := card_forestObs_roots hR
+    have hΦ : ∀ q : ℕ, Measurable fun p : ℝ × PopSources N =>
+        forestObs (restrictForest g c (popRun top (t + p.1) (mergeLineages L
+          (pairAt L.length q).1 (pairAt L.length q).2 (t + p.1)) p.2)) := fun q =>
+      GoodForest.measurable_forestObs_restrictForest
+        (GoodForest.popRun measurable_snd top x (measurable_const.add measurable_fst)
+          ((GoodForest.const L).merge _ _ (measurable_const.add measurable_fst) x)) g c
+    ext B hB
+    rw [Measure.map_apply (hmeasN t L) hB]
+    show popLaw N {s | forestObs (restrictForest g c (popRun top t L s)) ∈ B} = _
+    rw [popLaw_setOf_popRun top t (by omega) hLN (fun M => forestObs (restrictForest g c M)) hΦ hB,
+      hi]
+    rw [← hoR]
+    -- the law after the first coalescence, by induction
+    let G : ℝ → ForestObs (Fin 4) → ℝ≥0∞ := fun w o' =>
+      if ((t + w : ℝ) : WithTop ℝ) < top then kingmanLaw (t + w - c) (shiftTop top c) o' B
+      else B.indicator 1 oR
+    have hstep : ∀ w, ∀ q ∈ range (i.choose 2),
+        (if ((t + w : ℝ) : WithTop ℝ) < top then
+          popLaw N {s | forestObs (restrictForest g c (popRun top (t + w) (mergeLineages L
+            (pairAt i q).1 (pairAt i q).2 (t + w)) s)) ∈ B}
+        else B.indicator 1 oR) =
+        G w (forestObs (restrictForest g c (mergeLineages L (pairAt i q).1 (pairAt i q).2
+          (t + w)))) := by
+      intro w q hq
+      simp only [G]
+      split_ifs
+      · have hp := pairAt_lt (Finset.mem_range.1 hq)
+        have hp2 : (pairAt i q).2 < L.length := lt_of_lt_of_eq hp.2 hi.symm
+        have hlenM := length_mergeLineages hp.1 hp2 (t + w)
+        have hvM : ValidForest (mergeLineages L (pairAt i q).1 (pairAt i q).2 (t + w)) :=
+          (lineageTaxa_mergeLineages_perm hp.1 hp2 (t + w)).nodup_iff.2 hL
+        have := congrArg (fun μ : Measure (ForestObs (Fin 4)) => μ B)
+          (ih (i - 1) (by omega) (t + w) (by omega) hvM (by omega))
+        simp only [Measure.map_apply (hmeasN _ _) hB] at this
+        exact this
+      · rfl
+    have hsum : ∀ w, (∑ q ∈ range (i.choose 2),
+        (if ((t + w : ℝ) : WithTop ℝ) < top then
+          popLaw N {s | forestObs (restrictForest g c (popRun top (t + w) (mergeLineages L
+            (pairAt i q).1 (pairAt i q).2 (t + w)) s)) ∈ B}
+        else B.indicator 1 oR)) =
+        ∑ P ∈ oR.1.1.powersetCard 2, G w (oR.merge P (t + w - c)) +
+          (i.choose 2 - j.choose 2) • G w oR := by
+      intro w
+      rw [Finset.sum_congr rfl (hstep w)]
+      have := sum_forestObs_restrictForest_mergeLineages hg c hL (t + w) (G w)
+      rw [hi] at this
+      exact this
+    simp_rw [hsum]
+    by_cases hj1 : j ≤ 1
+    · -- at most one marked lineage: nothing happens to the marked forest
+      have hK : ∀ t' top', kingmanLaw t' top' oR = Measure.dirac oR := fun t' top' =>
+        kingmanLaw_of_card_le_one hRo (by omega) t' top'
+      have hpc : oR.1.1.powersetCard 2 = ∅ := Finset.powersetCard_eq_empty.2 (by omega)
+      have hG : ∀ w, G w oR = B.indicator 1 oR := by
+        intro w
+        simp only [G, hK, Measure.dirac_apply' _ hB, ite_self]
+      have hj0 : j.choose 2 = 0 := Nat.choose_eq_zero_of_lt (by omega)
+      have hr0 : (i.choose 2 : ℝ≥0∞) ≠ 0 := by exact_mod_cast (Nat.choose_pos (by omega)).ne'
+      simp only [hpc, Finset.sum_empty, zero_add, hG, hj0, Nat.sub_zero, nsmul_eq_mul]
+      rw [hK, Measure.dirac_apply' _ hB]
+      have := isProbabilityMeasure_expMeasure (coalescenceRate_pos (i - 2))
+      have hrate : coalescenceRate i = coalescenceRate (i - 2 + 2) := by congr 1; omega
+      simp_rw [mul_comm (i.choose 2 : ℝ≥0∞), ENNReal.mul_div_cancel_right hr0
+        (ENNReal.natCast_ne_top _)]
+      rw [lintegral_const, hrate, measure_univ, mul_one]
+    · -- at least two marked lineages: thinning of the exponential laws
+      have hj2 : 2 ≤ j := by omega
+      have ha : 0 < j.choose 2 := Nat.choose_pos hj2
+      have har : j.choose 2 ≤ i.choose 2 := Nat.choose_le_choose 2 hji
+      have hr0 : (i.choose 2 : ℝ≥0∞) ≠ 0 := by exact_mod_cast (Nat.choose_pos (by omega)).ne'
+      have ha0 : (j.choose 2 : ℝ≥0∞) ≠ 0 := by exact_mod_cast ha.ne'
+      rw [kingmanLaw_eq_bind hRo (by omega), Measure.bind_apply hB
+        (measurable_kingmanStep _ _ _).aemeasurable, hcard]
+      have hφ := measurable_kingmanStep_apply (t - c) (shiftTop top c) oR hB
+      rw [show coalescenceRate j = ((j.choose 2 : ℕ) : ℝ) from rfl,
+        lintegral_expMeasure_natCast_eq_mix ha har hφ,
+        show ((i.choose 2 : ℕ) : ℝ) = coalescenceRate i from rfl]
+      have := isProbabilityMeasure_expMeasure (r := ((j.choose 2 : ℕ) : ℝ)) (by exact_mod_cast ha)
+      refine lintegral_congr fun w => ?_
+      congr 1
+      have hgo : (((t - c + w : ℝ) : WithTop ℝ) < shiftTop top c) ↔
+          ((t + w : ℝ) : WithTop ℝ) < top := by
+        rw [show t - c + w = t + w - c by ring, coe_sub_lt_shiftTop_iff]
+      rw [kingmanStep_apply _ _ _ _ hB, nsmul_eq_mul, hcard]
+      by_cases h : ((t + w : ℝ) : WithTop ℝ) < top
+      · -- the next coalescence comes before the top
+        have hint : ∫⁻ w', kingmanStep (t - c) (shiftTop top c) oR (w + w') B
+            ∂expMeasure ((j.choose 2 : ℕ) : ℝ) = kingmanLaw (t + w - c) (shiftTop top c) oR B := by
+          rw [kingmanLaw_eq_bind hRo (by omega), Measure.bind_apply hB
+            (measurable_kingmanStep _ _ _).aemeasurable, hcard]
+          refine lintegral_congr fun w' => ?_
+          rw [show t + w - c = (t - c) + w by ring, kingmanStep_add]
+        rw [ite_eq_left (hgo.2 h), hint, ← mul_assoc, ENNReal.mul_inv_cancel ha0
+          (ENNReal.natCast_ne_top _), one_mul, show t - c + w = t + w - c by ring]
+        simp only [G, ite_eq_left h]
+      · -- the marked forest leaves the population unchanged
+        have hy : ∀ w', 0 ≤ w' → kingmanStep (t - c) (shiftTop top c) oR (w + w') B =
+            B.indicator 1 oR := by
+          intro w' hw'
+          rw [kingmanStep_apply _ _ _ _ hB, ite_eq_right]
+          rw [show t - c + (w + w') = t + (w + w') - c by ring, coe_sub_lt_shiftTop_iff, not_lt]
+          rw [not_lt] at h
+          exact h.trans (WithTop.coe_le_coe.2 (by linarith))
+        have hint : ∫⁻ w', kingmanStep (t - c) (shiftTop top c) oR (w + w') B
+            ∂expMeasure ((j.choose 2 : ℕ) : ℝ) = B.indicator 1 oR := by
+          rw [lintegral_congr_ae (by
+            filter_upwards [ae_nonneg_expMeasure ((j.choose 2 : ℕ) : ℝ)] with w' hw'
+            exact hy w' hw'), lintegral_const, measure_univ, mul_one]
+        rw [ite_eq_right (fun h' => h (hgo.1 h')), hint]
+        simp only [G, ite_eq_right h, Finset.sum_const, Finset.card_powersetCard, hcard, nsmul_eq_mul]
+
+/-- **Two populations one above the other** (`msc-times:marginal`, step 2): Kingman's coalescent
+run from `a` to `b`, then, on the forest it leaves, from `b` to `c'`, is Kingman's coalescent run
+from `a` to `c'`. The proof is by induction on the number of trees: the first coalescence comes
+before `b`, or else, by memorylessness, the time to it from `b` is again exponential. -/
+theorem lintegral_kingmanLaw_kingmanLaw :
+    ∀ (m : ℕ) {o : ForestObs (Fin 4)}, Realizable o → o.1.1.card = m → ∀ (a b : ℝ)
+      (c' : WithTop ℝ), a ≤ b → (b : WithTop ℝ) ≤ c' → ∀ {B : Set (ForestObs (Fin 4))},
+      MeasurableSet B →
+      ∫⁻ o', kingmanLaw b c' o' B ∂kingmanLaw a b o = kingmanLaw a c' o B := by
+  intro m
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+  intro o ho hm a b c' hab hbc B hB
+  have hf : Measurable fun o' => kingmanLaw b c' o' B :=
+    Measurable.kingmanLaw_apply measurable_const measurable_id c' hB
+  by_cases hm1 : m ≤ 1
+  · rw [kingmanLaw_of_card_le_one ho (by omega), lintegral_dirac' _ hf,
+      kingmanLaw_of_card_le_one ho (by omega), kingmanLaw_of_card_le_one ho (by omega)]
+  · have hm2 : 2 ≤ o.1.1.card := by omega
+    have hr := coalescenceRate_pos (o.1.1.card - 2)
+    rw [show o.1.1.card - 2 + 2 = o.1.1.card by omega] at hr
+    set r := coalescenceRate o.1.1.card with hr_def
+    have := isProbabilityMeasure_expMeasure hr
+    rw [kingmanLaw_eq_bind ho hm2 a, Measure.lintegral_bind
+      (measurable_kingmanStep _ _ _).aemeasurable hf.aemeasurable,
+      kingmanLaw_eq_bind ho hm2 a, Measure.bind_apply hB (measurable_kingmanStep _ _ _).aemeasurable]
+    set x := b - a with hx
+    have hx0 : 0 ≤ x := by rw [hx]; linarith
+    have hFL : Measurable fun w => ∫⁻ o', kingmanLaw b c' o' B ∂kingmanStep a b o w :=
+      (Measure.measurable_lintegral hf).comp (measurable_kingmanStep _ _ _)
+    have hFR := measurable_kingmanStep_apply a c' o hB
+    have hsplit : ∀ F : ℝ → ℝ≥0∞, Measurable F → ∫⁻ w, F w ∂expMeasure r =
+        ∫⁻ w, (Set.Iio x).indicator F w ∂expMeasure r +
+          ∫⁻ w, (Set.Ici x).indicator F w ∂expMeasure r := by
+      intro F hF
+      rw [← lintegral_add_left (hF.indicator measurableSet_Iio), ← Set.compl_Iio]
+      refine lintegral_congr fun w => ?_
+      rw [← Pi.add_apply, Set.indicator_self_add_compl]
+    rw [hsplit _ hFL, hsplit _ hFR]
+    congr 1
+    · -- the first coalescence comes before `b`
+      refine lintegral_congr fun w => ?_
+      by_cases hw : w < x
+      · rw [Set.indicator_of_mem hw, Set.indicator_of_mem hw]
+        have hgo : ((a + w : ℝ) : WithTop ℝ) < (b : WithTop ℝ) := by
+          rw [WithTop.coe_lt_coe]
+          linarith
+        have hgo' : ((a + w : ℝ) : WithTop ℝ) < c' := hgo.trans_le hbc
+        rw [kingmanStep_apply _ _ _ _ hB, kingmanStep, ite_eq_left hgo, ite_eq_left hgo',
+          lintegral_smul_measure, lintegral_finsetSum_measure, smul_eq_mul]
+        congr 1
+        refine Finset.sum_congr rfl fun P hP => ?_
+        exact ih _ (by have := ho.card_merge hP (a + w); omega) (ho.merge hP (a + w)) rfl
+          (a + w) b c' (by linarith) hbc hB
+      · rw [Set.indicator_of_notMem hw, Set.indicator_of_notMem hw]
+    · -- otherwise, by memorylessness, the time to the first coalescence from `b`
+      have hL : ∀ w ∈ Set.Ici x, ∫⁻ o', kingmanLaw b c' o' B ∂kingmanStep a b o w =
+          kingmanLaw b c' o B := by
+        intro w hw
+        have hgo : ¬ ((a + w : ℝ) : WithTop ℝ) < (b : WithTop ℝ) := by
+          rw [WithTop.coe_lt_coe, not_lt]
+          rw [Set.mem_Ici] at hw
+          linarith
+        rw [kingmanStep, ite_eq_right hgo, lintegral_dirac' _ hf]
+      have hLc : ∀ w, (Set.Ici x).indicator
+          (fun w => ∫⁻ o', kingmanLaw b c' o' B ∂kingmanStep a b o w) w =
+          (Set.Ici x).indicator (fun _ => kingmanLaw b c' o B) w := by
+        intro w
+        by_cases hw : w ∈ Set.Ici x
+        · rw [Set.indicator_of_mem hw, Set.indicator_of_mem hw, hL w hw]
+        · rw [Set.indicator_of_notMem hw, Set.indicator_of_notMem hw]
+      have hμ : expMeasure r (Set.Ici x) = ENNReal.ofReal (Real.exp (-(r * x))) := by
+        rw [← ofReal_measureReal, expMeasure_real_Ici hr hx0]
+      rw [lintegral_congr hLc, lintegral_indicator_const measurableSet_Ici,
+        lintegral_indicator_Ici_expMeasure hr hx0 hFR, hμ, mul_comm]
+      congr 1
+      rw [kingmanLaw_eq_bind ho hm2 b, Measure.bind_apply hB
+        (measurable_kingmanStep _ _ _).aemeasurable]
+      refine lintegral_congr fun w => ?_
+      rw [← kingmanStep_add, hx, add_sub_cancel]
 
 end Wastral
