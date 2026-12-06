@@ -1,6 +1,7 @@
 module
 
 public import Wastral.Length.Proposition3
+public import Wastral.Length.Proposition3.Measurable
 public import Wastral.Support.Consistency
 public import Wastral.Algorithm.Consistency
 public import Mathlib.Probability.ProductMeasure
@@ -25,7 +26,10 @@ gene trees with all supports set to `1` (`GeneTreeData.withSupportOne`, `hybrid:
 The proof: under each model the expected weight of `ab|cd` exceeds that of each alternative
 (`naive_mean`, `prop3_mean_ge`, `alternatives_identDistrib`, `alternatives_identDistrib_variable`),
 so condition (6) holds with probability tending to `1` (`consistent_of_gap`), and Theorems 4 and 6
-conclude (`naivePlacement_consistent`, `twoStepPlacement_consistent`).
+conclude (`naivePlacement_consistent`, `twoStepPlacement_consistent`). The first step is
+`tendsto_geneCondition6_weightLength`, for any law of the gene trees whose length weights are
+measurable and almost surely at most `1` (`QuartetSpeciesTree.measurable_naiveWeight`,
+`QuartetSpeciesTree.measurable_variableWeight`).
 -/
 
 @[expose] public noncomputable section
@@ -33,6 +37,118 @@ conclude (`naivePlacement_consistent`, `twoStepPlacement_consistent`).
 open Finset Phylogenetics Filter Topology MeasureTheory ProbabilityTheory
 
 namespace Wastral
+
+/-! ### Condition (6) from the expected gaps of the length weights -/
+
+/-- The quartet tree `quartet4 0` is `ab|cd`. -/
+theorem quartet4_zero : quartet4 0 = quartetABCD := rfl
+
+/-- The quartet tree `quartet4 1` is `ac|bd`. -/
+theorem quartet4_one : quartet4 1 = quartetACBD := rfl
+
+/-- The quartet tree `quartet4 2` is `ad|bc`. -/
+theorem quartet4_two : quartet4 2 = quartetADBC := rfl
+
+/-- The length weights of a gene tree on four taxa are nonnegative. -/
+theorem GeneTreeData.weightLength_nonneg (G : GeneTreeData (Fin 4)) (q : QuartetTree (Fin 4)) :
+    0 ≤ G.weightLength q :=
+  mul_nonneg (Real.exp_pos _).le (delta_nonneg G q)
+
+/-- **Condition (6) for `ab|cd` holds with probability tending to `1`** (`rem:1`, by `eq:9`). Let
+the genes be independent with the law `μ` of a random gene tree `G e` whose length weights are
+measurable and almost surely at most `1`, with `E[X_G] > 0` and with `w_G(ac|bd)` and `w_G(ad|bc)`
+of the same mean. Then the probability that the first `k` genes satisfy condition (6) for `ab|cd`
+tends to `1`. -/
+theorem tendsto_geneCondition6_weightLength {E : Type*} [MeasurableSpace E] (μ : Measure E)
+    [IsProbabilityMeasure μ] (G : E → GeneTreeData (Fin 4))
+    (hm : ∀ q, Measurable fun e => (G e).weightLength q)
+    (hle : ∀ q, ∀ᵐ e ∂μ, (G e).weightLength q ≤ 1) (hX : 0 < ∫ e, lengthGap (G e) ∂μ)
+    (hsym : ∫ e, (G e).weightLength quartetACBD ∂μ = ∫ e, (G e).weightLength quartetADBC ∂μ) :
+    Tendsto (fun k => (Measure.infinitePi fun _ : ℕ => μ)
+        {ω | GeneCondition6 GeneTreeData.weightLength (fun g : Fin k => G (ω g)) speciesTree4})
+      atTop (𝓝 1) := by
+  set P := Measure.infinitePi fun _ : ℕ => μ with hP
+  -- the expected gaps
+  have hint : ∀ q, Integrable (fun e => (G e).weightLength q) μ := fun q =>
+    Integrable.of_bound (hm q).aestronglyMeasurable 1 ((hle q).mono fun e he => by
+      rw [Real.norm_eq_abs, abs_of_nonneg ((G e).weightLength_nonneg q)]
+      exact he)
+  have hgap₁ : ∫ e, (G e).weightLength quartetACBD ∂μ < ∫ e, (G e).weightLength quartetABCD ∂μ := by
+    have h := integral_sub (hint quartetABCD) (hint quartetACBD)
+    unfold lengthGap at hX
+    linarith
+  -- the weights of the genes, clamped at `1` (they are at most `1` almost surely)
+  let c : E → QuartetTree (Fin 4) → ℝ := fun e q => min ((G e).weightLength q) 1
+  have hcq : ∀ q, Measurable fun e => c e q := fun q => (hm q).min measurable_const
+  have hc : Measurable c := Measurable.of_eval hcq
+  have hid : ∀ i, IdentDistrib (fun ω : ℕ → E => ω i) (fun ω => ω 0) P P := fun i =>
+    ⟨(measurable_pi_apply i).aemeasurable, (measurable_pi_apply 0).aemeasurable, by
+      rw [hP, Measure.infinitePi_map_eval, Measure.infinitePi_map_eval]⟩
+  have hw : IsIIDWeightSample P (fun i ω => c (ω i)) :=
+    { measurable := fun i => hc.comp (measurable_pi_apply i)
+      indep := iIndepFun_infinitePi (P := fun _ => μ) (X := fun _ => c) fun _ => hc
+      ident := fun i => (hid i).comp hc
+      bounded := fun i ω q => abs_le.2
+        ⟨le_min (by linarith [(G (ω i)).weightLength_nonneg q]) (by norm_num),
+          min_le_right _ _⟩ }
+  have hmean : ∀ q, ∫ ω, c (ω 0) q ∂P = ∫ e, (G e).weightLength q ∂μ := fun q => by
+    have h := integral_map (μ := P) (measurable_pi_apply 0).aemeasurable
+      (hcq q).aestronglyMeasurable
+    rw [hP, Measure.infinitePi_map_eval] at h
+    rw [← h]
+    exact integral_congr_ae ((hle q).mono fun e he => min_eq_left he)
+  have hgap : ∀ s, Displays speciesTree4 s → ∀ r ∈ s.alternatives,
+      ∫ ω, c (ω 0) r ∂P < ∫ ω, c (ω 0) s ∂P := by
+    intro s hs r hr
+    rw [displays_speciesTree4_iff.1 hs, alternatives_quartet4, mem_insert, mem_singleton] at hr
+    rw [displays_speciesTree4_iff.1 hs, hmean, hmean, quartet4_zero]
+    rcases hr with rfl | rfl
+    · rw [quartet4_one]
+      exact hgap₁
+    · rw [quartet4_two, ← hsym]
+      exact hgap₁
+  -- the clamped weights are the weights almost surely
+  have hae : ∀ᵐ ω ∂P, ∀ i, c (ω i) = fun q => (G (ω i)).weightLength q := by
+    refine ae_all_iff.2 fun i => ?_
+    filter_upwards [(measurePreserving_eval_infinitePi (fun _ : ℕ => μ) i)
+      |>.quasiMeasurePreserving.ae (ae_all_iff.2 hle)] with ω hω
+    funext q
+    exact min_eq_left (hω q)
+  have h6 := (consistent_of_gap hw isBinaryTree_speciesTree4 hgap).2
+  have hk : ∀ k, P {ω | Condition6 (sampleScore (fun i ω => c (ω i)) k ω) speciesTree4} =
+      P {ω | GeneCondition6 GeneTreeData.weightLength (fun g : Fin k => G (ω g))
+        speciesTree4} := by
+    intro k
+    have hcongr := measure_sampleScore_congr (P := P) (w := fun i (ω : ℕ → E) => c (ω i))
+      (w' := fun i (ω : ℕ → E) q => (G (ω i)).weightLength q) hae
+      (fun c => Condition6 c speciesTree4) k
+    have heq : ∀ ω : ℕ → E, sampleScore (fun i ω q => (G (ω i)).weightLength q) k ω =
+        fun s => ∑ g : Fin k, (G (ω g)).weightLength s := fun ω => funext fun s =>
+      (Fin.sum_univ_eq_sum_range (fun i => (G (ω i)).weightLength s) k).symm
+    refine hcongr.trans (congrArg P (Set.ext fun ω => ?_))
+    show Condition6 _ speciesTree4 ↔ Condition6 _ speciesTree4
+    rw [heq]
+  exact h6.congr hk
+
+/-- Under the naive model, condition (6) for `ab|cd` holds with probability tending to `1`. -/
+theorem tendsto_geneCondition6_naive {lam : ℝ} (hlam : 0 ≤ lam) (S : QuartetSpeciesTree)
+    (hS : S.IsValid) (hf : 0 < S.f) :
+    Tendsto (fun k => (Measure.infinitePi fun _ : ℕ => sourcesLaw)
+        {ω | GeneCondition6 GeneTreeData.weightLength
+          (fun g : Fin k => S.naiveGeneTree lam (ω g)) speciesTree4}) atTop (𝓝 1) := by
+  refine tendsto_geneCondition6_weightLength sourcesLaw (S.naiveGeneTree lam)
+    (fun q => S.measurable_naiveWeight lam q) (fun q => ?_) ?_
+    ((alternatives_identDistrib S hS hlam).comp measurable_snd).integral_eq
+  · filter_upwards [S.ae_cherryLength_nonneg hS q] with ω hω
+    rw [S.naiveWeight_eq lam ω q]
+    have h1 : Real.exp (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength q)) ≤ 1 :=
+      Real.exp_le_one_iff.2 (by nlinarith)
+    have h2 := delta_le_one (S.geneTree ω).toGeneTreeData q
+    have h3 := delta_nonneg (S.geneTree ω).toGeneTreeData q
+    nlinarith [Real.exp_pos (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength q))]
+  · show 0 < ∫ ω, S.naiveX lam ω ∂sourcesLaw
+    rw [naive_mean S hS hlam]
+    exact naiveMean_pos hlam hf
 
 /-- **Remark 1 for wASTRAL-bl under the naive model** (`rem:1`). Let `S` be a valid quartet species
 tree with internal branch `f > 0` and `λ ≥ 0`, and the genes independent with the law of the naive
@@ -49,7 +165,14 @@ theorem remark1_naive {lam : ℝ} (hlam : 0 ≤ lam) (S : QuartetSpeciesTree) (h
           (∀ i, (π i).Nodup ∧ (π i).toFinset = univ) →
             unroot (naivePlacement (fun g : Fin k => (S.naiveGeneTree lam (ω g)).withSupportOne)
               univ r π).1 = speciesTree4}) atTop (𝓝 1) := by
-  sorry
+  have hG : ∀ (ω : ℕ → Sources) (g : ℕ), (S.naiveGeneTree lam (ω g)).tree.leaves.Nodup :=
+    fun ω g => ((S.geneTree_isValid hS).1 (ω g)).2
+  have h6 := tendsto_geneCondition6_naive hlam S hS hf
+  have h := naivePlacement_consistent (Measure.infinitePi fun _ : ℕ => sourcesLaw)
+    (fun ω g => S.naiveGeneTree lam (ω g)) hG
+    GeneTreeData.weightLength GeneTreeData.withSupportOne
+    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩) isBinaryTree_speciesTree4 (by simp) h6
+  exact ⟨h6, h⟩
 
 /-- **Remark 2 for wASTRAL-bl under the naive model** (`rem:2`). Under the hypotheses of
 `remark1_naive`, the probability that Algorithm S3, weighting by length, returns `ab|cd` for every
@@ -62,7 +185,14 @@ theorem remark2_naive {lam : ℝ} (hlam : 0 ≤ lam) (S : QuartetSpeciesTree) (h
             unroot (twoStepPlacement
               (fun g : Fin k => (S.naiveGeneTree lam (ω g)).withSupportOne) univ r Ti π).1 =
               speciesTree4}) atTop (𝓝 1) := by
-  sorry
+  have hG : ∀ (ω : ℕ → Sources) (g : ℕ), (S.naiveGeneTree lam (ω g)).tree.leaves.Nodup :=
+    fun ω g => ((S.geneTree_isValid hS).1 (ω g)).2
+  have h := twoStepPlacement_consistent (Measure.infinitePi fun _ : ℕ => sourcesLaw)
+    (fun ω g => S.naiveGeneTree lam (ω g)) hG
+    GeneTreeData.weightLength GeneTreeData.withSupportOne
+    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩) isBinaryTree_speciesTree4
+    (tendsto_geneCondition6_naive hlam S hS hf)
+  exact h
 
 /-- **Remark 1 for wASTRAL-bl under the variable-rate model** (`rem:1`), with the `ε` of the
 paper's proof of Proposition 3. Let `S` be a valid quartet species tree with `L(S) = L` and internal
@@ -82,6 +212,21 @@ theorem remark1_variable {lam L : ℝ} (hlam : 0 ≤ lam) (S : QuartetSpeciesTre
             unroot (naivePlacement
               (fun g : Fin k => (S.variableGeneTree ρ (ω g)).withSupportOne) univ r π).1 =
               speciesTree4}) atTop (𝓝 1) := by
-  sorry
+  -- the mean gap is at least that of the naive model whatever the bound on the variances
+  subst hL
+  have h6 := tendsto_geneCondition6_weightLength (sourcesLaw.prod ν) (S.variableGeneTree ρ)
+    (fun q => S.measurable_variableWeight q hρ.measurable)
+    (fun q => (S.ae_variableWeight_bounds hS hρ q).mono fun p hp =>
+      hp.2.trans (delta_le_one _ q))
+    ((naiveMean_pos hlam hf).trans_le (prop3_mean_ge S hS hlam hρ))
+    ((alternatives_identDistrib_variable S hS hρ).comp measurable_snd).integral_eq
+  have hG : ∀ (ω : ℕ → Sources × Ω') (g : ℕ),
+      (S.variableGeneTree ρ (ω g)).tree.leaves.Nodup :=
+    fun ω g => ((S.geneTree_isValid hS).1 (ω g).1).2
+  have h := naivePlacement_consistent (Measure.infinitePi fun _ : ℕ => sourcesLaw.prod ν)
+    (fun ω g => S.variableGeneTree ρ (ω g)) hG
+    GeneTreeData.weightLength GeneTreeData.withSupportOne
+    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩) isBinaryTree_speciesTree4 (by simp) h6
+  exact ⟨h6, h⟩
 
 end Wastral
