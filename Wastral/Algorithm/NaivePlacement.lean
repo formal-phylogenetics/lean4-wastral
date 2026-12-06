@@ -244,29 +244,6 @@ theorem isBinaryClusterTree_place_insert {Y U : Finset X} {R : Finset (Finset X)
         union_insert, union_insert, insert_comm U, insert_comm ({i} : Finset X) (insert i (A ∪ B))]
 
 
-/-- The unrooted tree of a family displays what the family displays. -/
-theorem displays_unroot_iff (O : Finset (Finset X)) (s : QuartetTree X) :
-    Displays (unroot O) s ↔ Displays O s := by
-  constructor
-  · rintro ⟨A, hA, hAs⟩
-    rcases mem_unroot.1 hA with ⟨hA, -⟩ | ⟨hA, -⟩
-    · exact ⟨A, hA, hAs⟩
-    · refine ⟨Aᶜ, hA, ?_⟩
-      have := s.sdiff_mem hAs
-      have e : s.taxa \ (A ∩ s.taxa) = Aᶜ ∩ s.taxa := by
-        ext x
-        simp only [mem_sdiff, mem_inter, mem_compl]
-        tauto
-      rwa [e] at this
-  · rintro ⟨A, hA, hAs⟩
-    have hAu : A ≠ univ := by
-      rintro rfl
-      rw [univ_inter] at hAs
-      have := s.card_of_mem hAs
-      rw [s.card_taxa] at this
-      omega
-    exact ⟨A, mem_unroot.2 (Or.inl ⟨hA, hAu⟩), hAs⟩
-
 /-! ### The placement compatible with `S*` -/
 
 section Compatible
@@ -886,16 +863,6 @@ theorem score_eq_quartetSupport (w : GeneTreeData X → QuartetTree X → ℝ) {
   refine sum_congr rfl fun s _ => ?_
   by_cases h : Displays T s <;> simp [h]
 
-/-- The score of a rooted tree on `L`, as the quartet support of the total hybrid weights on `L`. -/
-theorem treeScore_eq_quartetSupport {k : ℕ} (𝒢 : Fin k → GeneTreeData X) (L : Finset X)
-    (P : Finset (Finset X)) :
-    treeScore 𝒢 L P =
-      quartetSupport (restrictWeight L fun s => ∑ g, (𝒢 g).weightHybrid s) P := by
-  unfold treeScore quartetSupport restrictWeight
-  rw [sum_comm]
-  refine sum_congr rfl fun s _ => ?_
-  by_cases h : Displays P s <;> by_cases h' : s.taxa ⊆ L <;> simp [h, h']
-
 end Score
 
 /-- **`S*` is the unique optimum** (proof of Theorem 5: "From the inequality (6), we can trivially
@@ -1353,7 +1320,7 @@ theorem naivePlacement_eq {k : ℕ} {𝒢 : Fin k → GeneTreeData X}
   obtain ⟨hbin, hagr⟩ := naivePlacement_agrees hG hS h6 (T := univ) (by rwa [card_univ]) hr π hπ
   have hO : IsUnrootedTree (unroot (naivePlacement 𝒢 univ r π).1) := ⟨_, hbin.isHierarchy, rfl⟩
   have hd : ∀ s, Displays (unroot (naivePlacement 𝒢 univ r π).1) s ↔ Displays Sstar s :=
-    fun s => (displays_unroot_iff _ s).trans (hagr s (subset_univ _))
+    fun s => displays_unroot_iff.trans (hagr s (subset_univ _))
   exact Subset.antisymm (subset_of_forall_displays hS.isUnrootedTree hO fun s h => (hd s).1 h)
     (subset_of_forall_displays hO hS.isUnrootedTree fun s h => (hd s).2 h)
 
