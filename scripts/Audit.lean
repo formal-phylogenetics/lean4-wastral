@@ -598,7 +598,7 @@ elab "#audit" : command => do
     if axs.any (!standardAxioms.contains ·) then bad := bad.push n
     let (uses, deps') := externalUses env library deps n
     deps := deps'
-    let usesStr := if uses.isEmpty then "–" else ", ".intercalate (uses.map fun u => s!"`{u}`")
+    let usesStr := if uses.isEmpty then "none" else ", ".intercalate (uses.map fun u => s!"`{u}`")
     let axStr := ", ".intercalate (axs.toList.map toString)
     rows := rows.push s!"| {label} | `{n}` | {usesStr} | {axStr} |"
   for n in solutionResults ++ externalResults.map (·.2) do
