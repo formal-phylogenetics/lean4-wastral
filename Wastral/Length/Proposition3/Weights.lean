@@ -21,7 +21,7 @@ open scoped Classical
 namespace Wastral
 
 /-- Two clusters of a gene tree with distinct leaf labels are nested or disjoint. -/
-theorem geneTree_clusters_laminar {X : Type*} [DecidableEq X] {t : GeneTree X}
+theorem clusters_laminar_of_nodup {X : Type*} [DecidableEq X] {t : GeneTree X}
     (ht : t.leaves.Nodup) {A B : Finset X} (hA : A ∈ t.clusters) (hB : B ∈ t.clusters) :
     A ⊆ B ∨ B ⊆ A ∨ Disjoint A B := by
   induction t with
@@ -68,7 +68,7 @@ theorem delta_mul_delta_eq_zero (G : GeneTreeData (Fin 4)) (hG : G.tree.leaves.N
       have ht2 : quartetACBD.taxa = Finset.univ := by decide
       rw [ht1, Finset.inter_univ] at hCq
       rw [ht2, Finset.inter_univ] at hDq
-      have hlam := geneTree_clusters_laminar hG hC hD
+      have hlam := clusters_laminar_of_nodup hG hC hD
       have hq1 : quartetABCD.val = {{0, 1}, {2, 3}} := rfl
       have hq2 : quartetACBD.val = {{0, 2}, {1, 3}} := rfl
       rw [hq1] at hCq

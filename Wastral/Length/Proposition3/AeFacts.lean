@@ -18,25 +18,6 @@ open scoped ENNReal
 
 namespace Wastral
 
-/-- An exponential random variable is almost surely nonnegative. -/
-theorem ae_nonneg_expMeasure (r : ℝ) : ∀ᵐ x ∂expMeasure r, 0 ≤ x := by
-  rw [ae_iff]
-  simp only [not_le]
-  unfold expMeasure gammaMeasure
-  show (volume.withDensity (gammaPDF 1 r)) (Iio 0) = 0
-  rw [withDensity_apply _ measurableSet_Iio]
-  rw [setLIntegral_congr_fun measurableSet_Iio (g := fun _ => 0) fun x hx => gammaPDF_of_neg hx]
-  simp
-
-/-- The waiting times are almost surely nonnegative. -/
-theorem ae_clock_nonneg : ∀ᵐ ω ∂sourcesLaw, ∀ P k, 0 ≤ ω.clock P k := by
-  rw [ae_all_iff]; intro P
-  rw [ae_all_iff]; intro k
-  have hm : Measurable fun ω : Sources => ω.clock P k := by unfold Sources.clock; fun_prop
-  have := ae_nonneg_expMeasure (coalescenceRate ((k : ℕ) + 2))
-  rw [← sourcesLaw_clock P k] at this
-  exact ae_of_ae_map hm.aemeasurable this
-
 namespace QuartetSpeciesTree
 
 /-- The rates along every lineage are integrable on bounded intervals. -/

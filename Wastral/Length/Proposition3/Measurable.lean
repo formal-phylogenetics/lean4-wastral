@@ -1,6 +1,7 @@
 module
 
 public import Wastral.Length.Model
+public import Wastral.Length.TimedTree
 public import Wastral.Basic.MeasureTheory.CountablePiecewise
 public import Wastral.Basic.MeasureTheory.IntervalIntegralParam
 public import Mathlib.Data.List.InsertIdx
@@ -36,12 +37,6 @@ theorem shape_join (u v : TimedTree X) (t : ℝ) :
     (u.join v t).shape = (u.shape.1 ∪ v.shape.1, insert (u.shape.1 ∪ v.shape.1)
       (u.shape.2 ∪ v.shape.2)) := by
   simp [shape, join, GeneTree.leafSet_node, GeneTree.clusters]
-
-/-- The heights of a join. -/
-theorem height_join (u v : TimedTree X) (t : ℝ) (C : Finset X) :
-    (u.join v t).height C =
-      if C = u.shape.1 ∪ v.shape.1 then t else if C ∈ u.shape.2 then u.height C
-      else v.height C := rfl
 
 end TimedTree
 
@@ -189,13 +184,17 @@ theorem join {u v : Ω → TimedTree X} (hu : GoodTree u) (hv : GoodTree v) {t :
       · by_cases h2 : C ∈ b.1.2
         · simpa [h1, h2] using hu.height C
         · simpa [h1, h2] using hv.height C
-    simpa [TimedTree.height_join] using this
+    convert this using 1
+    funext ω
+    rw [TimedTree.height_join]
+    simp only [TimedTree.shape]
+    split_ifs <;> simp_all
 
 end GoodTree
 
 omit [Countable X] in
 /-- `mergeLineages` as an alternative on the length of the list. -/
-theorem mergeLineages_eq (ls : List (TimedTree X)) (i j : ℕ) (t : ℝ) (x : X) :
+theorem mergeLineages_eq_ite (ls : List (TimedTree X)) (i j : ℕ) (t : ℝ) (x : X) :
     mergeLineages ls i j t =
       if i < ls.length ∧ j < ls.length then
         (ls.eraseIdx j).eraseIdx i ++ [(ls.getD i (.leaf x 0)).join (ls.getD j (.leaf x 0)) t]
@@ -210,7 +209,7 @@ namespace GoodLineages
 /-- Merging the lineages at two fixed positions at a measurable height keeps a list good. -/
 theorem merge {L : Ω → List (TimedTree X)} (hL : GoodLineages L) (i j : ℕ) {t : Ω → ℝ}
     (ht : Measurable t) (x : X) : GoodLineages fun ω => mergeLineages (L ω) i j (t ω) := by
-  simp_rw [mergeLineages_eq _ i j _ x]
+  simp_rw [mergeLineages_eq_ite _ i j _ x]
   have hB : MeasurableSet {ω | i < (L ω).length ∧ j < (L ω).length} := by
     simpa using hL.measurableSet_shape fun s => i < s.length ∧ j < s.length
   exact GoodLineages.ite (p := fun ω => i < (L ω).length ∧ j < (L ω).length) hB

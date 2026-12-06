@@ -1,6 +1,7 @@
 module
 
 public import Wastral.Length.Proposition3.Join
+public import Wastral.Length.Evaluation
 
 /-!
 # The coalescent with times on short lists of lineages
@@ -20,13 +21,8 @@ section Explicit
 
 variable {X : Type*} [DecidableEq X]
 
-/-- A single lineage does not coalesce. -/
-theorem coalesceIn_single (w : ℕ → ℝ) (p : ℕ → ℕ) (T : WithTop ℝ) (k : ℕ) (t : ℝ)
-    (u : TimedTree X) : coalesceIn w p T k t [u] = [u] := by
-  cases k <;> simp [coalesceIn]
-
 /-- Two lineages coalesce if the waiting time comes before the top of the population. -/
-theorem coalesceIn_pair (w : ℕ → ℝ) (p : ℕ → ℕ) (T : WithTop ℝ) (k : ℕ) (t : ℝ)
+theorem coalesceIn_two_lineages (w : ℕ → ℝ) (p : ℕ → ℕ) (T : WithTop ℝ) (k : ℕ) (t : ℝ)
     (u v : TimedTree X) :
     coalesceIn w p T (k + 1) t [u, v] =
       if ((t + w 2 : ℝ) : WithTop ℝ) < T then [u.join v (t + w 2)] else [u, v] := by
@@ -40,7 +36,7 @@ theorem coalesceIn_pair (w : ℕ → ℝ) (p : ℕ → ℕ) (T : WithTop ℝ) (k
   · rfl
 
 /-- The first step of the coalescent with three lineages. -/
-theorem coalesceIn_triple (w : ℕ → ℝ) (p : ℕ → ℕ) (T : WithTop ℝ) (k : ℕ) (t : ℝ)
+theorem coalesceIn_three_lineages (w : ℕ → ℝ) (p : ℕ → ℕ) (T : WithTop ℝ) (k : ℕ) (t : ℝ)
     (u v x : TimedTree X) :
     coalesceIn w p T (k + 1) t [u, v, x] =
       if ((t + w 3 : ℝ) : WithTop ℝ) < T then
@@ -53,7 +49,7 @@ theorem coalesceIn_triple (w : ℕ → ℝ) (p : ℕ → ℕ) (T : WithTop ℝ) 
     true_and]
 
 /-- The first step of the coalescent with four lineages. -/
-theorem coalesceIn_quad (w : ℕ → ℝ) (p : ℕ → ℕ) (T : WithTop ℝ) (k : ℕ) (t : ℝ)
+theorem coalesceIn_four_lineages (w : ℕ → ℝ) (p : ℕ → ℕ) (T : WithTop ℝ) (k : ℕ) (t : ℝ)
     (u v x y : TimedTree X) :
     coalesceIn w p T (k + 1) t [u, v, x, y] =
       if ((t + w 4 : ℝ) : WithTop ℝ) < T then
@@ -149,7 +145,7 @@ theorem coalescePopulation_pair (ω : Sources) (P : Fin 3) (T : WithTop ℝ) (t 
     coalescePopulation (ω.wait P) (ω.pick P) T t [u, v] =
       if ((t + ω.clock P 0 : ℝ) : WithTop ℝ) < T then [u.join v (t + ω.clock P 0)]
       else [u, v] :=
-  coalesceIn_pair _ _ _ 1 _ _ _
+  coalesceIn_two_lineages _ _ _ 1 _ _ _
 
 /-- A population with three lineages: the first coalescence, then a population with two. -/
 theorem coalescePopulation_triple (ω : Sources) (P : Fin 3) (T : WithTop ℝ) (t : ℝ)
@@ -160,7 +156,8 @@ theorem coalescePopulation_triple (ω : Sources) (P : Fin 3) (T : WithTop ℝ) (
           (merge3 (ω.pick3 P) u v x (t + ω.clock P 1))
       else [u, v, x] := by
   unfold coalescePopulation
-  rw [List.length_cons, List.length_cons, List.length_cons, List.length_nil, coalesceIn_triple,
+  rw [List.length_cons, List.length_cons, List.length_cons, List.length_nil,
+    coalesceIn_three_lineages,
     wait_three, pick_three, mergeLineages_three]
   have : (merge3 (ω.pick3 P) u v x (t + ω.clock P 1)).length = 2 := by
     unfold merge3; split <;> rfl
@@ -176,7 +173,7 @@ theorem coalescePopulation_quad (ω : Sources) (P : Fin 3) (T : WithTop ℝ) (t 
       else [u, v, x, y] := by
   unfold coalescePopulation
   rw [List.length_cons, List.length_cons, List.length_cons, List.length_cons, List.length_nil,
-    coalesceIn_quad, wait_four, pick_four, mergeLineages_four]
+    coalesceIn_four_lineages, wait_four, pick_four, mergeLineages_four]
   have : (merge4 (ω.pick4 P) u v x y (t + ω.clock P 2)).length = 3 := by
     unfold merge4; split <;> rfl
   rw [this]
@@ -294,12 +291,6 @@ theorem GeneTreeData.displays_iff (G : GeneTreeData (Fin 4)) (q : QuartetTree (F
     G.Displays q ↔ q.taxa ⊆ G.tree.leafSet ∧ ∃ C ∈ G.tree.clusters, C ∩ q.taxa ∈ q.val :=
   Iff.rfl
 
-/-- The cherries of `ab|cd`. -/
-theorem quartetABCD_val : quartetABCD.val = {{0, 1}, {2, 3}} := rfl
-/-- The cherries of `ac|bd`. -/
-theorem quartetACBD_val : quartetACBD.val = {{0, 2}, {1, 3}} := rfl
-/-- The cherries of `ad|bc`. -/
-theorem quartetADBC_val : quartetADBC.val = {{0, 3}, {1, 2}} := rfl
 
 /-- The elements of `Fin 3`. -/
 theorem fin3_cases (m : Fin 3) : m = 0 ∨ m = 1 ∨ m = 2 := by fin_cases m <;> simp

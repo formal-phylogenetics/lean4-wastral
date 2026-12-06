@@ -1,6 +1,7 @@
 module
 
 public import Wastral.Length.Proposition3.Weights
+public import Wastral.Length.TimedTree
 
 /-!
 # The SU lengths of the cherry paths of a tree built by joins
@@ -48,72 +49,24 @@ namespace TimedTree
 
 variable {X : Type*} [DecidableEq X]
 
-/-- The height of the root of a timed tree. -/
-def rootHeight (T : TimedTree X) : ℝ := T.height T.tree.leafSet
-
-/-- The tree of a join. -/
-@[simp] theorem tree_join (u v : TimedTree X) (t : ℝ) : (u.join v t).tree = .node u.tree v.tree :=
-  rfl
-
-omit [DecidableEq X] in
-/-- The tree of a leaf. -/
-@[simp] theorem tree_leaf (x : X) (h : ℝ) : (leaf x h).tree = .leaf x := rfl
-
-omit [DecidableEq X] in
-/-- The heights of a leaf. -/
-@[simp] theorem height_leaf (x : X) (h : ℝ) (C : Finset X) : (leaf x h).height C = h := rfl
-
-/-- The root of a join is at the height of the join. -/
-theorem rootHeight_join (u v : TimedTree X) (t : ℝ) : (u.join v t).rootHeight = t := by
-  simp [rootHeight, join, GeneTree.leafSet_node]
-
-/-- The root of a leaf is at its height. -/
-@[simp] theorem rootHeight_leaf (x : X) (h : ℝ) : (leaf x h).rootHeight = h := rfl
-
 section Join
 
 variable (u v : TimedTree X) (t : ℝ) (hd : Disjoint u.tree.leafSet v.tree.leafSet)
 include hd
 
-/-- The taxa of a join are not a cluster of its left subtree. -/
-theorem union_notMem_clusters_left :
-    u.tree.leafSet ∪ v.tree.leafSet ∉ u.tree.clusters := by
-  intro h
-  have h1 := GeneTree.subset_leafSet_of_mem_clusters h
-  obtain ⟨x, hx⟩ := GeneTree.leafSet_nonempty v.tree
-  have := h1 (Finset.mem_union_right _ hx)
-  exact Finset.disjoint_left.1 hd this hx
-
-/-- The taxa of a join are not a cluster of its right subtree. -/
-theorem union_notMem_clusters_right :
-    u.tree.leafSet ∪ v.tree.leafSet ∉ v.tree.clusters := by
-  intro h
-  have h1 := GeneTree.subset_leafSet_of_mem_clusters h
-  obtain ⟨x, hx⟩ := GeneTree.leafSet_nonempty u.tree
-  have := h1 (Finset.mem_union_left _ hx)
-  exact Finset.disjoint_left.1 hd hx this
-
-/-- A cluster of the left subtree is not one of the right subtree. -/
-theorem notMem_clusters_right_of_mem_left {C : Finset X} (hC : C ∈ u.tree.clusters) :
-    C ∉ v.tree.clusters := by
-  intro h
-  obtain ⟨x, hx⟩ := GeneTree.nonempty_of_mem_clusters hC
-  exact Finset.disjoint_left.1 hd (GeneTree.subset_leafSet_of_mem_clusters hC hx)
-    (GeneTree.subset_leafSet_of_mem_clusters h hx)
-
 /-- A join keeps the heights of the clusters of its left subtree. -/
 theorem height_join_left {C : Finset X} (hC : C ∈ u.tree.clusters) :
     (u.join v t).height C = u.height C := by
   have : C ≠ u.tree.leafSet ∪ v.tree.leafSet := fun h =>
-    union_notMem_clusters_left u v hd (h ▸ hC)
+    union_notMem_clusters_left hd (h ▸ hC)
   simp [join, this, hC]
 
 /-- A join keeps the heights of the clusters of its right subtree. -/
 theorem height_join_right {C : Finset X} (hC : C ∈ v.tree.clusters) :
     (u.join v t).height C = v.height C := by
   have : C ≠ u.tree.leafSet ∪ v.tree.leafSet := fun h =>
-    union_notMem_clusters_right u v hd (h ▸ hC)
-  have h2 : C ∉ u.tree.clusters := fun h => notMem_clusters_right_of_mem_left u v hd h hC
+    union_notMem_clusters_right hd (h ▸ hC)
+  have h2 : C ∉ u.tree.clusters := fun h => notMem_clusters_right_of_mem_left hd h hC
   simp [join, this, h2]
 
 /-- The parent of a node of `u` other than its root keeps its height in `u.join v t`. -/
@@ -158,7 +111,7 @@ theorem parentHeight_join_left (hu : u.rootHeight ≤ t) {C : Finset X}
   exact min_eq_right ((csInf_le hfin.bddBelow hmem).trans hu)
 
 /-- The parent of the root of `u` in `u.join v t` is the new root. -/
-theorem parentHeight_join_leafSet_left :
+theorem parentHeight_join_root_left :
     (u.join v t).parentHeight u.tree.leafSet = t := by
   unfold parentHeight
   have hset : {D | D ∈ (u.join v t).tree.clusters ∧ u.tree.leafSet ⊂ D} =
@@ -213,10 +166,10 @@ theorem parentHeight_join_right (hv : v.rootHeight ≤ t) {C : Finset X}
   exact parentHeight_join_left v u t hd.symm hv hC hCv
 
 /-- The parent of the root of `v` in `u.join v t` is the new root. -/
-theorem parentHeight_join_leafSet_right :
+theorem parentHeight_join_root_right :
     (u.join v t).parentHeight v.tree.leafSet = t := by
   rw [← parentHeight_join_comm u v t hd]
-  exact parentHeight_join_leafSet_left v u t hd.symm
+  exact parentHeight_join_root_left v u t hd.symm
 
 end Join
 
@@ -244,14 +197,14 @@ theorem pairLength_suGeneTree_join (u v : TimedTree (Fin 4)) (t : ℝ)
   set p : Finset (Fin 4) → Prop := fun C => (C ∩ P).card = 1
   have hnot : u.tree.leafSet ∪ v.tree.leafSet ∉ u.tree.clusters ∪ v.tree.clusters := by
     rw [Finset.mem_union, not_or]
-    exact ⟨union_notMem_clusters_left u v hd, union_notMem_clusters_right u v hd⟩
+    exact ⟨union_notMem_clusters_left hd, union_notMem_clusters_right hd⟩
   have hedges : (GeneTree.node u.tree v.tree).clusters.erase
       (GeneTree.node u.tree v.tree).leafSet = u.tree.clusters ∪ v.tree.clusters := by
     rw [GeneTree.leafSet_node]
     simp only [GeneTree.clusters]
     exact Finset.erase_insert hnot
   rw [hedges, Finset.filter_union, Finset.sum_union (Finset.disjoint_filter_filter
-    (Finset.disjoint_left.2 fun C hC => notMem_clusters_right_of_mem_left u v hd hC))]
+    (Finset.disjoint_left.2 fun C hC => notMem_clusters_right_of_mem_left hd hC))]
   -- split off the roots of `u` and `v`
   have split : ∀ (w : TimedTree (Fin 4)) (g : Finset (Fin 4) → ℝ),
       ∑ C ∈ w.tree.clusters.filter p, g C =
@@ -282,13 +235,13 @@ theorem pairLength_suGeneTree_join (u v : TimedTree (Fin 4)) (t : ℝ)
       ∫ h in u.rootHeight..t, r (S.branchAt u.tree.leafSet h) h := by
     unfold suLength
     rw [height_join_left u v t hd (GeneTree.leafSet_mem_clusters _),
-      parentHeight_join_leafSet_left u v t hd]
+      parentHeight_join_root_left u v t hd]
     rfl
   have hLv : S.suLength r (u.join v t) v.tree.leafSet =
       ∫ h in v.rootHeight..t, r (S.branchAt v.tree.leafSet h) h := by
     unfold suLength
     rw [height_join_right u v t hd (GeneTree.leafSet_mem_clusters _),
-      parentHeight_join_leafSet_right u v t hd]
+      parentHeight_join_root_right u v t hd]
     rfl
   rw [hL, hR, hLu, hLv]
   simp only [p]

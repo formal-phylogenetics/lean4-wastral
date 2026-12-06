@@ -889,8 +889,8 @@ theorem prop3_counterexample :
   have hc0 : 0 ≤ c := by linarith
   set f := S.f with hfdef
   -- the moments of `X_G` against the two-point multiplier
-  have hX0 := memLp_naiveX S hS hf (le_refl 0)
-  have hXc := memLp_naiveX S hS hf hc0
+  have hX0 := memLp_naiveX hS (le_refl 0)
+  have hXc := memLp_naiveX hS hc0
   have hslice : ∀ m : ℝ, (fun ω => S.variableX globalRate (ω, m)) = S.naiveX m := by
     intro m; funext ω; exact variableX_globalRate S (ω, m)
   have hmem : MemLp (S.variableX globalRate)

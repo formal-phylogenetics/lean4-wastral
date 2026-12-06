@@ -162,21 +162,6 @@ theorem naiveSecondMoment_pos {lam L f : ℝ} (hlam : 0 ≤ lam) (hf : 0 ≤ f) 
   have : 0 ≤ 1 - exp (-(1 + 4 * lam) * f) := by linarith
   positivity
 
-/-- Under the naive model with `f > 0`, `X_G` is square integrable. -/
-theorem memLp_naiveX (S : QuartetSpeciesTree) (hS : S.IsValid) (hf : 0 < S.f) {lam : ℝ}
-    (hlam : 0 ≤ lam) : MemLp (S.naiveX lam) 2 sourcesLaw := by
-  have hint : Integrable (S.naiveX lam) sourcesLaw := by
-    by_contra h
-    have := naive_mean S hS hlam
-    rw [integral_undef h] at this
-    linarith [naiveMean_pos (L := S.L) hlam hf]
-  have hsq : Integrable (fun ω => S.naiveX lam ω ^ 2) sourcesLaw := by
-    by_contra h
-    have := naive_second_moment S hS hlam
-    rw [integral_undef h] at this
-    linarith [naiveSecondMoment_pos (L := S.L) hlam hf.le]
-  exact (memLp_two_iff_integrable_sq hint.1).2 hsq
-
 /-- Under the naive model `E[X_G]/sqrt(Var[X_G])` depends on `λ` and `f` only. -/
 theorem standardizedMean_naiveX (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ}
     (hlam : 0 ≤ lam) :
