@@ -303,7 +303,8 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 omit [Fintype X] in
 /-- Above the root, all the lineages coalesce into one. -/
 theorem length_coalescePopulation_top (wait : ℕ → ℝ) (pick : ℕ → ℕ) (t : ℝ)
-    {ls : List (TimedTree X)} (hls : ls ≠ []) : (coalescePopulation wait pick ⊤ t ls).length = 1 := by
+    {ls : List (TimedTree X)} (hls : ls ≠ []) :
+    (coalescePopulation wait pick ⊤ t ls).length = 1 := by
   have h1 := List.length_pos_iff.2 hls
   unfold coalescePopulation
   rw [← List.length_map (f := TimedTree.tree), map_tree_coalesceIn,
