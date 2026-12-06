@@ -26,7 +26,10 @@ otherwise (lines 13-20), and merges `S_e` into `S'_i` (line 21). The orphans are
 subsamples `T_i` and of the shuffles of the calls to `NaivePlacement` (for round `i`, the shuffle
 `π i j` of its round `j`); the loops over the sets `T - T_i` and over the edges of `S_i` run in a
 fixed order. The probabilities are over the subsamples (`subsampleProb`, `roundsProb`: the product
-Bernoulli measure, as finite sums).
+Bernoulli measure, as finite sums). The Methods section describes the backbone differently: it
+draws exactly `m = ⌈√n⌉` species. The formalization follows Algorithm S3 and the proof of
+Proposition 8, which keep each species independently; with exactly `⌈√n⌉` species every backbone
+has at least four species once `n ≥ 10`, and Theorem 6 needs no condition on the subsamples.
 
 The printed pseudo-code has two slips, read as follows. Line 10 reads "add `T_j` to `C_e`": the
 species added is `j`. Line 25 reads `Place(∅, S'_i, 𝒢)`: it is `Place` with no species to add
