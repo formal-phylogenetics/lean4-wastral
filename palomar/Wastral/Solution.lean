@@ -123,15 +123,13 @@ theorem theorem1_four_taxa {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 /-- **The coalescent construction gives the multispecies coalescent's quartet probabilities.**
 For a valid species tree with internal branch `f > 0`, the true gene tree displays `ab|cd` with
 probability `1 - (2/3) e^{-f}` and each of `ac|bd`, `ad|bc` with probability `(1/3) e^{-f}`. -/
-theorem quartet_probabilities (S : QuartetSpeciesTree) (hS : S.IsValid) (hf : 0 < S.f) :
+theorem quartet_probabilities (S : QuartetSpeciesTree) (hS : S.IsValid) :
     sourcesLaw.real {ω | (S.geneTree ω).tree.Displays {0, 1} {2, 3}} =
         1 - 2 / 3 * Real.exp (-S.f) ∧
       sourcesLaw.real {ω | (S.geneTree ω).tree.Displays {0, 2} {1, 3}} =
         1 / 3 * Real.exp (-S.f) ∧
       sourcesLaw.real {ω | (S.geneTree ω).tree.Displays {0, 3} {1, 2}} =
         1 / 3 * Real.exp (-S.f) := by
-  -- `0 < f` is not needed: the library's probabilities hold for `f = 0` too
-  have _ := hf
   have hv := (QuartetSpeciesTree.isValid_iff S).1 hS
   have hG : ∀ ω, (S.toLib.geneTree ω).toGeneTreeData.tree = (S.geneTree ω).tree.toGeneTree :=
     fun ω => by rw [← QuartetSpeciesTree.geneTree_toLib]; rfl

@@ -1284,11 +1284,10 @@ theorem counterOne_node (hG : G.tree.leaves.Nodup) {l r : GeneTree X}
 
 /-- **Table S1, `w⁺_{XX}`** (`tab:S1`): `w⁺_{XX} = u⁺_{XX} + v⁺_{XX} + u_X v_X`. -/
 theorem counterPlus_node_self (hG : G.tree.leaves.Nodup) {l r : GeneTree X}
-    (hn : (l, r) ∈ G.tree.internalNodes) (he : l.leafSet ∪ r.leafSet ∈ G.edges) (x : Color) :
+    (hn : (l, r) ∈ G.tree.internalNodes) (x : Color) :
     counterPlus G col (l.leafSet ∪ r.leafSet) x x =
       counterPlus G col l.leafSet x x + counterPlus G col r.leafSet x x +
         counterOne G col l.leafSet x * counterOne G col r.leafSet x := by
-  have _ := he
   have h := isChildPair_of_mem_internalNodes hG hn
   simp only [counterPlus, counterOne]
   rw [sum_colorPairs_union_self col h.disjoint x, sum_mul_sum]
@@ -1299,13 +1298,12 @@ theorem counterPlus_node_self (hG : G.tree.leaves.Nodup) {l r : GeneTree X}
 /-- **Table S1, `w⁺_{XY}`** (`tab:S1`): `w⁺_{XY} = u⁺_{XY} + v⁺_{XY} + u_X v_Y + u_Y v_X` for
 `X ≠ Y`. -/
 theorem counterPlus_node_ne (hG : G.tree.leaves.Nodup) {l r : GeneTree X}
-    (hn : (l, r) ∈ G.tree.internalNodes) (he : l.leafSet ∪ r.leafSet ∈ G.edges) {x y : Color}
+    (hn : (l, r) ∈ G.tree.internalNodes) {x y : Color}
     (hxy : x ≠ y) :
     counterPlus G col (l.leafSet ∪ r.leafSet) x y =
       counterPlus G col l.leafSet x y + counterPlus G col r.leafSet x y +
         counterOne G col l.leafSet x * counterOne G col r.leafSet y +
         counterOne G col l.leafSet y * counterOne G col r.leafSet x := by
-  have _ := he
   have h := isChildPair_of_mem_internalNodes hG hn
   simp only [counterPlus, counterOne]
   rw [sum_colorPairs_union_of_ne col h.disjoint hxy, sum_mul_sum, sum_mul_sum]
@@ -1384,8 +1382,7 @@ theorem counterMinus_node_ne (hG : G.tree.leaves.Nodup) {l r : GeneTree X}
 `w_{XX|Y} = (u_{XX|Y} + v_{XX|Y} + (u⁺_{XX} - u⁻_{XX}) v_Y + u_Y (v⁺_{XX} - v⁻_{XX})) e^{-l(e)}` for
 `X ≠ Y`. -/
 theorem counterThree_node_self (hG : G.tree.leaves.Nodup) {l r : GeneTree X}
-    (hn : (l, r) ∈ G.tree.internalNodes) (he : l.leafSet ∪ r.leafSet ∈ G.edges) {x y : Color}
-    (hxy : x ≠ y) :
+    (hn : (l, r) ∈ G.tree.internalNodes) (he : l.leafSet ∪ r.leafSet ∈ G.edges) {x y : Color} :
     counterThree G col (l.leafSet ∪ r.leafSet) x x y =
       (counterThree G col l.leafSet x x y + counterThree G col r.leafSet x x y +
         (counterPlus G col l.leafSet x x - counterMinus G col l.leafSet x x) *
@@ -1393,7 +1390,6 @@ theorem counterThree_node_self (hG : G.tree.leaves.Nodup) {l r : GeneTree X}
         counterOne G col l.leafSet y *
           (counterPlus G col r.leafSet x x - counterMinus G col r.leafSet x x)) *
         Real.exp (-G.len (l.leafSet ∪ r.leafSet)) := by
-  have _ := hxy
   have h := isChildPair_of_mem_internalNodes hG hn
   rw [counterPlus_sub_counterMinus, counterPlus_sub_counterMinus]
   conv_lhs => rw [counterThree, sum_colorPairs_union_self col h.disjoint x]
@@ -1412,7 +1408,7 @@ theorem counterThree_node_self (hG : G.tree.leaves.Nodup) {l r : GeneTree X}
 distinct `X`, `Y`, `Z`. -/
 theorem counterThree_node_ne (hG : G.tree.leaves.Nodup) {l r : GeneTree X}
     (hn : (l, r) ∈ G.tree.internalNodes) (he : l.leafSet ∪ r.leafSet ∈ G.edges) {x y z : Color}
-    (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) :
+    (hxy : x ≠ y) :
     counterThree G col (l.leafSet ∪ r.leafSet) x y z =
       (counterThree G col l.leafSet x y z + counterThree G col r.leafSet x y z +
         (counterPlus G col l.leafSet x y - counterMinus G col l.leafSet x y) *
@@ -1420,8 +1416,6 @@ theorem counterThree_node_ne (hG : G.tree.leaves.Nodup) {l r : GeneTree X}
         counterOne G col l.leafSet z *
           (counterPlus G col r.leafSet x y - counterMinus G col r.leafSet x y)) *
         Real.exp (-G.len (l.leafSet ∪ r.leafSet)) := by
-  have _ := hxz
-  have _ := hyz
   have h := isChildPair_of_mem_internalNodes hG hn
   rw [counterPlus_sub_counterMinus, counterPlus_sub_counterMinus]
   conv_lhs => rw [counterThree, sum_colorPairs_union_of_ne col h.disjoint hxy]
@@ -1708,12 +1702,12 @@ theorem lineStep_plus (hG : G.tree.leaves.Nodup) (hn : (l, r) ∈ G.tree.interna
   simp only [lineStep, Function.update_self, Bool.false_eq_true, ite_false]
   by_cases h1 : a = x ∧ b = x
   · obtain ⟨rfl, rfl⟩ := h1
-    rw [ite_eq_left ⟨rfl, rfl⟩, ite_eq_left (Or.inl ⟨rfl, rfl⟩), counterPlus_node_self _ hG hn he,
+    rw [ite_eq_left ⟨rfl, rfl⟩, ite_eq_left (Or.inl ⟨rfl, rfl⟩), counterPlus_node_self _ hG hn,
       hu.plus_self, hv.plus_self, hu.one, hv.one]
   · by_cases h2 : a = x + 1 ∧ b = x + 2
     · obtain ⟨rfl, rfl⟩ := h2
       rw [ite_eq_right h1, ite_eq_left ⟨rfl, rfl⟩, ite_eq_left (Or.inr ⟨rfl, rfl⟩),
-        counterPlus_node_ne _ hG hn he (Color.add_one_ne_add_two x), hu.plus_add, hv.plus_add,
+        counterPlus_node_ne _ hG hn (Color.add_one_ne_add_two x), hu.plus_add, hv.plus_add,
         hu.one, hv.one, hu.one, hv.one]
     · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right (fun h => h.elim h1 h2)]
 
@@ -1754,20 +1748,19 @@ theorem lineStep_three (hG : G.tree.leaves.Nodup) (hn : (l, r) ∈ G.tree.intern
   by_cases h1 : a = x + 1 ∧ b = x + 2 ∧ d = x
   · obtain ⟨rfl, rfl, rfl⟩ := h1
     rw [ite_eq_left ⟨rfl, rfl, rfl⟩, ite_eq_left (Or.inl ⟨rfl, rfl, rfl⟩),
-      counterThree_node_ne _ hG hn he (Color.add_one_ne_add_two d) (Color.ne_add_one d).symm
-        (Color.ne_add_two d).symm, hu.three_succ, hv.three_succ, hu.plus_add, hv.plus_add,
+      counterThree_node_ne _ hG hn he (Color.add_one_ne_add_two d), hu.three_succ, hv.three_succ, hu.plus_add, hv.plus_add,
       hu.minus_add, hv.minus_add, hu.one, hv.one]
   · by_cases h2 : a = x ∧ b = x ∧ d = x + 1
     · obtain ⟨rfl, rfl, rfl⟩ := h2
       rw [ite_eq_right h1, ite_eq_left ⟨rfl, rfl, rfl⟩,
         ite_eq_left (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)),
-        counterThree_node_self _ hG hn he (Color.ne_add_one _), hu.three_add_one, hv.three_add_one,
+        counterThree_node_self _ hG hn he, hu.three_add_one, hv.three_add_one,
         hu.plus_self, hv.plus_self, hu.minus_self, hv.minus_self, hu.one, hv.one]
     · by_cases h3 : a = x ∧ b = x ∧ d = x + 2
       · obtain ⟨rfl, rfl, rfl⟩ := h3
         rw [ite_eq_right h1, ite_eq_right h2, ite_eq_left ⟨rfl, rfl, rfl⟩,
           ite_eq_left (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)),
-          counterThree_node_self _ hG hn he (Color.ne_add_two _), hu.three_add_two,
+          counterThree_node_self _ hG hn he, hu.three_add_two,
           hv.three_add_two, hu.plus_self, hv.plus_self, hu.minus_self, hv.minus_self, hu.one,
           hv.one]
       · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right h3,

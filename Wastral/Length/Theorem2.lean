@@ -488,17 +488,14 @@ theorem integral_prod_twoPointMultiplier_ge {lam ε : ℝ} {F : Sources × ℝ �
 /-! ### Theorem 2 -/
 
 /-- **Theorem 2** (`thm:2`, `length:gap`) under the naive model, the gap: for `λ > 0` and
-`0 < c₁ ≤ c₂`, the probability that weighting by length fails to rank `ab|cd` above `ac|bd` is
+`0 < c₁`, the probability that weighting by length fails to rank `ab|cd` above `ac|bd` is
 smaller than for unweighted ASTRAL by at least a constant `δ > 0`, for `f` small enough and
 `c₁/f² ≤ k ≤ c₂/f²` (the proof's `Φ(-sqrt(3/2) f sqrt k) - Φ(-c f sqrt k) = Θ(1)`). -/
-theorem theorem2_naive_gap {lam L c₁ c₂ : ℝ} (hlam : 0 < lam) (hL : 0 ≤ L) (hc₁ : 0 < c₁)
-    (hc₂ : c₁ ≤ c₂) :
+theorem theorem2_naive_gap {lam L c₁ c₂ : ℝ} (hlam : 0 < lam) (hL : 0 ≤ L) (hc₁ : 0 < c₁) :
     ∃ δ > 0, ∃ f₀ > 0, ∀ S : QuartetSpeciesTree, S.IsValid → S.L = L → 0 < S.f → S.f < f₀ →
       ∀ k : ℕ, c₁ / S.f ^ 2 ≤ k → (k : ℝ) ≤ c₂ / S.f ^ 2 →
         probLengthWrong sourcesLaw (S.naiveGeneTree lam) k + δ ≤
           probDeltaWrong sourcesLaw (S.naiveGeneTree lam) k := by
-  -- the argument does not use `c₁ ≤ c₂` (when `c₂ < c₁`, no `k` qualifies)
-  have _ : c₁ ≤ c₂ := hc₂
   obtain ⟨hvar, CX, hCX, fX, hfX, hX⟩ := prop2 hlam.le
   obtain ⟨v₁, hv₁, _, _, fV, hfV, hvarX⟩ := hvar L hL
   obtain ⟨CY, hCY, fY, hfY, hY⟩ := topoY_standardizedMean
@@ -563,26 +560,20 @@ theorem theorem2_naive {lam L c₁ c₂ : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤ L)
       fun ω => lengthGap_eq_deltaGap_of_len_eq_zero _ fun _ => zero_mul _
     rw [probLengthWrong_eq, probDeltaWrong_eq]
     simp only [hgap]
-  · by_cases hc : c₁ ≤ c₂
-    · obtain ⟨δ, hδ, f₀, hf₀, h⟩ := theorem2_naive_gap hpos hL hc₁ hc
-      exact ⟨f₀, hf₀, fun S hS hSL hf hf' k hk₁ hk₂ => by
-        linarith [h S hS hSL hf hf' k hk₁ hk₂]⟩
-    · refine ⟨1, one_pos, fun S _ _ hf _ k hk₁ hk₂ => absurd ?_ hc⟩
-      exact (div_le_div_iff_of_pos_right (by positivity)).1 (hk₁.trans hk₂)
+  · obtain ⟨δ, hδ, f₀, hf₀, h⟩ := theorem2_naive_gap (c₂ := c₂) hpos hL hc₁
+    exact ⟨f₀, hf₀, fun S hS hSL hf hf' k hk₁ hk₂ => by
+      linarith [h S hS hSL hf hf' k hk₁ hk₂]⟩
 
 /-- **Theorem 2** (`thm:2`, `length:gap`) under the conditions of Proposition 3 with the proof's
-`ε`, the gap: for `λ > 0` and `0 < c₁ ≤ c₂`, the difference of the two probabilities is at least a
+`ε`, the gap: for `λ > 0` and `0 < c₁`, the difference of the two probabilities is at least a
 constant `δ > 0`, for `f` small enough, uniformly over the laws of the rates. -/
-theorem theorem2_variable_gap {lam L c₁ c₂ : ℝ} (hlam : 0 < lam) (hL : 0 ≤ L) (hc₁ : 0 < c₁)
-    (hc₂ : c₁ ≤ c₂) :
+theorem theorem2_variable_gap {lam L c₁ c₂ : ℝ} (hlam : 0 < lam) (hL : 0 ≤ L) (hc₁ : 0 < c₁) :
     ∃ δ > 0, ∃ f₀ > 0, ∀ S : QuartetSpeciesTree, S.IsValid → S.L = L → 0 < S.f → S.f < f₀ →
       ∀ (Ω' : Type u) [MeasurableSpace Ω'] (ν : Measure Ω') [IsProbabilityMeasure ν]
         (ρ : Ω' → RateField), IsRateLaw ν ρ lam (proofEps lam L) →
         ∀ k : ℕ, c₁ / S.f ^ 2 ≤ k → (k : ℝ) ≤ c₂ / S.f ^ 2 →
           probLengthWrong (sourcesLaw.prod ν) (S.variableGeneTree ρ) k + δ ≤
             probDeltaWrong (sourcesLaw.prod ν) (S.variableGeneTree ρ) k := by
-  -- the argument does not use `c₁ ≤ c₂` (when `c₂ < c₁`, no `k` qualifies)
-  have _ : c₁ ≤ c₂ := hc₂
   obtain ⟨⟨v₁, hv₁, _, _, fV, hfV, hvarX⟩, CX, hCX, fX, hfX, hX⟩ := prop3.{u} hlam.le hL
   obtain ⟨CY, hCY, fY, hfY, hY⟩ := topoY_standardizedMean
   have hcmp := (prop3Const_bounds hlam).1
@@ -656,12 +647,9 @@ theorem theorem2_variable {lam L c₁ c₂ : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤
       (F₂ := fun p => deltaGap (S.variableGeneTree ρ p)) ?_ k
     filter_upwards [Measure.quasiMeasurePreserving_snd.ae hρ.ae_ae_eq_zero] with p hp
     exact lengthGap_eq_deltaGap_of_len_eq_zero _ fun C => suLength_eq_zero S hp _ C
-  · by_cases hc : c₁ ≤ c₂
-    · obtain ⟨δ, hδ, f₀, hf₀, h⟩ := theorem2_variable_gap.{u} hpos hL hc₁ hc
-      exact ⟨f₀, hf₀, fun S hS hSL hf hf' Ω' _ ν _ ρ hρ k hk₁ hk₂ => by
-        linarith [h S hS hSL hf hf' Ω' ν ρ hρ k hk₁ hk₂]⟩
-    · refine ⟨1, one_pos, fun S _ _ hf _ Ω' _ ν _ ρ _ k hk₁ hk₂ => absurd ?_ hc⟩
-      exact (div_le_div_iff_of_pos_right (by positivity)).1 (hk₁.trans hk₂)
+  · obtain ⟨δ, hδ, f₀, hf₀, h⟩ := theorem2_variable_gap.{u} (c₂ := c₂) hpos hL hc₁
+    exact ⟨f₀, hf₀, fun S hS hSL hf hf' Ω' _ ν _ ρ hρ k hk₁ hk₂ => by
+      linarith [h S hS hSL hf hf' Ω' ν ρ hρ k hk₁ hk₂]⟩
 
 /-- **Theorem 2** (`thm:2`) for the paper's segment model, with the proof's `ε`: the multipliers
 `Λ D n` of the segments (the branches cut at the heights `cuts D`) jointly drawn from any law under

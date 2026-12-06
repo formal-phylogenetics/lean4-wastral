@@ -138,7 +138,7 @@ theorem tendsto_geneCondition6_naive {lam : ℝ} (hlam : 0 ≤ lam) (S : Quartet
           (fun g : Fin k => S.naiveGeneTree lam (ω g)) speciesTree4}) atTop (𝓝 1) := by
   refine tendsto_geneCondition6_weightLength sourcesLaw (S.naiveGeneTree lam)
     (fun q => S.measurable_naiveWeight lam q) (fun q => ?_) ?_
-    ((alternatives_identDistrib S hS hlam).comp measurable_snd).integral_eq
+    ((alternatives_identDistrib S hS).comp measurable_snd).integral_eq
   · filter_upwards [(S.geneTree_isValid hS).2] with ω hω
     exact (weightLength_nonneg_le_one (S.naiveGeneTree lam ω)
       (fun C hC => mul_nonneg hlam (hω.len_nonneg C hC)) q).2

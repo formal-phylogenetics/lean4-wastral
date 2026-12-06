@@ -351,11 +351,10 @@ binary tree `S` calls `UpdateCounters` on each gene tree at most `C |L_w| (log |
 with `C = 9 ≥ 6 / log 2`: by induction, `3(|L_v| + 1)` calls besides those of the two recursive
 calls, `v` the smaller child. -/
 theorem colorNode_calls_le (𝒢 : Fin k → GeneTreeData X) {R : Finset (Finset X)} {LS : Finset X}
-    (hR : IsBinaryClusterTree univ LS R) {w : Finset X} (hw : w ∈ R) (i : X) (σ : State X k)
+    (hR : IsBinaryClusterTree univ LS R) {w : Finset X} (i : X) (σ : State X k)
     (g : Fin k) :
     ((colorNode 𝒢 R LS {i} w σ).calls g : ℝ) ≤
       σ.calls g + 9 * w.card * (Real.log w.card + 1) := by
-  have _ := hw
   exact colorNode_calls_le_of_laminar 𝒢 hR.nonempty hR.laminar LS (card_singleton i).le g w σ
 
 /-- **Proposition 7** (`supp:prop7`). `ColorNode` on the node `w` calls `UpdateCounters` at most
@@ -371,16 +370,15 @@ theorem colorNode_calls_sum_le (𝒢 : Fin k → GeneTreeData X) {R : Finset (Fi
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     ring
   rw [this, ← Finset.sum_add_distrib]
-  exact Finset.sum_le_sum fun g _ => colorNode_calls_le 𝒢 hR hw i σ g
+  exact Finset.sum_le_sum fun g _ => colorNode_calls_le 𝒢 hR i σ g
 
 /-- **Proposition 7** (`supp:prop7`), the running time: `ColorNode` on the node `w` takes
 `O(k H |L_w| log |L_w|)` time, at most `Σ_G (H_G + 1) · 9 |L_w| (log |L_w| + 1)` node visits. -/
 theorem colorNode_visits_le (𝒢 : Fin k → GeneTreeData X) {R : Finset (Finset X)} {LS : Finset X}
-    (hR : IsBinaryClusterTree univ LS R) {w : Finset X} (hw : w ∈ R) (i : X) (σ : State X k) :
+    (hR : IsBinaryClusterTree univ LS R) {w : Finset X} (i : X) (σ : State X k) :
     ((colorNode 𝒢 R LS {i} w σ).visits : ℝ) ≤
       σ.visits +
         (∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)) * (9 * w.card * (Real.log w.card + 1)) := by
-  have _ := hw
   exact colorNode_visits_le_of_laminar 𝒢 hR.nonempty hR.laminar LS (card_singleton i).le w σ
 
 /-! ### Corollary 2 -/
@@ -634,7 +632,7 @@ theorem placeSpecies_isBinaryClusterTree {𝒢 : Fin k → GeneTreeData X} {R : 
     {LS : Finset X} {i : X} (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS)
     (hcov : ∀ j ∈ LS ∪ {i}, ∃ g, j ∈ (𝒢 g).leafSet) :
     IsBinaryClusterTree univ (LS ∪ {i}) (placeSpecies 𝒢 R LS i).tree := by
-  have hdom := placeState_W_isSome_iff hR hi hcov
+  have hdom := placeState_W_isSome_iff hR hcov
   have hP : place R LS i ∈ placements R i := mem_image_of_mem _ hR.self_mem
   obtain ⟨v, hv⟩ := (isTableTree_iff_mem_placements hR hi hdom _).2 hP
   obtain ⟨v', hv', -⟩ := optimalTreeDP_spec _ _ ⟨_, _, hv⟩

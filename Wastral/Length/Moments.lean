@@ -574,13 +574,12 @@ unbalanced case). Under the naive model, `(w_G(ab|cd), w_G(ac|bd))` and `(w_G(ab
 have the same joint law, for both shapes: `a` and `b` are exchangeable once they have not
 coalesced below `q` (caterpillar) or `r` (balanced tree). -/
 theorem alternatives_identDistrib (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ}
-    (hlam : 0 ≤ lam) :
+    :
     IdentDistrib
       (fun ω => ((S.naiveGeneTree lam ω).weightLength quartetABCD,
         (S.naiveGeneTree lam ω).weightLength quartetACBD))
       (fun ω => ((S.naiveGeneTree lam ω).weightLength quartetABCD,
         (S.naiveGeneTree lam ω).weightLength quartetADBC)) sourcesLaw sourcesLaw := by
-  have _ := hlam
   -- relabelling `a ↔ b` exchanges the gene trees with topologies `ac|bd` and `ad|bc`, with the
   -- same length weights, and keeps the length weight of `ab|cd`
   have key : ∀ ω, PosClocks ω →
@@ -634,13 +633,12 @@ the scenarios `δ₂`, `δ₃` have deep coalescences, and the three topologies 
 them: `E[w_G(ac|bd)] = E[(δ₂ + δ₃) w_G(ab|cd)]` and `E[w_G²(ac|bd)] = E[(δ₂ + δ₃) w_G²(ab|cd)]`
 (naive model). -/
 theorem supp_sym_caterpillar {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
-    (hcat : S = .caterpillar f y₀ la lb lc ld) (hS : S.IsValid) {lam : ℝ} (hlam : 0 ≤ lam) :
+    (hcat : S = .caterpillar f y₀ la lb lc ld) (hS : S.IsValid) {lam : ℝ} :
     ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetACBD ∂sourcesLaw =
         ∫ ω, (S.scenarioIndicator 2 ω + S.scenarioIndicator 3 ω) * S.naiveW lam ω ∂sourcesLaw ∧
       ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetACBD ^ 2 ∂sourcesLaw =
         ∫ ω, (S.scenarioIndicator 2 ω + S.scenarioIndicator 3 ω) * S.naiveW lam ω ^ 2
           ∂sourcesLaw := by
-  have _ := hlam
   subst hcat
   have hmp : MeasurePreserving (permPicksEquiv involutive_symThree involutive_symFour)
       sourcesLaw sourcesLaw := measurePreserving_permPicks involutive_symThree involutive_symFour
@@ -683,12 +681,11 @@ theorem supp_sym_caterpillar {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
 scenario `δ₃` has deep coalescences: `E[w_G(ac|bd)] = E[δ₃ w_G(ab|cd)]` and
 `E[w_G²(ac|bd)] = E[δ₃ w_G²(ab|cd)]` (naive model). -/
 theorem supp_sym_balanced {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
-    (hbal : S = .balanced x₀ y₀ la lb lc ld) (hS : S.IsValid) {lam : ℝ} (hlam : 0 ≤ lam) :
+    (hbal : S = .balanced x₀ y₀ la lb lc ld) (hS : S.IsValid) {lam : ℝ} :
     ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetACBD ∂sourcesLaw =
         ∫ ω, S.scenarioIndicator 3 ω * S.naiveW lam ω ∂sourcesLaw ∧
       ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetACBD ^ 2 ∂sourcesLaw =
         ∫ ω, S.scenarioIndicator 3 ω * S.naiveW lam ω ^ 2 ∂sourcesLaw := by
-  have _ := hlam
   subst hbal
   have hmp : MeasurePreserving (permPicksEquiv involutive_symThree involutive_symFour)
       sourcesLaw sourcesLaw := measurePreserving_permPicks involutive_symThree involutive_symFour
@@ -786,7 +783,7 @@ theorem eq11 {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
     ∫ ω, S.naiveX lam ω ∂sourcesLaw =
       ∫ ω, S.scenarioIndicator 1 ω * S.naiveW lam ω ∂sourcesLaw := by
   rw [integral_naiveX_eq_of hS hlam (c₁ := 0) (c₂ := 1) (c₃ := 1) (by
-    rw [(supp_sym_caterpillar S hcat hS hlam).1]
+    rw [(supp_sym_caterpillar S hcat hS).1]
     simp only [zero_mul, zero_add, one_mul])]
   simp only [sub_zero, one_mul, sub_self, zero_mul, add_zero]
 
@@ -799,7 +796,7 @@ theorem eq12 {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
           2 * S.scenarioIndicator 3 ω) * S.naiveW lam ω ^ 2 ∂sourcesLaw -
         (∫ ω, S.naiveX lam ω ∂sourcesLaw) ^ 2 := by
   rw [variance_naiveX_eq_of hS hlam (c₁ := 0) (c₂ := 1) (c₃ := 1) (by
-    rw [(supp_sym_caterpillar S hcat hS hlam).2]
+    rw [(supp_sym_caterpillar S hcat hS).2]
     simp only [zero_mul, zero_add, one_mul])]
   norm_num
 
@@ -810,7 +807,7 @@ theorem eq13 {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
     ∫ ω, S.naiveX lam ω ∂sourcesLaw =
       ∫ ω, (S.scenarioIndicator 1 ω + S.scenarioIndicator 2 ω) * S.naiveW lam ω ∂sourcesLaw := by
   rw [integral_naiveX_eq_of hS hlam (c₁ := 0) (c₂ := 0) (c₃ := 1) (by
-    rw [(supp_sym_balanced S hbal hS hlam).1]
+    rw [(supp_sym_balanced S hbal hS).1]
     simp only [zero_mul, zero_add, one_mul])]
   simp only [sub_zero, one_mul, sub_self, zero_mul, add_zero]
 
@@ -823,7 +820,7 @@ theorem eq14 {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
           2 * S.scenarioIndicator 3 ω) * S.naiveW lam ω ^ 2 ∂sourcesLaw -
         (∫ ω, S.naiveX lam ω ∂sourcesLaw) ^ 2 := by
   rw [variance_naiveX_eq_of hS hlam (c₁ := 0) (c₂ := 0) (c₃ := 1) (by
-    rw [(supp_sym_balanced S hbal hS hlam).2]
+    rw [(supp_sym_balanced S hbal hS).2]
     simp only [zero_mul, zero_add, one_mul])]
   norm_num
 
@@ -1846,7 +1843,7 @@ theorem integral_weight_acbd (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : �
       naiveAltWeight lam S.L S.f := by
   cases S with
   | caterpillar f y₀ la lb lc ld =>
-    rw [(supp_sym_caterpillar _ rfl hS hlam).1]
+    rw [(supp_sym_caterpillar _ rfl hS).1]
     have h := integral_scenario_mul_naiveW hS hlam 0 1 1 1
     simp only [zero_mul, zero_add, one_mul, pow_one] at h
     rw [h]
@@ -1861,7 +1858,7 @@ theorem integral_weight_acbd (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : �
     field_simp
     ring
   | balanced x₀ y₀ la lb lc ld =>
-    rw [(supp_sym_balanced _ rfl hS hlam).1]
+    rw [(supp_sym_balanced _ rfl hS).1]
     have h3 := bal_integral_scenario_three hS hlam one_ne_zero
     simp only [pow_one, Nat.cast_one, one_mul] at h3
     rw [h3, naiveAltWeight]
@@ -1879,7 +1876,7 @@ theorem integral_weight_adbc (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : �
     ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetADBC ∂sourcesLaw =
       naiveAltWeight lam S.L S.f := by
   rw [← integral_weight_acbd S hS hlam]
-  have := (alternatives_identDistrib S hS hlam).comp measurable_snd
+  have := (alternatives_identDistrib (lam := lam) S hS).comp measurable_snd
   exact this.integral_eq.symm
 
 /-- **The expectation of the length weight of `ab|cd`** under the naive model, for every

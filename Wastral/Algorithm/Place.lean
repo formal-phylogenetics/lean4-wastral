@@ -1417,10 +1417,9 @@ theorem placeState_W_eq (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hR : IsBinaryC
 
 /-- The table of `Place` has its entries among `placeEntries`, and all of them when every species
 of `L_S ∪ {i}` is a leaf of some gene tree. -/
-theorem placeState_W_isSome_iff (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS)
+theorem placeState_W_isSome_iff (hR : IsBinaryClusterTree univ LS R)
     (hcov : ∀ j ∈ LS ∪ {i}, ∃ g, j ∈ (𝒢 g).leafSet) (t : Tripartition X) :
     ((placeState 𝒢 R LS {i}).W t).isSome ↔ t ∈ placeEntries R LS {i} := by
-  have _ : i ∉ LS := hi
   rw [placeState_W_isSome_iff_isRecorded hR, isRecorded_iff_mem_placeEntries hR hcov]
 
 /-- **Proposition 6** (`supp:prop6`). Before line 6 of Algorithm S1, the table contains the
@@ -1434,7 +1433,7 @@ theorem placeState_W_isSome_of_mem_placements (hR : IsBinaryClusterTree univ LS 
     ((placeState 𝒢 R LS {i}).W (A, U \ A, (LS ∪ {i}) \ U)).isSome ∨
       ((placeState 𝒢 R LS {i}).W (U \ A, A, (LS ∪ {i}) \ U)).isSome := by
   obtain ⟨v, h⟩ := isTableTree_of_mem_placements hR hi
-    (fun t ht => (placeState_W_isSome_iff hR hi hcov t).2 ht) hP
+    (fun t ht => (placeState_W_isSome_iff hR hcov t).2 ht) hP
   exact h.isSome_of_mem_childClusters U hU A hA
 
 /-- **The search space of the dynamic program in `Place`** (generic in the table). For a table whose
@@ -1453,7 +1452,7 @@ theorem placementTrees_eq (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS)
     (hcov : ∀ j ∈ LS ∪ {i}, ∃ g, j ∈ (𝒢 g).leafSet) (P : Finset (Finset X)) :
     (∃ v, IsTableTree (placeState 𝒢 R LS {i}).W (LS ∪ {i}) (LS ∪ {i}) P v) ↔
       P ∈ placements R i := by
-  exact isTableTree_iff_mem_placements hR hi (placeState_W_isSome_iff hR hi hcov) P
+  exact isTableTree_iff_mem_placements hR hi (placeState_W_isSome_iff hR hcov) P
 
 /-- **Theorem 3, for any quartet weights** (`thm:3`). For a rooted binary tree `R` on `L_S`, a
 species `i ∉ L_S`, and a table whose entries are those of `placeEntries` holding the true
@@ -1508,7 +1507,7 @@ theorem placeSpecies_optimal (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
       (placeSpecies 𝒢 R LS i).tree = place R (placeSpecies 𝒢 R LS i).node i ∧
       ∀ P ∈ placements R i,
         treeScore 𝒢 (LS ∪ {i}) P ≤ treeScore 𝒢 (LS ∪ {i}) (placeSpecies 𝒢 R LS i).tree := by
-  have hdom := placeState_W_isSome_iff hR hi hcov
+  have hdom := placeState_W_isSome_iff hR hcov
   have hW := isWeightTable_placeState hG hR hi
   obtain ⟨hmem, hopt⟩ := optimalTreeDP_optimal_of_placeEntries _ hR hi hdom hW
   have htree : (placeSpecies 𝒢 R LS i).tree =
