@@ -772,4 +772,50 @@ theorem lintegral_kingmanLaw_kingmanLaw :
       refine lintegral_congr fun w => ?_
       rw [← kingmanStep_add, hx, add_sub_cancel]
 
+/-- `kingmanLaw t top` is a measurable function of the forest. -/
+theorem measurable_kingmanLaw (t : ℝ) (top : WithTop ℝ) : Measurable (kingmanLaw t top) :=
+  Measure.measurable_of_measurable_coe _ fun _ hB =>
+    Measurable.kingmanLaw_apply measurable_const measurable_id top hB
+
+/-- **A population fed by independent lineages**: when the sources `Z` of a population are
+independent of the lineages `Lin` entering it, the forest of the marked lineages leaving it has the
+law of the forest of the marked lineages entering it, followed by Kingman's coalescent on the
+marked lineages (`popLaw_map_restrictForest_popRun`). -/
+theorem map_forestObs_restrictForest_popRun {Ω X : Type*} [MeasurableSpace Ω] [DecidableEq X]
+    [Fintype X] [Nonempty X] {N : ℕ} {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {Z : Ω → PopSources N} {W : Ω → Ω} (hZ : Measurable Z) (hW : Measurable W)
+    (hind : IndepFun Z W μ) (hlaw : μ.map Z = popLaw N) {Lin : Ω → List (TimedTree X)}
+    (hLin : GoodForest Lin) (hLW : ∀ ω, Lin (W ω) = Lin ω) (hvalid : ∀ ω, ValidForest (Lin ω))
+    (hlen : ∀ ω, (Lin ω).length ≤ N + 1) {g : X → Option (Fin 4)}
+    (hg : ∀ x x' y, g x = some y → g x' = some y → x = x') (c : ℝ) (top : WithTop ℝ) (t : ℝ) :
+    μ.map (fun ω => forestObs (restrictForest g c (popRun top t (Lin ω) (Z ω)))) =
+      (μ.map fun ω => forestObs (restrictForest g c (Lin ω))).bind
+        (kingmanLaw (t - c) (shiftTop top c)) := by
+  have hΨ : Measurable fun p : PopSources N × Ω =>
+      forestObs (restrictForest g c (popRun top t (Lin p.2) p.1)) :=
+    GoodForest.measurable_forestObs_restrictForest (GoodForest.popRun measurable_fst top
+      (Classical.arbitrary X) measurable_const
+      ⟨fun ts => measurable_snd (hLin.tree ts), fun i C => (hLin.height i C).comp measurable_snd⟩)
+      g c
+  have hF : Measurable fun ω => forestObs (restrictForest g c (Lin ω)) :=
+    hLin.measurable_forestObs_restrictForest g c
+  have hFZ : Measurable fun ω => forestObs (restrictForest g c (popRun top t (Lin ω) (Z ω))) :=
+    hΨ.comp (hZ.prodMk measurable_id)
+  ext B hB
+  rw [Measure.map_apply hFZ hB, Measure.bind_apply hB (measurable_kingmanLaw _ _).aemeasurable,
+    lintegral_map (f := fun o => kingmanLaw (t - c) (shiftTop top c) o B)
+      (Measurable.kingmanLaw_apply measurable_const measurable_id _ hB) hF]
+  have key := measure_setOf_eq_lintegral_of_indepFun' (μ := μ) hZ hW hind
+    (Ψ := fun p => forestObs (restrictForest g c (popRun top t (Lin p.2) p.1))) hΨ
+    (fun z ω => by simp only [hLW]) hB
+  simp only at key
+  rw [show (fun ω => forestObs (restrictForest g c (popRun top t (Lin ω) (Z ω)))) ⁻¹' B =
+    {ω | forestObs (restrictForest g c (popRun top t (Lin ω) (Z ω))) ∈ B} from rfl, key, hlaw]
+  refine lintegral_congr fun ω => ?_
+  have hc := popLaw_map_restrictForest_popRun (N := N) hg c top _ t rfl (hvalid ω) (hlen ω)
+  have hmω : Measurable fun s => forestObs (restrictForest g c (popRun top t (Lin ω) s)) :=
+    hΨ.comp (measurable_id.prodMk measurable_const)
+  rw [← hc, Measure.map_apply hmω hB]
+  rfl
+
 end Wastral

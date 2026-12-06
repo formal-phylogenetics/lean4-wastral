@@ -44,6 +44,26 @@ theorem measure_setOf_eq_lintegral_of_indepFun {μ : Measure Ω} [IsFiniteMeasur
   ext ω
   simp [hΨW]
 
+/-- If `Ψ (z, ω)` depends on `ω` only through `W ω` and `Z` is independent of `W`, then
+`P(Ψ (Z, ·) ∈ B) = ∫ P(Ψ (·, ω) ∈ B) dμ(ω)`, the law of `Z` integrated first. -/
+theorem measure_setOf_eq_lintegral_of_indepFun' {μ : Measure Ω} [IsFiniteMeasure μ] {Z : Ω → α}
+    {W : Ω → Ω} (hZ : Measurable Z) (hW : Measurable W) (hind : IndepFun Z W μ)
+    {Ψ : α × Ω → β} (hΨ : Measurable Ψ) (hΨW : ∀ z ω, Ψ (z, W ω) = Ψ (z, ω)) {B : Set β}
+    (hB : MeasurableSet B) :
+    μ {ω | Ψ (Z ω, ω) ∈ B} = ∫⁻ ω, (μ.map Z) {z | Ψ (z, ω) ∈ B} ∂μ := by
+  have hset : {ω | Ψ (Z ω, ω) ∈ B} = (fun ω => (Z ω, W ω)) ⁻¹' (Ψ ⁻¹' B) := by
+    ext ω
+    simp [hΨW]
+  have hZW : Measurable fun ω => (Z ω, W ω) := hZ.prodMk hW
+  rw [hset, ← Measure.map_apply hZW (hΨ hB),
+    (indepFun_iff_map_prod_eq_prod_map_map hZ.aemeasurable hW.aemeasurable).1 hind,
+    Measure.prod_apply_symm (hΨ hB), lintegral_map _ hW]
+  · refine lintegral_congr fun ω => ?_
+    congr 1
+    ext z
+    simp [hΨW]
+  · exact measurable_measure_prodMk_right (hΨ hB)
+
 /-- Under a product measure, the coordinate `k` is independent of the point with its coordinate
 `k` replaced by `d`. -/
 theorem indepFun_eval_update {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
