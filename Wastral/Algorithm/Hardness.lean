@@ -73,7 +73,9 @@ theorem score_unweighted_eq_astral {k : ℕ} (𝒢 : Fin k → GeneTreeData X)
 /-- **The problem is NP-hard** (`disc:nphard`). The decision version of ASTRAL's exact problem,
 MQSST, which is the exact maximization of the score with weights (2) on gene trees with all the
 species (`score_unweighted_eq_astral`), is NP-hard, with polynomial-time reductions on multi-tape
-Turing machines (`External.Mirarab2014.mqsst_npHard`, from lean4-astral). -/
+Turing machines (`External.Mirarab2014.mqsst_npHard`, from lean4-astral). The instances of the
+reduction have binary gene trees on all the species
+(`External.LafondScornavacca2019.isBinaryTree_geneTree`), the input that wASTRAL takes. -/
 theorem npHard : NPHard Astral.encMQSST Astral.mqsst := External.Mirarab2014.mqsst_npHard
 
 end Wastral
