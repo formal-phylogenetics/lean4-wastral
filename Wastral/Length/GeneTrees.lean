@@ -329,6 +329,72 @@ theorem balHTree_leafs (x₀ y₀ a b d e g : ℝ) (j : Fin 3) (k : Fin 6) :
     simp only [HTree.leafs_rootThree, HTree.leafs_rootFour, leafs_node, leafs_leaf] <;>
     decide
 
+/-! ### The terms depend measurably on the waiting times -/
+
+section Measurable
+
+open MeasureTheory
+
+variable {V : Type*} [MeasurableSpace V]
+
+theorem HTree.MeasTerm.rootThree {F G H : V → HTree} (hF : MeasTerm F) (hG : MeasTerm G)
+    (hH : MeasTerm H) {r e d : V → ℝ} (hr : Measurable r) (he : Measurable e) (hd : Measurable d)
+    (j : Fin 3) : MeasTerm fun v => HTree.rootThree (F v) (G v) (H v) (r v) (e v) (d v) j := by
+  fin_cases j <;> simp only [HTree.rootThree, mergeThree] <;>
+    refine MeasTerm.node ?_ (MeasTerm.node ?_ ?_ (hr.add he)) ((hr.add he).add hd) <;> assumption
+
+theorem HTree.MeasTerm.rootFour {F G H K : V → HTree} (hF : MeasTerm F) (hG : MeasTerm G)
+    (hH : MeasTerm H) (hK : MeasTerm K) {r g e d : V → ℝ} (hr : Measurable r)
+    (hg : Measurable g) (he : Measurable e) (hd : Measurable d) (k : Fin 6) (j : Fin 3) :
+    MeasTerm fun v => HTree.rootFour (F v) (G v) (H v) (K v) (r v) (g v) (e v) (d v) k j := by
+  fin_cases k <;> simp only [HTree.rootFour, mergeFour] <;>
+    refine MeasTerm.rootThree ?_ ?_ ?_ (hr.add hg) he hd j <;>
+    first | assumption | exact MeasTerm.node (by assumption) (by assumption) (hr.add hg)
+
+theorem measTerm_catHTree (f y₀ : ℝ) (i j : Fin 3) (k : Fin 6) :
+    HTree.MeasTerm fun v : Fin 6 → ℝ => catHTree f y₀ (v 0) (v 1) (v 2) (v 3) (v 4) (v 5) i j k := by
+  have m : ∀ n : Fin 6, Measurable fun v : Fin 6 → ℝ => v n := fun n => measurable_pi_apply n
+  unfold catHTree
+  refine MeasTerm.ite (measurableSet_lt (m 0) measurable_const) ?_ ?_
+  · refine MeasTerm.ite (measurableSet_lt (m 1) measurable_const) ?_ ?_
+    · exact MeasTerm.node (MeasTerm.node (MeasTerm.node (MeasTerm.leaf 0) (MeasTerm.leaf 1) (m 0))
+        (MeasTerm.leaf 2) (measurable_const.add (m 1))) (MeasTerm.leaf 3)
+        (measurable_const.add (m 3))
+    · exact MeasTerm.rootThree (MeasTerm.node (MeasTerm.leaf 0) (MeasTerm.leaf 1) (m 0))
+        (MeasTerm.leaf 2) (MeasTerm.leaf 3) measurable_const (m 4) (m 3) j
+  · refine MeasTerm.ite (measurableSet_lt (m 2) measurable_const) ?_ ?_
+    · refine MeasTerm.ite (measurableSet_lt ((m 2).add (m 1)) measurable_const) ?_ ?_
+      · fin_cases i <;> simp only [mergeThree] <;>
+          exact MeasTerm.node (MeasTerm.node (MeasTerm.leaf _) (MeasTerm.node (MeasTerm.leaf _)
+            (MeasTerm.leaf _) (measurable_const.add (m 2))) ((measurable_const.add (m 2)).add (m 1)))
+            (MeasTerm.leaf 3) (measurable_const.add (m 3))
+      · fin_cases i <;> simp only [mergeThree] <;>
+          exact MeasTerm.rootThree (MeasTerm.leaf _) (MeasTerm.node (MeasTerm.leaf _)
+            (MeasTerm.leaf _) (measurable_const.add (m 2))) (MeasTerm.leaf 3) measurable_const (m 4)
+            (m 3) j
+    · exact MeasTerm.rootFour (MeasTerm.leaf 0) (MeasTerm.leaf 1) (MeasTerm.leaf 2)
+        (MeasTerm.leaf 3) measurable_const (m 5) (m 4) (m 3) k j
+
+theorem measTerm_balHTree (x₀ y₀ : ℝ) (j : Fin 3) (k : Fin 6) :
+    HTree.MeasTerm fun v : Fin 6 → ℝ => balHTree x₀ y₀ (v 0) (v 1) (v 3) (v 4) (v 5) j k := by
+  have m : ∀ n : Fin 6, Measurable fun v : Fin 6 → ℝ => v n := fun n => measurable_pi_apply n
+  unfold balHTree
+  refine MeasTerm.ite (measurableSet_lt (m 0) measurable_const) ?_ ?_
+  · refine MeasTerm.ite (measurableSet_lt (m 1) measurable_const) ?_ ?_
+    · exact MeasTerm.node (MeasTerm.node (MeasTerm.leaf 0) (MeasTerm.leaf 1) (m 0))
+        (MeasTerm.node (MeasTerm.leaf 2) (MeasTerm.leaf 3) (measurable_const.add (m 1)))
+        (measurable_const.add (m 3))
+    · exact MeasTerm.rootThree (MeasTerm.node (MeasTerm.leaf 0) (MeasTerm.leaf 1) (m 0))
+        (MeasTerm.leaf 2) (MeasTerm.leaf 3) measurable_const (m 4) (m 3) j
+  · refine MeasTerm.ite (measurableSet_lt (m 1) measurable_const) ?_ ?_
+    · exact MeasTerm.rootThree (MeasTerm.leaf 0) (MeasTerm.leaf 1)
+        (MeasTerm.node (MeasTerm.leaf 2) (MeasTerm.leaf 3) (measurable_const.add (m 1)))
+        measurable_const (m 4) (m 3) j
+    · exact MeasTerm.rootFour (MeasTerm.leaf 0) (MeasTerm.leaf 1) (MeasTerm.leaf 2)
+        (MeasTerm.leaf 3) measurable_const (m 5) (m 4) (m 3) k j
+
+end Measurable
+
 namespace QuartetSpeciesTree
 
 theorem geneTree_caterpillar (f y₀ la lb lc ld : ℝ) (ω : Sources) :

@@ -1,6 +1,7 @@
 module
 
 public import Wastral.Length.TimedTree
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 
 /-!
 # Explicit timed trees on four taxa
@@ -226,6 +227,209 @@ theorem WellTimed.cherryLength {T : HTree} (hT : T.WellTimed h) (hl : T.leafs = 
       (2 * T.mrca h {a, b} - h a - h b) + (2 * T.mrca h {c, d} - h c - h d) := by
   rw [GeneTreeData.cherryLength, hs, sum_pair hne, hT.pairLength hab (by simp [hl])
     (by simp [hl]), hT.pairLength hcd (by simp [hl]) (by simp [hl])]
+
+/-- A cluster of a term is a set of its taxa. -/
+theorem subset_leafs_of_mem_clusters {T : HTree} {C : Finset (Fin 4)} (hC : C ∈ T.clusters) :
+    C ⊆ T.leafs := by
+  induction T with
+  | leaf x =>
+    rw [clusters_leaf, mem_singleton] at hC
+    rw [hC, leafs_leaf]
+  | node l r t ihl ihr =>
+    rw [clusters_node, mem_insert, mem_union] at hC
+    rw [leafs_node]
+    rcases hC with rfl | hC | hC
+    · exact subset_rfl
+    · exact (ihl hC).trans subset_union_left
+    · exact (ihr hC).trans subset_union_right
+
+/-- The clusters of a well-timed term are nested or disjoint. -/
+theorem WellTimed.laminar {T : HTree} (hT : T.WellTimed h) {C D : Finset (Fin 4)}
+    (hC : C ∈ T.clusters) (hD : D ∈ T.clusters) : C ⊆ D ∨ D ⊆ C ∨ Disjoint C D := by
+  induction T with
+  | leaf x =>
+    rw [clusters_leaf, mem_singleton] at hC hD
+    exact Or.inl (hC.trans hD.symm).subset
+  | node l r t ihl ihr =>
+    obtain ⟨hl, hr, hd, -, -⟩ := hT
+    rw [clusters_node, mem_insert, mem_union] at hC hD
+    have hsl : ∀ {E}, E ∈ l.clusters → E ⊆ l.leafs ∪ r.leafs := fun hE =>
+      (subset_leafs_of_mem_clusters hE).trans subset_union_left
+    have hsr : ∀ {E}, E ∈ r.clusters → E ⊆ l.leafs ∪ r.leafs := fun hE =>
+      (subset_leafs_of_mem_clusters hE).trans subset_union_right
+    rcases hC with rfl | hC | hC <;> rcases hD with rfl | hD | hD
+    · exact Or.inl subset_rfl
+    · exact Or.inr (Or.inl (hsl hD))
+    · exact Or.inr (Or.inl (hsr hD))
+    · exact Or.inl (hsl hC)
+    · exact ihl hl hC hD
+    · exact Or.inr (Or.inr (hd.mono (subset_leafs_of_mem_clusters hC)
+        (subset_leafs_of_mem_clusters hD)))
+    · exact Or.inl (hsr hC)
+    · exact Or.inr (Or.inr (hd.symm.mono (subset_leafs_of_mem_clusters hC)
+        (subset_leafs_of_mem_clusters hD)))
+    · exact ihr hr hC hD
+
+/-- The most recent common ancestor of a larger set is not lower. -/
+theorem WellTimed.mrca_mono {T : HTree} (hT : T.WellTimed h) {S S' : Finset (Fin 4)}
+    (hSS' : S ⊆ S') (hS : S.Nonempty) (hS' : S' ⊆ T.leafs) : T.mrca h S ≤ T.mrca h S' := by
+  rw [← hT.mrcaHeight_toTimed (hSS'.trans hS') hS,
+    ← hT.mrcaHeight_toTimed hS' (hS.mono hSS')]
+  have hS'' : S' ⊆ (T.toTimed h).tree.leafSet := by rwa [leafSet_toTimed]
+  obtain ⟨⟨C, hC, hSC, hCeq⟩, -⟩ := (T.toTimed h).mrcaHeight_spec hS''
+  rw [← hCeq]
+  exact ((T.toTimed h).mrcaHeight_spec (hSS'.trans hS'')).2 C hC (hSS'.trans hSC)
+
+/-- **The taxa `x, y` coalesce first** in the gene tree of a well-timed term on the four taxa,
+when the other two are `z, w`: `{x, y}` is a cluster, and if `{z, w}` is one too, it is not
+lower. -/
+theorem WellTimed.coalescesFirst_pair_iff {T : HTree} (hT : T.WellTimed h) (hl : T.leafs = univ)
+    {x y z w : Fin 4} (hxy : x ≠ y) (hcompl : ({x, y} : Finset (Fin 4))ᶜ = {z, w}) :
+    (T.toTimed h).CoalescesFirst {x, y} ↔
+      {x, y} ∈ T.clusters ∧ ({z, w} ∈ T.clusters → T.mrca h {x, y} ≤ T.mrca h {z, w}) := by
+  rw [hT.coalescesFirst_iff]
+  refine and_congr_right fun hS => ⟨fun hle hzw => ?_, fun hle C hC hC2 => ?_⟩
+  · refine hle _ hzw ?_
+    have : ({z, w} : Finset (Fin 4)).card = 2 := by
+      rw [← hcompl, card_compl, card_pair hxy]
+      rfl
+    omega
+  · rcases hT.laminar hS hC with h1 | h1 | h1
+    · exact hT.mrca_mono h1 (insert_nonempty _ _) (hl ▸ subset_univ _)
+    · have : C = {x, y} := by
+        refine eq_of_subset_of_card_le h1 ?_
+        rw [card_pair hxy]
+        exact hC2
+      rw [this]
+    · have hCzw : C ⊆ {z, w} := by
+        rw [← hcompl]
+        intro v hv
+        rw [mem_compl]
+        exact fun hv' => disjoint_left.1 h1 hv' hv
+      have : C = {z, w} := by
+        refine eq_of_subset_of_card_le hCzw ?_
+        have : ({z, w} : Finset (Fin 4)).card ≤ 2 := card_le_two
+        omega
+      rw [this] at hC ⊢
+      exact hle hC
+
+/-- The length weight (equation (4)) of a quartet tree `ab|cd` in the gene tree of a well-timed
+term on the four taxa, with all lengths multiplied by `lam` (the naive model). -/
+theorem WellTimed.weightLength_scaleLength {T : HTree} (hT : T.WellTimed h) (hl : T.leafs = univ)
+    (lam : ℝ) {s : QuartetTree (Fin 4)} {a b c d : Fin 4} (hs : s.val = {{a, b}, {c, d}})
+    (hab : a ≠ b) (hcd : c ≠ d) (hne : ({a, b} : Finset (Fin 4)) ≠ {c, d}) :
+    ((T.toTimed h).toGeneTreeData.scaleLength lam).weightLength s =
+      Real.exp (-(lam * ((2 * T.mrca h {a, b} - h a - h b) + (2 * T.mrca h {c, d} - h c - h d)))) *
+        (if ∃ C ∈ T.clusters, C ∩ s.taxa ∈ s.val then 1 else 0) := by
+  have hc : ((T.toTimed h).toGeneTreeData.scaleLength lam).cherryLength s =
+      lam * (T.toTimed h).toGeneTreeData.cherryLength s := by
+    simp only [GeneTreeData.cherryLength, GeneTreeData.pairLength, GeneTreeData.scaleLength,
+      GeneTreeData.edges, mul_sum]
+  rw [GeneTreeData.weightLength, hc, hT.cherryLength hl hs hab hcd hne]
+  congr 1
+  simp only [GeneTreeData.delta, GeneTreeData.scaleLength]
+  have := displays_toTimed_iff (h := h) T s
+  simp only [GeneTreeData.Displays, GeneTreeData.leafSet, hl, subset_univ, true_and] at this ⊢
+  simp only [this]
+
+/-! ### Terms depending measurably on parameters -/
+
+section Measurable
+
+open MeasureTheory
+
+variable {V : Type*} [MeasurableSpace V]
+
+/-- A family of terms indexed by `V` built from constant leaves, nodes at measurable heights and
+case distinctions on measurable sets. -/
+inductive MeasTerm : (V → HTree) → Prop
+  | leaf (x : Fin 4) : MeasTerm fun _ => leaf x
+  | node {F G : V → HTree} {t : V → ℝ} : MeasTerm F → MeasTerm G → Measurable t →
+      MeasTerm fun v => HTree.node (F v) (G v) (t v)
+  | ite {F G : V → HTree} {p : V → Prop} [DecidablePred p] : MeasurableSet {v | p v} →
+      MeasTerm F → MeasTerm G → MeasTerm fun v => if p v then F v else G v
+
+theorem MeasTerm.measurableSet_leafs {F : V → HTree} (hF : MeasTerm F) (L : Finset (Fin 4)) :
+    MeasurableSet {v | (F v).leafs = L} := by
+  induction hF generalizing L with
+  | leaf x => exact MeasurableSet.const _
+  | @node F G t _ _ _ ihF ihG =>
+    have : {v | (HTree.node (F v) (G v) (t v)).leafs = L} =
+        ⋃ A : Finset (Fin 4), ⋃ B : Finset (Fin 4), ⋃ (_ : A ∪ B = L),
+          {v | (F v).leafs = A} ∩ {v | (G v).leafs = B} := by
+      ext v
+      simp only [leafs_node, Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_inter_iff, exists_prop]
+      exact ⟨fun h => ⟨_, _, h, rfl, rfl⟩, fun ⟨A, B, h, hA, hB⟩ => hA ▸ hB ▸ h⟩
+    rw [this]
+    exact MeasurableSet.iUnion fun A => MeasurableSet.iUnion fun B =>
+      MeasurableSet.iUnion fun _ => (ihF A).inter (ihG B)
+  | @ite F G p _ hp _ _ ihF ihG =>
+    have : {v | (if p v then F v else G v).leafs = L} =
+        ({v | p v} ∩ {v | (F v).leafs = L}) ∪ ({v | p v}ᶜ ∩ {v | (G v).leafs = L}) := by
+      ext v
+      by_cases hv : p v <;> simp [hv]
+    rw [this]
+    exact (hp.inter (ihF L)).union (hp.compl.inter (ihG L))
+
+theorem MeasTerm.measurableSet_mem_clusters {F : V → HTree} (hF : MeasTerm F)
+    (C : Finset (Fin 4)) : MeasurableSet {v | C ∈ (F v).clusters} := by
+  induction hF with
+  | leaf x => exact MeasurableSet.const _
+  | @node F G t hF hG _ ihF ihG =>
+    have : {v | C ∈ (HTree.node (F v) (G v) (t v)).clusters} =
+        (⋃ A : Finset (Fin 4), ⋃ B : Finset (Fin 4), ⋃ (_ : A ∪ B = C),
+          {v | (F v).leafs = A} ∩ {v | (G v).leafs = B}) ∪
+          ({v | C ∈ (F v).clusters} ∪ {v | C ∈ (G v).clusters}) := by
+      ext v
+      simp only [clusters_node, mem_insert, mem_union, Set.mem_ofPred_eq, Set.mem_union,
+        Set.mem_iUnion, Set.mem_inter_iff, exists_prop]
+      constructor
+      · rintro (h | h | h)
+        · exact Or.inl ⟨_, _, h.symm, rfl, rfl⟩
+        · exact Or.inr (Or.inl h)
+        · exact Or.inr (Or.inr h)
+      · rintro (⟨A, B, h, hA, hB⟩ | h | h)
+        · exact Or.inl (by rw [hA, hB, h])
+        · exact Or.inr (Or.inl h)
+        · exact Or.inr (Or.inr h)
+    rw [this]
+    exact (MeasurableSet.iUnion fun A => MeasurableSet.iUnion fun B =>
+      MeasurableSet.iUnion fun _ => (hF.measurableSet_leafs A).inter (hG.measurableSet_leafs B)).union
+      (ihF.union ihG)
+  | @ite F G p _ hp _ _ ihF ihG =>
+    have : {v | C ∈ (if p v then F v else G v).clusters} =
+        ({v | p v} ∩ {v | C ∈ (F v).clusters}) ∪ ({v | p v}ᶜ ∩ {v | C ∈ (G v).clusters}) := by
+      ext v
+      by_cases hv : p v <;> simp [hv]
+    rw [this]
+    exact (hp.inter ihF).union (hp.compl.inter ihG)
+
+theorem MeasTerm.measurableSet_subset_leafs {F : V → HTree} (hF : MeasTerm F)
+    (S : Finset (Fin 4)) : MeasurableSet {v | S ⊆ (F v).leafs} := by
+  have : {v | S ⊆ (F v).leafs} = ⋃ L : Finset (Fin 4), ⋃ (_ : S ⊆ L), {v | (F v).leafs = L} := by
+    ext v
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, exists_prop]
+    exact ⟨fun h => ⟨_, h, rfl⟩, fun ⟨L, h, hL⟩ => hL ▸ h⟩
+  rw [this]
+  exact MeasurableSet.iUnion fun L => MeasurableSet.iUnion fun _ => hF.measurableSet_leafs L
+
+theorem MeasTerm.measurable_mrca {F : V → HTree} (hF : MeasTerm F) (h : Fin 4 → ℝ)
+    (S : Finset (Fin 4)) : Measurable fun v => (F v).mrca h S := by
+  induction hF with
+  | leaf x => exact measurable_const
+  | @node F G t hF hG ht ihF ihG =>
+    simp only [mrca_node]
+    exact Measurable.ite (hF.measurableSet_subset_leafs S) ihF
+      (Measurable.ite (hG.measurableSet_subset_leafs S) ihG ht)
+  | @ite F G p _ hp _ _ ihF ihG =>
+    have : (fun v => (if p v then F v else G v).mrca h S) =
+        fun v => if p v then (F v).mrca h S else (G v).mrca h S := by
+      funext v
+      split_ifs <;> rfl
+    rw [this]
+    exact Measurable.ite hp ihF ihG
+
+end Measurable
 
 end HTree
 
