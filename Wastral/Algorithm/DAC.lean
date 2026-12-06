@@ -114,6 +114,74 @@ def AttachesOn (A : Finset (Finset X)) (C₀ : Finset X) (x : X) (e : Finset (Fi
 def restrictTree (H : Finset (Finset X)) (Y : Finset X) : Finset (Finset X) :=
   (H.filter fun U => (U ∩ Y).Nonempty).image (· ∩ Y)
 
+/-- Two rooted binary trees on `C` display the same quartet trees on `C` exactly when their
+unrooted trees have the same edges. -/
+theorem agrees_iff_edgesOf_eq_of_isBinaryClusterTree {R R' : Finset (Finset X)} {C : Finset X}
+    (hR : IsBinaryClusterTree univ C R) (hR' : IsBinaryClusterTree univ C R') :
+    (∀ s : QuartetTree X, s.taxa ⊆ C → (Displays R s ↔ Displays R' s)) ↔
+      edgesOf R C = edgesOf R' C := by
+  -- the edges of one tree are edges of a tree displaying its quartets
+  have hsub : ∀ {R₁ R₂ : Finset (Finset X)}, IsBinaryClusterTree univ C R₁ →
+      IsBinaryClusterTree univ C R₂ →
+      (∀ s : QuartetTree X, s.taxa ⊆ C → Displays R₁ s → Displays R₂ s) →
+      edgesOf R₁ C ⊆ edgesOf R₂ C := by
+    intro R₁ R₂ h₁ h₂ himp e he
+    obtain ⟨D, hD, rfl⟩ := mem_image.1 he
+    obtain ⟨hDC, hD⟩ := mem_erase.1 hD
+    have hDsub := h₁.subset D hD
+    have hDne := h₁.nonempty D hD
+    have hCD : (C \ D).Nonempty := by
+      obtain ⟨y, hy, hyD⟩ := not_subset.1 fun h' => hDC (Subset.antisymm hDsub h')
+      exact ⟨y, Finset.mem_sdiff.2 ⟨hy, hyD⟩⟩
+    obtain ⟨D', hD', hD'C⟩ := exists_hasSplit_of_displays_imp h₂ Subset.rfl himp hDsub hDne hCD
+      ⟨D, hD, Or.inl (inter_eq_left.2 hDsub)⟩
+    rw [inter_eq_left.2 (h₂.subset D' hD')] at hD'C
+    rcases hD'C with rfl | rfl
+    · exact mem_image.2 ⟨D', mem_erase.2 ⟨hDC, hD'⟩, rfl⟩
+    · refine mem_image.2 ⟨C \ D, mem_erase.2 ⟨fun h' => ?_, hD'⟩, ?_⟩
+      · obtain ⟨y, hy⟩ := hDne
+        have : y ∈ C \ D := by rw [h']; exact hDsub hy
+        exact (Finset.mem_sdiff.1 this).2 hy
+      · rw [Finset.sdiff_sdiff_eq_self hDsub, pair_comm]
+  -- a cluster displaying a quartet gives an edge displaying it
+  have hdisp : ∀ {R₁ R₂ : Finset (Finset X)}, IsBinaryClusterTree univ C R₁ →
+      IsBinaryClusterTree univ C R₂ → edgesOf R₁ C ⊆ edgesOf R₂ C →
+      ∀ s : QuartetTree X, s.taxa ⊆ C → Displays R₁ s → Displays R₂ s := by
+    intro R₁ R₂ h₁ h₂ hE s hs ⟨D, hD, hDs⟩
+    have hDC : D ≠ C := fun h' => by
+      rw [h', inter_eq_right.2 hs] at hDs
+      have h1 := s.card_of_mem hDs
+      have h2 := s.card_taxa
+      omega
+    obtain ⟨D', hD', hDD'⟩ := mem_image.1 (hE (mem_image.2 ⟨D, mem_erase.2 ⟨hDC, hD⟩, rfl⟩))
+    have hD'R := (mem_erase.1 hD').2
+    have hmem : D ∈ ({D', C \ D'} : Finset (Finset X)) := hDD' ▸ mem_insert_self _ _
+    rw [mem_insert, mem_singleton] at hmem
+    rcases hmem with rfl | hDeq
+    · exact ⟨D, hD'R, hDs⟩
+    · refine ⟨D', hD'R, ?_⟩
+      have hD'C := h₂.subset D' hD'R
+      have : D' ∩ s.taxa = s.taxa \ (D ∩ s.taxa) := by
+        ext y
+        simp only [mem_inter, Finset.mem_sdiff, not_and]
+        constructor
+        · rintro ⟨hy, hys⟩
+          refine ⟨hys, fun hyD _ => ?_⟩
+          rw [hDeq] at hyD
+          exact (Finset.mem_sdiff.1 hyD).2 hy
+        · rintro ⟨hys, h'⟩
+          refine ⟨?_, hys⟩
+          by_contra hy
+          exact h' (by rw [hDeq]; exact Finset.mem_sdiff.2 ⟨hs hys, hy⟩) hys
+      rw [this]
+      exact s.sdiff_mem hDs
+  constructor
+  · intro h
+    exact Subset.antisymm (hsub hR hR' fun s hs => (h s hs).1)
+      (hsub hR' hR fun s hs => (h s hs).2)
+  · intro h s hs
+    exact ⟨hdisp hR hR' h.le s hs, hdisp hR' hR h.ge s hs⟩
+
 /-- **Compatibility is restriction.** For a rooted binary tree `R` on `C` and a binary tree `S*`
 with a binary rooting `H`, `R` and `S*` display the same quartet trees on `C` exactly when the
 unrooted tree of `R` is the restriction of `S*` to `C`: the same edges as `H` restricted to `C`. -/
@@ -121,7 +189,15 @@ theorem agrees_iff_edgesOf_eq {R H : Finset (Finset X)} {C : Finset X}
     (hR : IsBinaryClusterTree univ C R) (hH : IsHierarchy H)
     (hbin : ∀ A ∈ H, 2 ≤ A.card → (childClusters H A).card = 2) :
     Agrees R C (unroot H) ↔ edgesOf R C = edgesOf (restrictTree H C) C := by
-  sorry
+  have hCne := hR.nonempty C hR.self_mem
+  have hR' : IsBinaryClusterTree univ C (restrictTree H C) := isBinaryClusterTree_restrict hH hbin C hCne
+  have hdisp : ∀ s : QuartetTree X, s.taxa ⊆ C →
+      (Displays (unroot H) s ↔ Displays (restrictTree H C) s) := fun s hs =>
+    (displays_restrict_iff hs).symm
+  rw [show Agrees R C (unroot H) ↔ ∀ s : QuartetTree X, s.taxa ⊆ C →
+      (Displays R s ↔ Displays (restrictTree H C) s) from
+    forall_congr' fun s => imp_congr_right fun hs => by rw [hdisp s hs]]
+  exact agrees_iff_edgesOf_eq_of_isBinaryClusterTree hR hR'
 
 /-- **`2m - 3` clusters** (`dac:2m-3`): the unrooted tree of a rooted binary tree on `m ≥ 2` species
 has `2m - 3` edges. -/
