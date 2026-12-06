@@ -1,7 +1,7 @@
 module
 
 public import Wastral.Score.Defs
-public import Astral.Approach.NPHard
+public import Wastral.External.Mirarab2014.NPHard
 
 /-!
 # The optimization problem is NP-hard
@@ -10,7 +10,7 @@ Zhang, Mirarab 2022, Discussion: "similar to A3, DAC is also a heuristic method 
 NP-hard problem". With the unweighted weights (2) and gene trees on all the species, the score (1)
 of a species tree is ASTRAL's objective (`score_unweighted_eq_astral`): the number of pairs of a
 gene tree and a quartet tree that both display. Its exact maximization over all binary trees is
-ASTRAL's problem MQSST, whose decision version is NP-hard (lean4-astral, `Astral.mqsst_npHard`:
+ASTRAL's problem MQSST, whose decision version is NP-hard (`External.Mirarab2014.mqsst_npHard`:
 Lafond and Scornavacca 2019, from Galil and Megiddo 1977). The weighted problems contain it: the
 hybrid weights with lengths `0` and supports `1` are the unweighted ones
 (`Wastral.GeneTreeData.weightHybrid_withLengthZero_withSupportOne`).
@@ -73,7 +73,7 @@ theorem score_unweighted_eq_astral {k : ℕ} (𝒢 : Fin k → GeneTreeData X)
 /-- **The problem is NP-hard** (`disc:nphard`). The decision version of ASTRAL's exact problem,
 MQSST, which is the exact maximization of the score with weights (2) on gene trees with all the
 species (`score_unweighted_eq_astral`), is NP-hard, with polynomial-time reductions on multi-tape
-Turing machines (lean4-astral, `Astral.mqsst_npHard`). -/
-theorem npHard : NPHard Astral.encMQSST Astral.mqsst := Astral.mqsst_npHard
+Turing machines (`External.Mirarab2014.mqsst_npHard`, from lean4-astral). -/
+theorem npHard : NPHard Astral.encMQSST Astral.mqsst := External.Mirarab2014.mqsst_npHard
 
 end Wastral
