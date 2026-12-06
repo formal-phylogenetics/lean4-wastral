@@ -48,36 +48,38 @@ open TimedTree in
 construction for the balanced tree, and compares the two sides. -/
 macro "bal_weights" hr:ident "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| (
-    simp only [scenarioIndicator, scenario, ite_scenario_eq_one, ite_scenario_eq_three]
-    simp only [geneTree, Sources.coalescePopulation_pair, Sources.coalescePopulation_triple,
-      Sources.coalescePopulation_quad, Sources.coalescePopulation_single, WithTop.coe_lt_coe,
+    try simp only [scenarioIndicator, scenario, ite_scenario_eq_one, ite_scenario_eq_three]
+    all_goals simp only [geneTree, Sources.coalescePopulation_pair,
+      Sources.coalescePopulation_triple, Sources.coalescePopulation_quad,
+      Sources.coalescePopulation_single, WithTop.coe_lt_coe,
       WithTop.coe_lt_top, zero_add, sub_add_lt_self_iff, ite_true, ite_false,
       List.cons_append, List.nil_append, List.headD_cons, swap01, swap12, swapBC4, swapAB4,
       merge3_zero, merge3_one, merge3_two, merge4_zero, merge4_one, merge4_two, merge4_three,
       merge4_four, merge4_five, Fin.isValue, Fin.reduceEq, $hs,*]
-    simp only [GeneTreeData.weightLength, GeneTreeData.cherryLength, quartetABCD_val,
+    all_goals simp only [GeneTreeData.weightLength, GeneTreeData.cherryLength, quartetABCD_val,
       quartetACBD_val, quartetADBC_val]
-    repeat rw [Finset.sum_pair (by decide)]
-    repeat (first | rw [mrcaHeight_leaf] | (rw [mrcaHeight_join] <;>
+    all_goals repeat rw [Finset.sum_pair (by decide)]
+    all_goals repeat (first | rw [mrcaHeight_leaf] | (rw [mrcaHeight_join] <;>
       (try simp only [tree_join, tree_leaf, GeneTree.leafSet_node, GeneTree.leafSet_leaf]) <;>
       (try simp +decide only [ite_true, ite_false])))
-    repeat (first | rw [pairLength_suGeneTree_join] | rw [pairLength_suGeneTree_leaf])
+    all_goals repeat (first | rw [pairLength_suGeneTree_join] | rw [pairLength_suGeneTree_leaf])
     all_goals try (simp only [tree_join, tree_leaf, GeneTree.leafSet_node,
       GeneTree.leafSet_leaf]; decide)
     all_goals try (simp only [rootHeight_join, rootHeight_leaf]; linarith)
     all_goals try (exact Finset.insert_nonempty _ _)
-    simp only [tree_join, tree_leaf, GeneTree.leafSet_node, GeneTree.leafSet_leaf,
+    all_goals simp only [tree_join, tree_leaf, GeneTree.leafSet_node, GeneTree.leafSet_leaf,
       rootHeight_join, rootHeight_leaf]
-    try simp +decide only [ite_true, ite_false, zero_add, add_zero]
-    simp only [integral_eq_balPrim $hr, balPrim_leaf_a, balPrim_leaf_b, balPrim_leaf_c,
+    all_goals try simp +decide only [ite_true, ite_false, zero_add, add_zero]
+    all_goals simp only [integral_eq_balPrim $hr, balPrim_leaf_a, balPrim_leaf_b, balPrim_leaf_c,
       balPrim_leaf_d, balPrim_low_p, balPrim_low_q]
-    repeat rw [balPrim_upper]
+    all_goals repeat rw [balPrim_upper]
     all_goals try linarith
-    simp only [GeneTreeData.delta, GeneTreeData.displays_iff, suGeneTree, tree_join, tree_leaf,
-      GeneTree.clusters, GeneTree.leafSet_node, GeneTree.leafSet_leaf]
-    try simp +decide only [ite_true, ite_false, mul_one, mul_zero]
-    try simp only [ite_and]
-    try (split_ifs <;> first | (exfalso; linarith) | ring_nf)))
+    all_goals simp only [GeneTreeData.delta, GeneTreeData.displays_iff, suGeneTree, tree_join,
+      tree_leaf, GeneTree.clusters, GeneTree.leafSet_node, GeneTree.leafSet_leaf]
+    all_goals try simp +decide only [ite_true, ite_false, mul_one, mul_zero]
+    all_goals try simp only [ite_and]
+    all_goals try (split_ifs <;> first | (exfalso; linarith) | ring_nf)
+    all_goals try ring_nf))
 
 set_option linter.unusedSimpArgs false in
 set_option linter.unusedTactic false in
