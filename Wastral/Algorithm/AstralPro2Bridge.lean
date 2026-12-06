@@ -599,8 +599,11 @@ theorem theorem3 : Theorem3 X := by
   unfold placeBest
   linarith
 
-/-- **Correctness of the final dynamic program** (`dp:correct`, Algorithm S2 line 9) in the
-vocabulary of ASTRAL-Pro 2. -/
+/-- **Correctness of the final dynamic program** (`dp:correct`) in the vocabulary of ASTRAL-Pro 2:
+the dynamic program of the main text ("each internal node of the output is constrained to be in at
+least one of the `r` greedy trees"), over the nodes of the greedy trees rooted at a taxon `x₀`.
+Algorithm S2, line 9, runs it over the tables that each round collects (`naivePlacement`), whose
+domains contain these nodes. -/
 theorem dynamicProgram : DynamicProgram X := by
   intro w x₀ r T hr hT
   have hunr : ∀ {T' : Finset (Finset X)}, IsBinaryTree T' → IsUnrootedTree T' :=
