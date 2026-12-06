@@ -57,40 +57,41 @@ theorem catSwapBC_pick4_two (f y₀ : ℝ) (ω : Sources) :
 
 namespace QuartetSpeciesTree
 
+open TimedTree in
 /-- Computes the gene trees, their length weights and their scenarios in one case of the
 construction for the caterpillar, and compares the two sides. -/
 macro "cat_weights" hr:ident hy:ident "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| (
-    simp only [Wastral.QuartetSpeciesTree.scenarioIndicator, Wastral.QuartetSpeciesTree.scenario, Wastral.ite_scenario_eq_one]
-    simp only [Wastral.QuartetSpeciesTree.geneTree, Wastral.Sources.coalescePopulation_pair, Wastral.Sources.coalescePopulation_triple,
-      Wastral.Sources.coalescePopulation_quad, Wastral.Sources.coalescePopulation_single, WithTop.coe_lt_coe,
+    simp only [scenarioIndicator, scenario, ite_scenario_eq_one]
+    simp only [geneTree, Sources.coalescePopulation_pair, Sources.coalescePopulation_triple,
+      Sources.coalescePopulation_quad, Sources.coalescePopulation_single, WithTop.coe_lt_coe,
       WithTop.coe_lt_top, zero_add, add_assoc, add_lt_add_iff_left, ite_true, ite_false,
-      List.cons_append, List.nil_append, List.headD_cons, Wastral.swap01, Wastral.swap12, Wastral.swapBC4, Wastral.swapAB4,
-      Wastral.merge3_zero, Wastral.merge3_one, Wastral.merge3_two, Wastral.merge4_zero, Wastral.merge4_one, Wastral.merge4_two, Wastral.merge4_three,
-      Wastral.merge4_four, Wastral.merge4_five, Fin.isValue, Fin.reduceEq, $hs,*]
-    simp only [Wastral.GeneTreeData.weightLength, Wastral.GeneTreeData.cherryLength, Wastral.quartetABCD_val,
-      Wastral.quartetACBD_val, Wastral.quartetADBC_val]
+      List.cons_append, List.nil_append, List.headD_cons, swap01, swap12, swapBC4, swapAB4,
+      merge3_zero, merge3_one, merge3_two, merge4_zero, merge4_one, merge4_two, merge4_three,
+      merge4_four, merge4_five, Fin.isValue, Fin.reduceEq, $hs,*]
+    simp only [GeneTreeData.weightLength, GeneTreeData.cherryLength, quartetABCD_val,
+      quartetACBD_val, quartetADBC_val]
     repeat rw [Finset.sum_pair (by decide)]
-    repeat (first | rw [Wastral.TimedTree.mrcaHeight_leaf] | (rw [Wastral.TimedTree.mrcaHeight_join] <;>
-      (try simp only [Wastral.TimedTree.tree_join, Wastral.TimedTree.tree_leaf, Phylogenetics.GeneTree.leafSet_node, Phylogenetics.GeneTree.leafSet_leaf]) <;>
+    repeat (first | rw [mrcaHeight_leaf] | (rw [mrcaHeight_join] <;>
+      (try simp only [tree_join, tree_leaf, GeneTree.leafSet_node, GeneTree.leafSet_leaf]) <;>
       (try simp +decide only [ite_true, ite_false])))
-    repeat (first | rw [Wastral.QuartetSpeciesTree.pairLength_suGeneTree_join] | rw [Wastral.QuartetSpeciesTree.pairLength_suGeneTree_leaf])
-    all_goals try (simp only [Wastral.TimedTree.tree_join, Wastral.TimedTree.tree_leaf, Phylogenetics.GeneTree.leafSet_node,
-      Phylogenetics.GeneTree.leafSet_leaf]; decide)
-    all_goals try (simp only [Wastral.TimedTree.rootHeight_join, Wastral.TimedTree.rootHeight_leaf]; linarith)
+    repeat (first | rw [pairLength_suGeneTree_join] | rw [pairLength_suGeneTree_leaf])
+    all_goals try (simp only [tree_join, tree_leaf, GeneTree.leafSet_node,
+      GeneTree.leafSet_leaf]; decide)
+    all_goals try (simp only [rootHeight_join, rootHeight_leaf]; linarith)
     all_goals try (exact Finset.insert_nonempty _ _)
-    simp only [Wastral.TimedTree.tree_join, Wastral.TimedTree.tree_leaf, Phylogenetics.GeneTree.leafSet_node, Phylogenetics.GeneTree.leafSet_leaf,
-      Wastral.TimedTree.rootHeight_join, Wastral.TimedTree.rootHeight_leaf]
+    simp only [tree_join, tree_leaf, GeneTree.leafSet_node, GeneTree.leafSet_leaf,
+      rootHeight_join, rootHeight_leaf]
     try simp +decide only [ite_true, ite_false, zero_add, add_zero]
-    simp only [Wastral.QuartetSpeciesTree.integral_eq_catPrim $hr, Wastral.QuartetSpeciesTree.catPrim_leaf_a, Wastral.QuartetSpeciesTree.catPrim_leaf_b, Wastral.QuartetSpeciesTree.catPrim_leaf_c,
-      Wastral.QuartetSpeciesTree.catPrim_leaf_d, Wastral.QuartetSpeciesTree.catPrim_low]
-    repeat rw [Wastral.QuartetSpeciesTree.catPrim_upper $hr $hy]
+    simp only [integral_eq_catPrim $hr, catPrim_leaf_a, catPrim_leaf_b, catPrim_leaf_c,
+      catPrim_leaf_d, catPrim_low]
+    repeat rw [catPrim_upper $hr $hy]
     all_goals try decide
     all_goals try linarith
     all_goals try (intro; linarith)
     all_goals try (intro h; exfalso; revert h; decide)
-    simp only [Wastral.GeneTreeData.delta, Wastral.GeneTreeData.displays_iff, Wastral.QuartetSpeciesTree.suGeneTree, Wastral.TimedTree.tree_join, Wastral.TimedTree.tree_leaf,
-      Phylogenetics.GeneTree.clusters, Phylogenetics.GeneTree.leafSet_node, Phylogenetics.GeneTree.leafSet_leaf]
+    simp only [GeneTreeData.delta, GeneTreeData.displays_iff, suGeneTree, tree_join, tree_leaf,
+      GeneTree.clusters, GeneTree.leafSet_node, GeneTree.leafSet_leaf]
     try simp +decide only [ite_true, ite_false, mul_one, mul_zero]
     try (split_ifs <;> first | (exfalso; linarith) | ring_nf)))
 
