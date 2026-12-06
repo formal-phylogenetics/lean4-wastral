@@ -197,6 +197,531 @@ def placeEntries (R : Finset (Finset X)) (LS I : Finset X) : Finset (Tripartitio
 
 end Place
 
+/-! ### The structure of a species tree -/
+
+section Structure
+
+variable {R : Finset (Finset X)} {LS : Finset X}
+
+theorem childPair_spec {w : Finset X} (h : HasChildPair R w) :
+    IsChildPair R w (childPair R w).1 (childPair R w).2 := by
+  rw [childPair, dite_eq_left h]
+  exact h.choose_spec.choose_spec
+
+/-- The two children of a node of a species tree are disjoint clusters of the tree covering it. -/
+theorem isChildPair_union (hR : IsBinaryClusterTree univ LS R) {w u v : Finset X} (hw : w ∈ R)
+    (h : IsChildPair R w u v) : u ∈ R ∧ v ∈ R ∧ Disjoint u v ∧ u ∪ v = w := by
+  obtain ⟨hu, hv, huv, -⟩ := h
+  have hc : 2 ≤ w.card := by
+    by_contra hc
+    have h1 : w.card = 1 := by
+      have := card_pos.2 (hR.nonempty w hw)
+      omega
+    obtain ⟨x, rfl⟩ := card_eq_one.1 h1
+    rw [childClusters_singleton_eq_empty hR.nonempty] at hu
+    simp at hu
+  obtain ⟨B, hB, D, hD, hBD, rfl⟩ := IsBinaryClusterTree.exists_split hR w hw hc
+  rw [childClusters_eq_pair_of_laminar hR.laminar hR.nonempty hB hD hBD] at hu hv
+  simp only [mem_insert, mem_singleton] at hu hv
+  rcases hu with rfl | rfl <;> rcases hv with rfl | rfl
+  · exact absurd rfl huv
+  · exact ⟨hB, hD, hBD, rfl⟩
+  · exact ⟨hD, hB, hBD.symm, union_comm _ _⟩
+  · exact absurd rfl huv
+
+/-- A node of a species tree with at least two species has two children. -/
+theorem hasChildPair_of_two_le_card (hR : IsBinaryClusterTree univ LS R) {w : Finset X}
+    (hw : w ∈ R) (hc : 2 ≤ w.card) : HasChildPair R w := by
+  obtain ⟨B, hB, D, hD, hBD, rfl⟩ := IsBinaryClusterTree.exists_split hR w hw hc
+  have hch := childClusters_eq_pair_of_laminar hR.laminar hR.nonempty hB hD hBD
+  have hne : B ≠ D := by
+    rintro rfl
+    obtain ⟨x, hx⟩ := hR.nonempty B hB
+    exact disjoint_left.1 hBD hx hx
+  rcases le_total D.card B.card with h | h
+  · exact ⟨B, D, by rw [hch]; simp, by rw [hch]; simp, hne, h⟩
+  · exact ⟨D, B, by rw [hch]; simp, by rw [hch]; simp, hne.symm, h⟩
+
+/-- A node of a species tree without two children is a leaf. -/
+theorem eq_singleton_of_not_hasChildPair (hR : IsBinaryClusterTree univ LS R) {w : Finset X}
+    (hw : w ∈ R) (h : ¬ HasChildPair R w) : ∃ x, w = {x} := by
+  have : w.card = 1 := by
+    have := card_pos.2 (hR.nonempty w hw)
+    by_contra h1
+    exact h (hasChildPair_of_two_le_card hR hw (by omega))
+  exact card_eq_one.1 this
+
+/-- The subtree of a node with children `u` and `v` is the node with the subtrees of `u` and `v`. -/
+theorem filter_subset_eq_of_isChildPair (hR : IsBinaryClusterTree univ LS R) {w u v : Finset X}
+    (hw : w ∈ R) (h : IsChildPair R w u v) :
+    R.filter (· ⊆ w) = insert w (R.filter (· ⊆ u) ∪ R.filter (· ⊆ v)) := by
+  obtain ⟨hu, hv, huv, hw'⟩ := isChildPair_union hR hw h
+  ext E
+  simp only [mem_filter, mem_insert, mem_union]
+  constructor
+  · rintro ⟨hE, hEw⟩
+    by_cases hEq : E = w
+    · exact Or.inl hEq
+    · right
+      have hs : E ⊂ u ∪ v := by
+        rw [hw']
+        exact ssubset_of_subset_of_ne hEw hEq
+      rcases subset_or_subset_of_ssubset_union hR.laminar hu hv hE huv hs with h | h
+      · exact Or.inl ⟨hE, h⟩
+      · exact Or.inr ⟨hE, h⟩
+  · rintro (rfl | ⟨hE, hEu⟩ | ⟨hE, hEv⟩)
+    · exact ⟨hw, Subset.rfl⟩
+    · exact ⟨hE, hEu.trans (by rw [← hw']; exact subset_union_left)⟩
+    · exact ⟨hE, hEv.trans (by rw [← hw']; exact subset_union_right)⟩
+
+/-- The subtree of a leaf is the leaf. -/
+theorem filter_subset_singleton (hR : IsBinaryClusterTree univ LS R) {x : X} (hx : {x} ∈ R) :
+    R.filter (· ⊆ {x}) = {{x}} := by
+  ext E
+  simp only [mem_filter, mem_singleton]
+  constructor
+  · rintro ⟨hE, hEx⟩
+    exact (subset_singleton_iff.1 hEx).resolve_left (hR.nonempty E hE).ne_empty
+  · rintro rfl
+    exact ⟨hx, Subset.rfl⟩
+
+/-- The subtree of the root is the tree. -/
+theorem filter_subset_root (hR : IsBinaryClusterTree univ LS R) : R.filter (· ⊆ LS) = R :=
+  filter_true_of_mem fun U hU => hR.subset U hU
+
+end Structure
+
+/-! ### Placements, recursively -/
+
+section Placements
+
+variable {R : Finset (Finset X)} {LS : Finset X} {i : X}
+
+omit [Fintype X] in
+theorem mem_place {U E : Finset X} :
+    E ∈ place R U i ↔ E = {i} ∨ E = U ∨ ∃ V ∈ R, (if U ⊆ V then insert i V else V) = E := by
+  simp [place]
+
+/-- Placing `i` above a node under the larger child `u` of `w`. -/
+theorem place_filter_of_subset_fst (hR : IsBinaryClusterTree univ LS R) {w u v : Finset X}
+    (hw : w ∈ R) (h : IsChildPair R w u v) {U : Finset X} (hU : U ∈ R) (hUu : U ⊆ u) :
+    place (R.filter (· ⊆ w)) U i =
+      insert (insert i w) (place (R.filter (· ⊆ u)) U i ∪ R.filter (· ⊆ v)) := by
+  obtain ⟨hu, hv, huv, hw'⟩ := isChildPair_union hR hw h
+  have hdec := filter_subset_eq_of_isChildPair hR hw h
+  have huw : u ⊆ w := by rw [← hw']; exact subset_union_left
+  have hvw : v ⊆ w := by rw [← hw']; exact subset_union_right
+  have hnot : ∀ V ⊆ v, ¬ U ⊆ V := by
+    intro V hVv hUV
+    obtain ⟨x, hx⟩ := hR.nonempty U hU
+    exact disjoint_left.1 huv (hUu hx) (hVv (hUV hx))
+  ext E
+  rw [mem_insert, mem_union, mem_place, mem_place]
+  constructor
+  · rintro (h | h | ⟨V, hV, rfl⟩)
+    · exact Or.inr (Or.inl (Or.inl h))
+    · exact Or.inr (Or.inl (Or.inr (Or.inl h)))
+    · rw [hdec] at hV
+      rcases mem_insert.1 hV with rfl | hV
+      · left
+        rw [ite_eq_left (hUu.trans huw)]
+      · rcases mem_union.1 hV with hV | hV
+        · exact Or.inr (Or.inl (Or.inr (Or.inr ⟨V, hV, rfl⟩)))
+        · right; right
+          rw [ite_eq_right (hnot V (mem_filter.1 hV).2)]
+          exact hV
+  · rintro (rfl | (h | h | ⟨V, hV, rfl⟩) | hE)
+    · exact Or.inr (Or.inr ⟨w, mem_filter.2 ⟨hw, Subset.rfl⟩, by rw [ite_eq_left (hUu.trans huw)]⟩)
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr ⟨V, mem_filter.2 ⟨(mem_filter.1 hV).1, (mem_filter.1 hV).2.trans huw⟩,
+        rfl⟩)
+    · refine Or.inr (Or.inr ⟨E, mem_filter.2 ⟨(mem_filter.1 hE).1, (mem_filter.1 hE).2.trans hvw⟩,
+        ?_⟩)
+      rw [ite_eq_right (hnot E (mem_filter.1 hE).2)]
+
+/-- Placing `i` above a node under the smaller child `v` of `w`. -/
+theorem place_filter_of_subset_snd (hR : IsBinaryClusterTree univ LS R) {w u v : Finset X}
+    (hw : w ∈ R) (h : IsChildPair R w u v) {U : Finset X} (hU : U ∈ R) (hUv : U ⊆ v) :
+    place (R.filter (· ⊆ w)) U i =
+      insert (insert i w) (R.filter (· ⊆ u) ∪ place (R.filter (· ⊆ v)) U i) := by
+  obtain ⟨hu, hv, huv, hw'⟩ := isChildPair_union hR hw h
+  have hdec := filter_subset_eq_of_isChildPair hR hw h
+  have huw : u ⊆ w := by rw [← hw']; exact subset_union_left
+  have hvw : v ⊆ w := by rw [← hw']; exact subset_union_right
+  have hnot : ∀ V ⊆ u, ¬ U ⊆ V := by
+    intro V hVu hUV
+    obtain ⟨x, hx⟩ := hR.nonempty U hU
+    exact disjoint_left.1 huv (hVu (hUV hx)) (hUv hx)
+  ext E
+  rw [mem_insert, mem_union, mem_place, mem_place]
+  constructor
+  · rintro (h | h | ⟨V, hV, rfl⟩)
+    · exact Or.inr (Or.inr (Or.inl h))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
+    · rw [hdec] at hV
+      rcases mem_insert.1 hV with rfl | hV
+      · left
+        rw [ite_eq_left (hUv.trans hvw)]
+      · rcases mem_union.1 hV with hV | hV
+        · right; left
+          rw [ite_eq_right (hnot V (mem_filter.1 hV).2)]
+          exact hV
+        · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨V, hV, rfl⟩)))
+  · rintro (rfl | hE | (h | h | ⟨V, hV, rfl⟩))
+    · exact Or.inr (Or.inr ⟨w, mem_filter.2 ⟨hw, Subset.rfl⟩, by rw [ite_eq_left (hUv.trans hvw)]⟩)
+    · refine Or.inr (Or.inr ⟨E, mem_filter.2 ⟨(mem_filter.1 hE).1, (mem_filter.1 hE).2.trans huw⟩,
+        ?_⟩)
+      rw [ite_eq_right (hnot E (mem_filter.1 hE).2)]
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr ⟨V, mem_filter.2 ⟨(mem_filter.1 hV).1, (mem_filter.1 hV).2.trans hvw⟩,
+        rfl⟩)
+
+omit [Fintype X] in
+/-- Placing `i` above the root `w` of a subtree. -/
+theorem place_filter_self {w : Finset X} (hw : w ∈ R) :
+    place (R.filter (· ⊆ w)) w i = insert (insert i w) (R.filter (· ⊆ w) ∪ {{i}}) := by
+  ext E
+  rw [mem_insert, mem_union, mem_singleton, mem_place]
+  constructor
+  · rintro (h | rfl | ⟨V, hV, rfl⟩)
+    · exact Or.inr (Or.inr h)
+    · exact Or.inr (Or.inl (mem_filter.2 ⟨hw, Subset.rfl⟩))
+    · by_cases hwV : w ⊆ V
+      · have : V = w := Subset.antisymm (mem_filter.1 hV).2 hwV
+        subst this
+        left
+        rw [ite_eq_left hwV]
+      · right; left
+        rw [ite_eq_right hwV]
+        exact hV
+  · rintro (rfl | hE | h)
+    · exact Or.inr (Or.inr ⟨w, mem_filter.2 ⟨hw, Subset.rfl⟩, by rw [ite_eq_left Subset.rfl]⟩)
+    · by_cases hEw : E = w
+      · exact Or.inr (Or.inl hEw)
+      · refine Or.inr (Or.inr ⟨E, hE, ?_⟩)
+        rw [ite_eq_right fun h => hEw (Subset.antisymm (mem_filter.1 hE).2 h)]
+    · exact Or.inl h
+
+end Placements
+
+/-! ### The trees of a table -/
+
+section TableTrees
+
+variable {W : Table X} {L : Finset X}
+
+omit [Fintype X] in
+/-- A node of the search space built from two disjoint nonempty parts with a table entry. -/
+theorem IsTableTree.node_of {P A B : Finset X} {R₁ R₂ : Finset (Finset X)} {v₁ v₂ : ℝ}
+    (hA : A.Nonempty) (hB : B.Nonempty) (hAB : Disjoint A B) (hP : A ∪ B = P)
+    (hc : (W (A, B, L \ P)).isSome) (h₁ : IsTableTree W L A R₁ v₁)
+    (h₂ : IsTableTree W L B R₂ v₂) : ∃ v, IsTableTree W L P (insert P (R₁ ∪ R₂)) v := by
+  subst hP
+  have hsd : (A ∪ B) \ A = B := union_sdiff_cancel_left hAB
+  have hAP : A ⊂ A ∪ B := by
+    obtain ⟨x, hx⟩ := hB
+    exact (ssubset_iff_of_subset subset_union_left).2
+      ⟨x, mem_union_right _ hx, fun h => disjoint_left.1 hAB h hx⟩
+  obtain ⟨c, hc⟩ := Option.isSome_iff_exists.1 hc
+  rw [← hsd] at h₂
+  have hc' : W (A, (A ∪ B) \ A, L \ (A ∪ B)) = some c := by rw [hsd]; exact hc
+  exact ⟨_, .node hA hAP hc' h₁ h₂⟩
+
+/-- At every internal node of a tree of the search space, with children `A` and `U - A`, the table
+holds `A|U - A|L - U` or `U - A|A|L - U`. -/
+theorem IsTableTree.isSome_of_mem_childClusters {P : Finset X} {Q : Finset (Finset X)} {v : ℝ}
+    (h : IsTableTree W L P Q v) : ∀ U ∈ Q, ∀ A ∈ childClusters Q U,
+      (W (A, U \ A, L \ U)).isSome ∨ (W (U \ A, A, L \ U)).isSome := by
+  induction h with
+  | leaf x =>
+    intro U hU A hA
+    rw [mem_singleton] at hU
+    rw [hU, childClusters_singleton_eq_empty (fun V hV => by
+      rw [mem_singleton] at hV; rw [hV]; exact singleton_nonempty x)] at hA
+    simp at hA
+  | @node P A R₁ R₂ v₁ v₂ c hA hAP hc h₁ h₂ ih₁ ih₂ =>
+    intro U hU A' hA'
+    have hQ := (IsTableTree.node hA hAP hc h₁ h₂).isBinaryClusterTree
+    have hQ₁ := h₁.isBinaryClusterTree
+    have hQ₂ := h₂.isBinaryClusterTree
+    have hsub₁ : R₁ ⊆ insert P (R₁ ∪ R₂) := fun V hV => mem_insert_of_mem (mem_union_left _ hV)
+    have hsub₂ : R₂ ⊆ insert P (R₁ ∪ R₂) := fun V hV => mem_insert_of_mem (mem_union_right _ hV)
+    rcases mem_insert.1 hU with hUP | hU
+    · rw [hUP] at hA' ⊢
+      have hch := childClusters_eq_pair_of_laminar hQ.laminar hQ.nonempty
+        (hsub₁ hQ₁.self_mem) (hsub₂ hQ₂.self_mem) (disjoint_sdiff (s := A) (t := P))
+      rw [union_sdiff_of_subset hAP.subset] at hch
+      rw [hch, mem_insert, mem_singleton] at hA'
+      rcases hA' with rfl | rfl
+      · left
+        rw [hc]
+        rfl
+      · right
+        rw [Finset.sdiff_sdiff_eq_self hAP.subset, hc]
+        rfl
+    · rcases mem_union.1 hU with hU | hU
+      · rw [IsBinaryClusterTree.childClusters_eq_of_subset hQ₁ hsub₁ hQ.laminar hQ.nonempty hU]
+          at hA'
+        exact ih₁ U hU A' hA'
+      · rw [IsBinaryClusterTree.childClusters_eq_of_subset hQ₂ hsub₂ hQ.laminar hQ.nonempty hU]
+          at hA'
+        exact ih₂ U hU A' hA'
+
+end TableTrees
+
+/-! ### The search space of the dynamic program in `Place` -/
+
+section SearchSpace
+
+variable {R : Finset (Finset X)} {LS : Finset X} {i : X}
+
+omit [Fintype X] in
+theorem union_singleton_sdiff_insert (hi : i ∉ LS) (w : Finset X) :
+    (LS ∪ {i}) \ insert i w = LS \ w := by
+  ext x
+  simp only [mem_sdiff, mem_union, mem_singleton, mem_insert]
+  constructor
+  · rintro ⟨h1 | h1, h2⟩
+    · exact ⟨h1, fun h => h2 (Or.inr h)⟩
+    · exact absurd (Or.inl h1) h2
+  · rintro ⟨h1, h2⟩
+    refine ⟨Or.inl h1, ?_⟩
+    rintro (rfl | h)
+    · exact hi h1
+    · exact h2 h
+
+omit [Fintype X] in
+theorem union_singleton_sdiff_of_notMem {w : Finset X} (hiw : i ∉ w) :
+    (LS ∪ {i}) \ w = {i} ∪ (LS \ w) := by
+  ext x
+  simp only [mem_sdiff, mem_union, mem_singleton]
+  constructor
+  · rintro ⟨h1 | rfl, h2⟩
+    · exact Or.inr ⟨h1, h2⟩
+    · exact Or.inl rfl
+  · rintro (rfl | ⟨h1, h2⟩)
+    · exact ⟨Or.inr rfl, hiw⟩
+    · exact ⟨Or.inl h1, h2⟩
+
+omit [Fintype X] in
+theorem union_singleton_eq_insert (w : Finset X) : w ∪ {i} = insert i w := by
+  rw [insert_eq, union_comm]
+
+/-- The tripartition of line 24 (line 14 at a leaf) is an entry of `placeEntries`. -/
+theorem mem_placeEntries_self {I w : Finset X} (hw : w ∈ R) :
+    (w, I, LS \ w) ∈ placeEntries R LS I := by
+  refine mem_biUnion.2 ⟨w, hw, ?_⟩
+  split_ifs <;> simp
+
+/-- The tripartitions of lines 20, 21, 22 are entries of `placeEntries`. -/
+theorem mem_placeEntries_of_hasChildPair {I w : Finset X} (hw : w ∈ R) (h : HasChildPair R w) :
+    ((childPair R w).1, I ∪ (childPair R w).2, LS \ w) ∈ placeEntries R LS I ∧
+      (I ∪ (childPair R w).1, (childPair R w).2, LS \ w) ∈ placeEntries R LS I ∧
+      ((childPair R w).1, (childPair R w).2, I ∪ (LS \ w)) ∈ placeEntries R LS I := by
+  refine ⟨mem_biUnion.2 ⟨w, hw, ?_⟩, mem_biUnion.2 ⟨w, hw, ?_⟩, mem_biUnion.2 ⟨w, hw, ?_⟩⟩ <;>
+    rw [ite_eq_left h] <;> simp
+
+/-- The placements on the subtrees of `S` are trees of the search space, the subtrees too. -/
+theorem isTableTree_place_aux (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS) {W : Table X}
+    (hdom : ∀ t ∈ placeEntries R LS {i}, (W t).isSome) :
+    ∀ n, ∀ w ∈ R, w.card = n → (∃ v, IsTableTree W (LS ∪ {i}) w (R.filter (· ⊆ w)) v) ∧
+      ∀ U ∈ R, U ⊆ w → ∃ v,
+        IsTableTree W (LS ∪ {i}) (insert i w) (place (R.filter (· ⊆ w)) U i) v := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro w hw hn
+  have hiw : i ∉ w := fun h => hi (hR.subset w hw h)
+  have hwne := hR.nonempty w hw
+  -- the new node above `w` (line 24, or line 14 at a leaf)
+  have hnew : (∃ v, IsTableTree W (LS ∪ {i}) w (R.filter (· ⊆ w)) v) →
+      ∃ v, IsTableTree W (LS ∪ {i}) (insert i w) (place (R.filter (· ⊆ w)) w i) v := by
+    rintro ⟨v, hv⟩
+    rw [place_filter_self hw]
+    refine IsTableTree.node_of hwne (singleton_nonempty i) (disjoint_singleton_right.2 hiw)
+      (union_singleton_eq_insert w) ?_ hv (.leaf i)
+    rw [union_singleton_sdiff_insert hi]
+    exact hdom _ (mem_placeEntries_self hw)
+  by_cases hch : HasChildPair R w
+  · obtain ⟨hu, hv, huv, hw'⟩ := isChildPair_union hR hw (childPair_spec hch)
+    have hdec := filter_subset_eq_of_isChildPair hR hw (childPair_spec hch)
+    have hent := mem_placeEntries_of_hasChildPair (I := {i}) (LS := LS) hw hch
+    set u := (childPair R w).1 with hu_def
+    set v := (childPair R w).2 with hv_def
+    have hcu : u.card < n := hn ▸ card_lt_card (childPair_fst_ssubset hch)
+    have hcv : v.card < n := hn ▸ card_lt_card (childPair_snd_ssubset hch)
+    obtain ⟨⟨vu, htu⟩, hpu⟩ := ih _ hcu u hu rfl
+    obtain ⟨⟨vv, htv⟩, hpv⟩ := ih _ hcv v hv rfl
+    have hiu : i ∉ u := fun h => hiw (hw' ▸ mem_union_left _ h)
+    have hiv : i ∉ v := fun h => hiw (hw' ▸ mem_union_right _ h)
+    have hune := hR.nonempty u hu
+    have hvne := hR.nonempty v hv
+    -- the node `w` itself (line 22)
+    have hself : ∃ v, IsTableTree W (LS ∪ {i}) w (R.filter (· ⊆ w)) v := by
+      rw [hdec]
+      refine IsTableTree.node_of hune hvne huv hw' ?_ htu htv
+      rw [union_singleton_sdiff_of_notMem hiw]
+      exact hdom _ hent.2.2
+    refine ⟨hself, fun U hU hUw => ?_⟩
+    by_cases hUe : U = w
+    · subst hUe
+      exact hnew hself
+    have hs : U ⊂ u ∪ v := by
+      rw [hw']
+      exact ssubset_of_subset_of_ne hUw hUe
+    rcases subset_or_subset_of_ssubset_union hR.laminar hu hv hU huv hs with hUu | hUv
+    · -- `i` under `u` (line 21)
+      obtain ⟨v₁, ht₁⟩ := hpu U hU hUu
+      rw [place_filter_of_subset_fst hR hw (childPair_spec hch) hU hUu]
+      refine IsTableTree.node_of (insert_nonempty i u) hvne ?_ ?_ ?_ ht₁ htv
+      · exact disjoint_insert_left.2 ⟨fun h => hiv h, huv⟩
+      · rw [insert_union, hw']
+      · rw [union_singleton_sdiff_insert hi, insert_eq]
+        exact hdom _ hent.2.1
+    · -- `i` under `v` (line 20)
+      obtain ⟨v₂, ht₂⟩ := hpv U hU hUv
+      rw [place_filter_of_subset_snd hR hw (childPair_spec hch) hU hUv]
+      refine IsTableTree.node_of hune (insert_nonempty i v) ?_ ?_ ?_ htu ht₂
+      · exact disjoint_insert_right.2 ⟨hiu, huv⟩
+      · rw [union_insert, hw']
+      · rw [union_singleton_sdiff_insert hi, insert_eq]
+        exact hdom _ hent.1
+  · obtain ⟨x, rfl⟩ := eq_singleton_of_not_hasChildPair hR hw hch
+    have hself : ∃ v, IsTableTree W (LS ∪ {i}) {x} (R.filter (· ⊆ {x})) v := by
+      rw [filter_subset_singleton hR hw]
+      exact ⟨0, .leaf x⟩
+    refine ⟨hself, fun U hU hUw => ?_⟩
+    have hUe : U = {x} :=
+      (subset_singleton_iff.1 hUw).resolve_left (hR.nonempty U hU).ne_empty
+    subst hUe
+    exact hnew hself
+
+/-- The trees of the search space on subsets of `L_S ∪ {i}`: the subtrees of `S` when they avoid
+`i`, and `{i}` or the placements of `i` on subtrees of `S` otherwise. -/
+theorem mem_placements_aux (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS) {W : Table X}
+    (hdom : ∀ t, (W t).isSome → t ∈ placeEntries R LS {i}) {P : Finset X}
+    {Q : Finset (Finset X)} {v : ℝ} (h : IsTableTree W (LS ∪ {i}) P Q v) :
+    P ⊆ LS ∪ {i} → (i ∉ P → P ∈ R ∧ Q = R.filter (· ⊆ P)) ∧
+      (i ∈ P → (P = {i} ∧ Q = {{i}}) ∨
+        ∃ w ∈ R, P = insert i w ∧ ∃ U ∈ R, U ⊆ w ∧ Q = place (R.filter (· ⊆ w)) U i) := by
+  induction h with
+  | leaf x =>
+    intro hP
+    have hx : x ∈ LS ∪ {i} := hP (mem_singleton_self x)
+    refine ⟨fun hix => ?_, fun hix => ?_⟩
+    · have hxi : x ≠ i := fun h => hix (h ▸ mem_singleton_self x)
+      have hxL : x ∈ LS := by
+        rcases mem_union.1 hx with h | h
+        · exact h
+        · exact absurd (mem_singleton.1 h) hxi
+      have hxR := hR.singleton_mem x hxL
+      exact ⟨hxR, (filter_subset_singleton hR hxR).symm⟩
+    · rw [mem_singleton] at hix
+      subst hix
+      exact Or.inl ⟨rfl, rfl⟩
+  | @node P A Q₁ Q₂ v₁ v₂ c hA hAP hc h₁ h₂ ih₁ ih₂ =>
+    intro hP
+    have hent := hdom _ (by rw [hc]; rfl)
+    obtain ⟨w, hw, hmem⟩ := mem_biUnion.1 hent
+    have IH₁ := ih₁ (hAP.subset.trans hP)
+    have IH₂ := ih₂ (sdiff_subset.trans hP)
+    have hPeq : A ∪ (P \ A) = P := union_sdiff_of_subset hAP.subset
+    have hiw : i ∉ w := fun h => hi (hR.subset w hw h)
+    have hwne := hR.nonempty w hw
+    -- `{i}` is not `insert i w'` for a cluster `w'` of `S`
+    have hnot : ∀ w' ∈ R, {i} ≠ insert i w' := by
+      intro w' hw' he
+      obtain ⟨y, hy⟩ := hR.nonempty w' hw'
+      have : y ∈ ({i} : Finset X) := he ▸ mem_insert_of_mem hy
+      rw [mem_singleton] at this
+      subst this
+      exact hi (hR.subset w' hw' hy)
+    -- the new node above `w`: `A = w`, `P - A = {i}`
+    have hcase24 : A = w → P \ A = {i} →
+        (i ∉ P → P ∈ R ∧ insert P (Q₁ ∪ Q₂) = R.filter (· ⊆ P)) ∧
+        (i ∈ P → (P = {i} ∧ insert P (Q₁ ∪ Q₂) = {{i}}) ∨
+          ∃ w ∈ R, P = insert i w ∧ ∃ U ∈ R, U ⊆ w ∧
+            insert P (Q₁ ∪ Q₂) = place (R.filter (· ⊆ w)) U i) := by
+      intro hAw hBi
+      have hPw : P = insert i w := by
+        rw [← hPeq, hBi, hAw, union_singleton_eq_insert]
+      have hQ₁ := (IH₁.1 (hAw ▸ hiw)).2
+      have hQ₂ : Q₂ = {{i}} := by
+        rcases IH₂.2 (hBi ▸ mem_singleton_self i) with ⟨-, h⟩ | ⟨w', hw', he, -⟩
+        · exact h
+        · exact absurd (hBi ▸ he) (hnot w' hw')
+      refine ⟨fun h => absurd (hPw ▸ mem_insert_self i w) h, fun _ => Or.inr ⟨w, hw, hPw, w, hw,
+        Subset.rfl, ?_⟩⟩
+      rw [hQ₁, hQ₂, hAw, place_filter_self hw, hPw]
+    split_ifs at hmem with hch
+    · obtain ⟨hu, hv, huv, hw'⟩ := isChildPair_union hR hw (childPair_spec hch)
+      have hdec := filter_subset_eq_of_isChildPair hR hw (childPair_spec hch)
+      set u := (childPair R w).1 with hu_def
+      set v := (childPair R w).2 with hv_def
+      have hiu : i ∉ u := fun h => hiw (hw' ▸ mem_union_left _ h)
+      have hiv : i ∉ v := fun h => hiw (hw' ▸ mem_union_right _ h)
+      simp only [mem_insert, mem_singleton, Prod.mk.injEq] at hmem
+      rcases hmem with ⟨hAu, hBv, -⟩ | ⟨hAu, hBv, -⟩ | ⟨hAu, hBv, -⟩ | ⟨hAw, hBi, -⟩
+      · -- line 20: `i` under `v`
+        have hPw : P = insert i w := by
+          rw [← hPeq, hBv, hAu, ← hw', ← insert_eq, union_insert]
+        have hQ₁ := (IH₁.1 (hAu ▸ hiu)).2
+        obtain ⟨w', hw'R, he, U, hU, hUw', hQ₂⟩ :
+            ∃ w ∈ R, P \ A = insert i w ∧ ∃ U ∈ R, U ⊆ w ∧ Q₂ = place (R.filter (· ⊆ w)) U i := by
+          rcases IH₂.2 (by rw [hBv]; exact mem_union_left _ (mem_singleton_self i)) with
+            ⟨he, -⟩ | h
+          · exfalso
+            obtain ⟨y, hy⟩ := hR.nonempty v hv
+            have : y ∈ P \ A := by rw [hBv]; exact mem_union_right _ hy
+            rw [he, mem_singleton] at this
+            subst this
+            exact hiv hy
+          · exact h
+        have hw'v : w' = v := by
+          rw [hBv, ← insert_eq] at he
+          have hiw' : i ∉ w' := fun h => hi (hR.subset w' hw'R h)
+          rw [← erase_insert hiw', ← he, erase_insert hiv]
+        subst hw'v
+        refine ⟨fun h => absurd (hPw ▸ mem_insert_self i w) h, fun _ => Or.inr ⟨w, hw, hPw, U, hU,
+          hUw'.trans (hw' ▸ subset_union_right), ?_⟩⟩
+        rw [place_filter_of_subset_snd hR hw (childPair_spec hch) hU hUw', hQ₁, hQ₂, hAu, hPw]
+      · -- line 21: `i` under `u`
+        have hPw : P = insert i w := by
+          rw [← hPeq, hBv, hAu, ← hw', ← insert_eq, insert_union]
+        have hQ₂ := (IH₂.1 (hBv ▸ hiv)).2
+        obtain ⟨w', hw'R, he, U, hU, hUw', hQ₁⟩ :
+            ∃ w ∈ R, A = insert i w ∧ ∃ U ∈ R, U ⊆ w ∧ Q₁ = place (R.filter (· ⊆ w)) U i := by
+          rcases IH₁.2 (by rw [hAu]; exact mem_union_left _ (mem_singleton_self i)) with
+            ⟨he, -⟩ | h
+          · exfalso
+            obtain ⟨y, hy⟩ := hR.nonempty u hu
+            have : y ∈ A := by rw [hAu]; exact mem_union_right _ hy
+            rw [he, mem_singleton] at this
+            subst this
+            exact hiu hy
+          · exact h
+        have hw'u : w' = u := by
+          rw [hAu, ← insert_eq] at he
+          have hiw' : i ∉ w' := fun h => hi (hR.subset w' hw'R h)
+          rw [← erase_insert hiw', ← he, erase_insert hiu]
+        subst hw'u
+        refine ⟨fun h => absurd (hPw ▸ mem_insert_self i w) h, fun _ => Or.inr ⟨w, hw, hPw, U, hU,
+          hUw'.trans (hw' ▸ subset_union_left), ?_⟩⟩
+        rw [place_filter_of_subset_fst hR hw (childPair_spec hch) hU hUw', hQ₁, hQ₂, hBv, hPw]
+      · -- line 22: the node `w` with `i` elsewhere
+        have hPw : P = w := by rw [← hPeq, hBv, hAu, hw']
+        have hQ₁ := (IH₁.1 (hAu ▸ hiu)).2
+        have hQ₂ := (IH₂.1 (hBv ▸ hiv)).2
+        refine ⟨fun _ => ⟨hPw ▸ hw, ?_⟩, fun h => absurd (hPw ▸ h) hiw⟩
+        rw [hPw, hdec, hQ₁, hQ₂, hBv, hAu]
+      · exact hcase24 hAw hBi
+    · simp only [mem_singleton, Prod.mk.injEq] at hmem
+      exact hcase24 hmem.1 hmem.2.1
+
+end SearchSpace
+
 /-! ### Propositions 5 and 6, the search space, Theorem 3 -/
 
 section Claims
