@@ -50,7 +50,10 @@ theorem naivePlacement_consistent {Ω : Type*} [MeasurableSpace Ω] (μ : Measur
     Tendsto (fun k => μ {ω | ∀ r, 0 < r → ∀ π : Fin r → List X,
       (∀ i, (π i).Nodup ∧ (π i).toFinset = univ) →
         unroot (naivePlacement (fun g : Fin k => φ (𝒢 ω g)) univ r π).1 = Sstar}) atTop (𝓝 1) := by
-  sorry
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le h6 tendsto_const_nhds
+    (fun k => measure_mono fun ω hω => ?_) fun k => prob_le_one
+  intro r hr π hπ
+  exact naivePlacement_eq_of_weighting w φ hφ (fun g => hG ω g) hS hω hX hr π hπ
 
 /-- **Remark 2** (`rem:2`): Algorithm S3 is statistically consistent, on the event that every
 subsample has at least four species. If the probability that the first `k` gene trees satisfy (6)
@@ -68,6 +71,12 @@ theorem twoStepPlacement_consistent {Ω : Type*} [MeasurableSpace Ω] (μ : Meas
       ∀ π : Fin r → ℕ → List X, (∀ i j, (π i j).Nodup ∧ (π i j).toFinset = Ti i) →
         unroot (twoStepPlacement (fun g : Fin k => φ (𝒢 ω g)) univ r Ti π).1 = Sstar})
       atTop (𝓝 1) := by
-  sorry
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le h6 tendsto_const_nhds
+    (fun k => measure_mono fun ω hω => ?_) fun k => prob_le_one
+  intro r hr Ti hTi π hπ
+  refine twoStepPlacement_eq (fun g => (hφ (𝒢 ω g)).2 ▸ hG ω g) hS (fun s hs t ht => ?_) hr Ti hTi
+    π hπ
+  simp only [(hφ _).1]
+  exact hω s hs t ht
 
 end Wastral
