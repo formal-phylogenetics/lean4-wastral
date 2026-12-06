@@ -14,8 +14,11 @@ wASTRAL-bl under the assumptions of Theorem 2. ... Thus, by Theorem 4, Algorithm
 statistically consistent estimator of the species tree under the assumptions of Theorems 1 and 2."
 Remark 2: the same for Algorithm S3, by Theorem 6.
 
-The probability that (6) holds tends to `1` under the models of Theorems 1 and 2; that is proved
-with those models (the support model and the length models), and is a hypothesis here (`h6`). The
+Here the probability that (6) holds tending to `1` is a hypothesis (`h6`). For the support model
+of Theorem 1, on any number of taxa, it is `Wastral.consistent_of_DStrict` and
+`Wastral.theorem1_consistency` (`Wastral/Support/Consistency.lean`). The length models of Theorem 2
+are defined on four taxa only, as are Propositions 2 and 3: on more taxa they need the
+multispecies coalescent with coalescence times on `n` taxa, which the paper does not define. The
 gene trees are random, `𝒢 ω g` for `g ∈ ℕ`, the first `k` of them forming the input; the weighting
 `w` is computed by the algorithm on the gene trees `φ G` (`GeneTreeData.withLengthZero` for
 wASTRAL-s, `GeneTreeData.withSupportOne` for wASTRAL-bl, the identity for wASTRAL-h), whose hybrid
