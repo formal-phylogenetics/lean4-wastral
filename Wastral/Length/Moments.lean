@@ -258,13 +258,73 @@ theorem supp_sym_balanced {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
     rw [coe_permPicksEquiv, key ω hω, mul_pow, pow_two (scenarioIndicator _ 3 ω),
       scenarioIndicator_mul_self]
 
+/-- `X_G = w_G(ab|cd) - w_G(ac|bd)` under the naive model. -/
+theorem naiveX_eq (S : QuartetSpeciesTree) (lam : ℝ) (ω : Sources) :
+    S.naiveX lam ω = S.naiveW lam ω - (S.naiveGeneTree lam ω).weightLength quartetACBD := rfl
+
+/-- `E[X_G] = E[w_G(ab|cd)] - E[c w_G(ab|cd)]` when `E[w_G(ac|bd)] = E[c w_G(ab|cd)]`, for a
+combination `c` of the scenario indicators. -/
+theorem integral_naiveX_eq_of {S : QuartetSpeciesTree} (hS : S.IsValid) {lam : ℝ} (hlam : 0 ≤ lam)
+    {c₁ c₂ c₃ : ℝ}
+    (hsym : ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetACBD ∂sourcesLaw =
+      ∫ ω, (c₁ * S.scenarioIndicator 1 ω + c₂ * S.scenarioIndicator 2 ω +
+        c₃ * S.scenarioIndicator 3 ω) * S.naiveW lam ω ∂sourcesLaw) :
+    ∫ ω, S.naiveX lam ω ∂sourcesLaw =
+      ∫ ω, ((1 - c₁) * S.scenarioIndicator 1 ω + (1 - c₂) * S.scenarioIndicator 2 ω +
+        (1 - c₃) * S.scenarioIndicator 3 ω) * S.naiveW lam ω ∂sourcesLaw := by
+  have hw : Integrable (fun ω => S.naiveW lam ω) sourcesLaw := by
+    simpa using integrable_naiveW_pow hS hlam 1
+  simp only [naiveX_eq]
+  rw [integral_sub hw (by simpa using integrable_weight_acbd_pow hS hlam 1), hsym,
+    ← integral_sub hw (by simpa using integrable_scenario_mul_naiveW hS hlam c₁ c₂ c₃ 1)]
+  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+  have := S.scenarioIndicator_sum ω
+  simp only
+  linear_combination (-S.naiveW lam ω) * this
+
+/-- `Var[X_G] = E[(1 + c) w_G²(ab|cd)] - E[X_G]²` when `E[w_G²(ac|bd)] = E[c w_G²(ab|cd)]`, for a
+combination `c` of the scenario indicators. -/
+theorem variance_naiveX_eq_of {S : QuartetSpeciesTree} (hS : S.IsValid) {lam : ℝ}
+    (hlam : 0 ≤ lam) {c₁ c₂ c₃ : ℝ}
+    (hsym : ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetACBD ^ 2 ∂sourcesLaw =
+      ∫ ω, (c₁ * S.scenarioIndicator 1 ω + c₂ * S.scenarioIndicator 2 ω +
+        c₃ * S.scenarioIndicator 3 ω) * S.naiveW lam ω ^ 2 ∂sourcesLaw) :
+    variance (S.naiveX lam) sourcesLaw =
+      ∫ ω, ((1 + c₁) * S.scenarioIndicator 1 ω + (1 + c₂) * S.scenarioIndicator 2 ω +
+        (1 + c₃) * S.scenarioIndicator 3 ω) * S.naiveW lam ω ^ 2 ∂sourcesLaw -
+        (∫ ω, S.naiveX lam ω ∂sourcesLaw) ^ 2 := by
+  have hXm : AEStronglyMeasurable (S.naiveX lam) sourcesLaw :=
+    (aestronglyMeasurable_naiveW hS lam).sub (aestronglyMeasurable_weight_acbd hS lam)
+  have hX : MemLp (S.naiveX lam) 2 sourcesLaw := by
+    refine MemLp.of_bound hXm 2 ?_
+    filter_upwards [ae_abs_naiveW_le hS hlam, ae_abs_weight_acbd_le hS hlam] with ω h1 h2
+    rw [naiveX_eq, Real.norm_eq_abs]
+    exact (abs_sub _ _).trans (by linarith)
+  rw [variance_eq_sub hX]
+  congr 1
+  have h2 : ∫ ω, (S.naiveX lam ^ 2) ω ∂sourcesLaw = ∫ ω, (S.naiveW lam ω ^ 2 +
+      (S.naiveGeneTree lam ω).weightLength quartetACBD ^ 2) ∂sourcesLaw := by
+    refine integral_congr_ae ((ae_naiveW_mul_weight_acbd hS lam).mono fun ω h => ?_)
+    simp only [Pi.pow_apply, naiveX_eq]
+    linear_combination (-2) * h
+  rw [h2, integral_add (integrable_naiveW_pow hS hlam 2) (integrable_weight_acbd_pow hS hlam 2),
+    hsym, ← integral_add (integrable_naiveW_pow hS hlam 2)
+      (integrable_scenario_mul_naiveW hS hlam c₁ c₂ c₃ 2)]
+  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+  have := S.scenarioIndicator_sum ω
+  simp only
+  linear_combination (-S.naiveW lam ω ^ 2) * this
+
 /-- **Equation (11)** (`eq:11`): for the caterpillar, `E[X_G] = E[δ₁ w_G(ab|cd)]` (naive
 model). -/
 theorem eq11 {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
     (hcat : S = .caterpillar f y₀ la lb lc ld) (hS : S.IsValid) {lam : ℝ} (hlam : 0 ≤ lam) :
     ∫ ω, S.naiveX lam ω ∂sourcesLaw =
       ∫ ω, S.scenarioIndicator 1 ω * S.naiveW lam ω ∂sourcesLaw := by
-  sorry
+  rw [integral_naiveX_eq_of hS hlam (c₁ := 0) (c₂ := 1) (c₃ := 1) (by
+    rw [(supp_sym_caterpillar S hcat hS hlam).1]
+    simp only [zero_mul, zero_add, one_mul])]
+  simp only [sub_zero, one_mul, sub_self, zero_mul, add_zero]
 
 /-- **Equation (12)** (`eq:12`): for the caterpillar,
 `Var[X_G] = E[(δ₁ + 2δ₂ + 2δ₃) w_G²(ab|cd)] - E²[X_G]` (naive model). -/
@@ -274,7 +334,10 @@ theorem eq12 {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
       ∫ ω, (S.scenarioIndicator 1 ω + 2 * S.scenarioIndicator 2 ω +
           2 * S.scenarioIndicator 3 ω) * S.naiveW lam ω ^ 2 ∂sourcesLaw -
         (∫ ω, S.naiveX lam ω ∂sourcesLaw) ^ 2 := by
-  sorry
+  rw [variance_naiveX_eq_of hS hlam (c₁ := 0) (c₂ := 1) (c₃ := 1) (by
+    rw [(supp_sym_caterpillar S hcat hS hlam).2]
+    simp only [zero_mul, zero_add, one_mul])]
+  norm_num
 
 /-- **Equation (13)** (`eq:13`): for the balanced tree, `E[X_G] = E[(δ₁ + δ₂) w_G(ab|cd)]` (naive
 model). -/
@@ -282,7 +345,10 @@ theorem eq13 {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
     (hbal : S = .balanced x₀ y₀ la lb lc ld) (hS : S.IsValid) {lam : ℝ} (hlam : 0 ≤ lam) :
     ∫ ω, S.naiveX lam ω ∂sourcesLaw =
       ∫ ω, (S.scenarioIndicator 1 ω + S.scenarioIndicator 2 ω) * S.naiveW lam ω ∂sourcesLaw := by
-  sorry
+  rw [integral_naiveX_eq_of hS hlam (c₁ := 0) (c₂ := 0) (c₃ := 1) (by
+    rw [(supp_sym_balanced S hbal hS hlam).1]
+    simp only [zero_mul, zero_add, one_mul])]
+  simp only [sub_zero, one_mul, sub_self, zero_mul, add_zero]
 
 /-- **Equation (14)** (`eq:14`): for the balanced tree,
 `Var[X_G] = E[(δ₁ + δ₂ + 2δ₃) w_G²(ab|cd)] - E²[X_G]` (naive model). -/
@@ -292,7 +358,10 @@ theorem eq14 {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
       ∫ ω, (S.scenarioIndicator 1 ω + S.scenarioIndicator 2 ω +
           2 * S.scenarioIndicator 3 ω) * S.naiveW lam ω ^ 2 ∂sourcesLaw -
         (∫ ω, S.naiveX lam ω ∂sourcesLaw) ^ 2 := by
-  sorry
+  rw [variance_naiveX_eq_of hS hlam (c₁ := 0) (c₂ := 0) (c₃ := 1) (by
+    rw [(supp_sym_balanced S hbal hS hlam).2]
+    simp only [zero_mul, zero_add, one_mul])]
+  norm_num
 
 /-! ### The closed forms (`supp:prop2:integrals`) -/
 
