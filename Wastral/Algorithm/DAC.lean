@@ -1040,6 +1040,73 @@ theorem groupSpecies_spec (Si : Finset (Finset X)) (T Ti : Finset X) (e : Finset
   rw [List.mem_filter, mem_toList, Finset.mem_sdiff] at hj
   exact ⟨hj.1.1, hj.1.2, of_decide_eq_true hj.2⟩
 
+omit [Fintype X] in
+/-- The splits on `Y` of the restriction of a hierarchy to `Y` are the traces of its clusters. -/
+theorem hasSplitOn_restrictTree_iff {H : Finset (Finset X)} {Y S : Finset X} (hS : S.Nonempty)
+    (hS' : (Y \ S).Nonempty) :
+    HasSplitOn (restrictTree H Y) Y S ↔ ∃ K ∈ H, K ∩ Y = S ∨ K ∩ Y = Y \ S := by
+  unfold HasSplitOn restrictTree
+  constructor
+  · rintro ⟨D, hD, hDS⟩
+    obtain ⟨K, hK, rfl⟩ := mem_image.1 hD
+    rw [inter_assoc, inter_self] at hDS
+    exact ⟨K, (mem_filter.1 hK).1, hDS⟩
+  · rintro ⟨K, hK, hKS⟩
+    refine ⟨K ∩ Y, mem_image.2 ⟨K, mem_filter.2 ⟨hK, ?_⟩, rfl⟩, by rwa [inter_assoc, inter_self]⟩
+    rcases hKS with h | h
+    · rw [h]; exact hS
+    · rw [h]; exact hS'
+
+/-- **The edge of a species** (proof of `supp:Ce`). Under (6), `Place(j, S_i)` puts `j ∉ T_i` on the
+edge `P | T_i - P` of `S_i` exactly when the rooting `H` of `S*` has, on `T_i ∪ {j}`, the splits
+`P | (T_i - P) ∪ {j}` and `P ∪ {j} | T_i - P`. -/
+theorem edgeAt_placeSpecies_eq_iff (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinaryTree Sstar)
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) (hcov : ∀ j, ∃ g, j ∈ (𝒢 g).leafSet)
+    {Si : Finset (Finset X)} {Ti : Finset X} (hSi : IsBinaryClusterTree univ Ti Si)
+    (hSiS : Agrees Si Ti Sstar) (hTi : 4 ≤ Ti.card) {H : Finset (Finset X)} (hH : IsHierarchy H)
+    (hbin : ∀ A ∈ H, 2 ≤ A.card → (childClusters H A).card = 2) (hHS : unroot H = Sstar)
+    {P : Finset X} (hPTi : P ⊆ Ti) (hP : P.Nonempty) (hQ : (Ti \ P).Nonempty) {j : X}
+    (hj : j ∉ Ti) :
+    edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = {P, Ti \ P} ↔
+      (∃ K ∈ H, K ∩ insert j Ti = P ∨ K ∩ insert j Ti = insert j Ti \ P) ∧
+      (∃ K ∈ H, K ∩ insert j Ti = insert j P ∨ K ∩ insert j Ti = insert j Ti \ insert j P) := by
+  obtain ⟨hU, ht, hb, ha⟩ := placeSpecies_spec hG hS h6 hcov hSi hj hSiS
+  set U := (placeSpecies 𝒢 Si Ti j).node
+  set Y := insert j Ti
+  have hR := isBinaryClusterTree_restrict hH hbin Y (insert_nonempty _ _)
+  have hRS : ∀ s : QuartetTree X, s.taxa ⊆ Y →
+      (Displays (restrictTree H Y) s ↔ Displays (placeSpecies 𝒢 Si Ti j).tree s) := by
+    intro s hs
+    rw [(ha s hs), ← hHS]
+    exact displays_restrict_iff hs
+  have hY : Y ⊆ Y := Subset.rfl
+  have hPY : P ⊆ Y := hPTi.trans (subset_insert _ _)
+  have hjP : j ∉ P := fun h => hj (hPTi h)
+  have hYP : (Y \ P).Nonempty := ⟨j, Finset.mem_sdiff.2 ⟨mem_insert_self _ _, hjP⟩⟩
+  have hYP' : (Y \ insert j P).Nonempty := by
+    rwa [insert_sdiff_insert, sdiff_insert_of_notMem hj]
+  have hTi2 : 2 ≤ Ti.card := by omega
+  constructor
+  · intro he
+    have hPm : P ∈ restrictEdge (edgeAt Si Ti U) Ti := by
+      rw [he]
+      exact mem_image.2 ⟨P, mem_insert_self _ _, inter_eq_left.2 hPTi⟩
+    obtain ⟨h₁, h₂⟩ := hasSplitOn_place_of_mem_restrictEdge hSi hU hj Subset.rfl hTi2 hPm
+    rw [← ht] at h₁ h₂
+    have h₁' := exists_hasSplit_of_displays_imp hR hY (fun s hs => (hRS s hs).2) hPY hP hYP h₁
+    have h₂' := exists_hasSplit_of_displays_imp hR hY (fun s hs => (hRS s hs).2)
+      (insert_subset_insert j hPTi) (insert_nonempty _ _) hYP' h₂
+    exact ⟨(hasSplitOn_restrictTree_iff hP hYP).1 h₁',
+      (hasSplitOn_restrictTree_iff (insert_nonempty _ _) hYP').1 h₂'⟩
+  · rintro ⟨h₁, h₂⟩
+    have h₁' := exists_hasSplit_of_displays_imp hb (subset_refl _) (fun s hs => (hRS s hs).1) hPY
+      hP hYP ((hasSplitOn_restrictTree_iff hP hYP).2 h₁)
+    have h₂' := exists_hasSplit_of_displays_imp hb (subset_refl _) (fun s hs => (hRS s hs).1)
+      (insert_subset_insert j hPTi) (insert_nonempty _ _) hYP'
+      ((hasSplitOn_restrictTree_iff (insert_nonempty _ _) hYP').2 h₂)
+    rw [ht] at h₁' h₂'
+    exact (eq_edgeAt_of_hasSplitOn_place hSi hU hj hPTi hP hQ h₁' h₂').symm
+
 /-- **No orphans** (`supp:Ce`, proof of Theorem 5: "It is easy to confirm that `C_∅ = ∅`"): under
 (6), in a round whose subsample has at least four species, every species placed on an edge `e` of
 `S_i` lands on `e` or on an edge derived from `e` in `S_e`. -/
@@ -1064,7 +1131,45 @@ theorem dacRound_groups_eq_pathSpecies (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
     (hbin : ∀ A ∈ H, 2 ≤ A.card → (childClusters H A).card = 2) (hHS : unroot H = Sstar) :
     ∀ e ∈ edgesOf (dacRound 𝒢 univ Ti r' π).backbone Ti,
       ∃ U ∈ H, ∃ V ∈ H, ((dacRound 𝒢 univ Ti r' π).groups e).toFinset = pathSpecies H U V := by
-  sorry
+  have hcov := GeneCondition6.exists_mem_leafSet hS h6 (hTi.trans (card_le_univ _))
+  obtain ⟨hSi, hSiS⟩ := naivePlacement_agrees hG hS h6 hTi hr' π hπ
+  intro e he
+  change e ∈ edgesOf (naivePlacement 𝒢 Ti r' π).1 Ti at he
+  set Si := (naivePlacement 𝒢 Ti r' π).1
+  obtain ⟨P₀, hP₀, rfl⟩ := mem_image.1 he
+  obtain ⟨hP₀Ti, hP₀⟩ := mem_erase.1 hP₀
+  have hP₀sub := hSi.subset P₀ hP₀
+  have hP₀ne := hSi.nonempty P₀ hP₀
+  -- orient the edge by a node of `H`
+  have hRT := isBinaryClusterTree_restrict hH hbin Ti (card_pos.1 (by omega))
+  have hQ₀ne : (Ti \ P₀).Nonempty := by
+    obtain ⟨y, hy, hyP⟩ := not_subset.1 fun h' => hP₀Ti (Subset.antisymm hP₀sub h')
+    exact ⟨y, Finset.mem_sdiff.2 ⟨hy, hyP⟩⟩
+  obtain ⟨K₀, hK₀, hK₀P⟩ := (hasSplitOn_restrictTree_iff hP₀ne hQ₀ne).1
+    (exists_hasSplit_of_displays_imp hRT Subset.rfl (fun s hs hd => by
+      rw [show restrictTree H Ti = (H.filter fun U => (U ∩ Ti).Nonempty).image (· ∩ Ti) from rfl,
+        displays_restrict_iff hs, hHS]
+      exact (hSiS s hs).1 hd) hP₀sub hP₀ne hQ₀ne ⟨P₀, hP₀, Or.inl (inter_eq_left.2 hP₀sub)⟩)
+  obtain ⟨P, hPdef, hP, hQ, hPTi, hePQ⟩ : ∃ P, K₀ ∩ Ti = P ∧ P.Nonempty ∧ (Ti \ P).Nonempty ∧
+      P ⊆ Ti ∧ ({P₀, Ti \ P₀} : Finset (Finset X)) = {P, Ti \ P} := by
+    rcases hK₀P with h | h
+    · exact ⟨P₀, h, hP₀ne, hQ₀ne, hP₀sub, rfl⟩
+    · refine ⟨Ti \ P₀, h, hQ₀ne, ?_, sdiff_subset, ?_⟩
+      · rwa [Finset.sdiff_sdiff_eq_self hP₀sub]
+      · rw [Finset.sdiff_sdiff_eq_self hP₀sub, pair_comm]
+  obtain ⟨U, hU, V, hV, hUV⟩ := exists_pathSpecies_eq hH hbin hP hQ hPTi hK₀ hPdef
+  refine ⟨U, hU, V, hV, ?_⟩
+  ext x
+  rw [hUV, List.mem_toFinset]
+  change x ∈ (groupSpecies 𝒢 Si Ti (univ \ Ti).toList).1 _ ↔ _
+  rw [groupSpecies_fst, List.mem_filter, mem_toList, Finset.mem_sdiff, decide_eq_true_eq, hePQ]
+  constructor
+  · rintro ⟨⟨-, hx⟩, hxe⟩
+    exact ⟨hx, (edgeAt_placeSpecies_eq_iff hG hS h6 hcov hSi hSiS hTi hH hbin hHS hPTi hP hQ
+      hx).1 hxe⟩
+  · rintro ⟨hx, hxa⟩
+    exact ⟨⟨mem_univ _, hx⟩, (edgeAt_placeSpecies_eq_iff hG hS h6 hcov hSi hSiS hTi hH hbin hHS
+      hPTi hP hQ hx).2 hxa⟩
 
 /-- **Theorem 6** (`thm:6`). Under the conditions of Theorem 4 ((6) for a binary `S*` on all the
 species, gene trees with distinct leaf labels), for every `r ≥ 1`, subsamples and shuffles, the
