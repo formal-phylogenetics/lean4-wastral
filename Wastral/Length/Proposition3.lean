@@ -4,6 +4,7 @@ public import Wastral.Length.Proposition2
 public import Wastral.Basic.Probability.Moments.ExpNeg
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
 public import Wastral.Basic.MeasureTheory.ProdDirac
+public import Wastral.Length.Proposition3.Weights
 
 /-!
 # Proposition 3: the variable-rate model
@@ -147,7 +148,43 @@ theorem eq11_eq12_variable {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
         ∫ p, (S.scenarioIndicator 1 p.1 + 2 * S.scenarioIndicator 2 p.1 +
             2 * S.scenarioIndicator 3 p.1) * S.variableW ρ p ^ 2 ∂(sourcesLaw.prod ν) -
           (∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν)) ^ 2 := by
-  sorry
+  obtain ⟨h1, h2⟩ := supp_sym_variable_caterpillar S hcat hS hρ
+  have hw1 := S.integrable_variableWeight_pow hS hρ quartetABCD 1
+  have hw2 := S.integrable_variableWeight_pow hS hρ quartetABCD 2
+  simp only [pow_one] at hw1
+  have hδ : ∀ i, Measurable fun p : Sources × Ω' => S.scenarioIndicator i p.1 := fun i =>
+    (S.measurable_scenarioIndicator i).comp measurable_fst
+  have hF23 : Integrable (fun p => (S.scenarioIndicator 2 p.1 + S.scenarioIndicator 3 p.1) *
+      S.variableW ρ p) (sourcesLaw.prod ν) :=
+    hw1.bdd_mul ((hδ 2).add (hδ 3)).aestronglyMeasurable (c := 2) (Filter.Eventually.of_forall
+      fun p => by
+        rw [Real.norm_eq_abs, abs_le]
+        constructor <;> linarith [S.scenarioIndicator_nonneg 2 p.1,
+          S.scenarioIndicator_nonneg 3 p.1, S.scenarioIndicator_le_one 2 p.1,
+          S.scenarioIndicator_le_one 3 p.1])
+  have hF23' : Integrable (fun p => (S.scenarioIndicator 2 p.1 + S.scenarioIndicator 3 p.1) *
+      S.variableW ρ p ^ 2) (sourcesLaw.prod ν) :=
+    hw2.bdd_mul ((hδ 2).add (hδ 3)).aestronglyMeasurable (c := 2) (Filter.Eventually.of_forall
+      fun p => by
+        rw [Real.norm_eq_abs, abs_le]
+        constructor <;> linarith [S.scenarioIndicator_nonneg 2 p.1,
+          S.scenarioIndicator_nonneg 3 p.1, S.scenarioIndicator_le_one 2 p.1,
+          S.scenarioIndicator_le_one 3 p.1])
+  have hsum : ∀ p : Sources × Ω', S.scenarioIndicator 1 p.1 =
+      1 - (S.scenarioIndicator 2 p.1 + S.scenarioIndicator 3 p.1) := fun p => by
+    linarith [S.scenarioIndicator_add p.1]
+  refine ⟨?_, ?_⟩
+  · rw [S.integral_variableX hS hρ, h1]
+    simp_rw [hsum, sub_mul, one_mul]
+    exact (integral_sub hw1 hF23).symm
+  · rw [S.variance_variableX hS hρ, h2]
+    congr 1
+    have e : ∀ p : Sources × Ω', (S.scenarioIndicator 1 p.1 + 2 * S.scenarioIndicator 2 p.1 +
+        2 * S.scenarioIndicator 3 p.1) * S.variableW ρ p ^ 2 = S.variableW ρ p ^ 2 +
+        (S.scenarioIndicator 2 p.1 + S.scenarioIndicator 3 p.1) * S.variableW ρ p ^ 2 := by
+      intro p; rw [hsum]; ring
+    simp_rw [e]
+    exact (integral_add hw2 hF23').symm
 
 /-- **Equations (13) and (14)** (`eq:13`, `eq:14`) under the variable-rate model, balanced tree:
 `E[X_G] = E[(δ₁ + δ₂) w_G(ab|cd)]` and
@@ -161,7 +198,39 @@ theorem eq13_eq14_variable {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree
         ∫ p, (S.scenarioIndicator 1 p.1 + S.scenarioIndicator 2 p.1 +
             2 * S.scenarioIndicator 3 p.1) * S.variableW ρ p ^ 2 ∂(sourcesLaw.prod ν) -
           (∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν)) ^ 2 := by
-  sorry
+  obtain ⟨h1, h2⟩ := supp_sym_variable_balanced S hbal hS hρ
+  have hw1 := S.integrable_variableWeight_pow hS hρ quartetABCD 1
+  have hw2 := S.integrable_variableWeight_pow hS hρ quartetABCD 2
+  simp only [pow_one] at hw1
+  have hδ : Measurable fun p : Sources × Ω' => S.scenarioIndicator 3 p.1 :=
+    (S.measurable_scenarioIndicator 3).comp measurable_fst
+  have hF3 : Integrable (fun p => S.scenarioIndicator 3 p.1 * S.variableW ρ p)
+      (sourcesLaw.prod ν) :=
+    hw1.bdd_mul hδ.aestronglyMeasurable (c := 1) (Filter.Eventually.of_forall fun p => by
+      rw [Real.norm_eq_abs, abs_le]
+      constructor <;> linarith [S.scenarioIndicator_nonneg 3 p.1,
+        S.scenarioIndicator_le_one 3 p.1])
+  have hF3' : Integrable (fun p => S.scenarioIndicator 3 p.1 * S.variableW ρ p ^ 2)
+      (sourcesLaw.prod ν) :=
+    hw2.bdd_mul hδ.aestronglyMeasurable (c := 1) (Filter.Eventually.of_forall fun p => by
+      rw [Real.norm_eq_abs, abs_le]
+      constructor <;> linarith [S.scenarioIndicator_nonneg 3 p.1,
+        S.scenarioIndicator_le_one 3 p.1])
+  have hsum : ∀ p : Sources × Ω', S.scenarioIndicator 1 p.1 + S.scenarioIndicator 2 p.1 =
+      1 - S.scenarioIndicator 3 p.1 := fun p => by
+    linarith [S.scenarioIndicator_add p.1]
+  refine ⟨?_, ?_⟩
+  · rw [S.integral_variableX hS hρ, h1]
+    simp_rw [hsum, sub_mul, one_mul]
+    exact (integral_sub hw1 hF3).symm
+  · rw [S.variance_variableX hS hρ, h2]
+    congr 1
+    have e : ∀ p : Sources × Ω', (S.scenarioIndicator 1 p.1 + S.scenarioIndicator 2 p.1 +
+        2 * S.scenarioIndicator 3 p.1) * S.variableW ρ p ^ 2 = S.variableW ρ p ^ 2 +
+        S.scenarioIndicator 3 p.1 * S.variableW ρ p ^ 2 := by
+      intro p; rw [hsum]; ring
+    simp_rw [e]
+    exact (integral_add hw2 hF3').symm
 
 /-- **The mean under the variable-rate model** (proof of Proposition 3, p. 37 and p. 40, Jensen's
 inequality): `E[X_G]` is at least its value `e^{-λL}(1 - e^{-(1+2λ)f})/(1+2λ)²` under the naive
@@ -169,7 +238,22 @@ model with the mean multiplier `λ`, for both shapes. -/
 theorem prop3_mean_ge (S : QuartetSpeciesTree) (hS : S.IsValid) (hlam : 0 ≤ lam)
     (hρ : IsRateLaw ν ρ lam ε) :
     naiveMean lam S.L S.f ≤ ∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν) := by
-  sorry
+  obtain ⟨f, y₀, la, lb, lc, ld, hcat⟩ | ⟨x₀, y₀, la, lb, lc, ld, hbal⟩ :
+      (∃ f y₀ la lb lc ld, S = .caterpillar f y₀ la lb lc ld) ∨
+        ∃ x₀ y₀ la lb lc ld, S = .balanced x₀ y₀ la lb lc ld := by
+    cases S
+    · exact Or.inl ⟨_, _, _, _, _, _, rfl⟩
+    · exact Or.inr ⟨_, _, _, _, _, _, rfl⟩
+  · rw [(eq11_eq12_variable S hcat hS hρ).1, ← naive_mean S hS hlam, eq11 S hcat hS hlam]
+    exact S.integral_mul_naiveWeight_le hS hρ hlam quartetABCD
+      (S.measurable_scenarioIndicator 1) (S.scenarioIndicator_nonneg 1)
+      (S.scenarioIndicator_le_one 1)
+  · rw [(eq13_eq14_variable S hbal hS hρ).1, ← naive_mean S hS hlam, eq13 S hbal hS hlam]
+    exact S.integral_mul_naiveWeight_le hS hρ hlam quartetABCD
+      (F := fun ω => S.scenarioIndicator 1 ω + S.scenarioIndicator 2 ω)
+      ((S.measurable_scenarioIndicator 1).add (S.measurable_scenarioIndicator 2))
+      (fun ω => add_nonneg (S.scenarioIndicator_nonneg 1 ω) (S.scenarioIndicator_nonneg 2 ω))
+      (fun ω => by linarith [S.scenarioIndicator_add ω, S.scenarioIndicator_nonneg 3 ω])
 
 /-- **The variance under the variable-rate model** (the bound that the proof of Proposition 3
 needs; it replaces the paper's bound by quantiles, pp. 38-42). For `λ > 0`,
@@ -181,7 +265,51 @@ theorem prop3_variance_le (S : QuartetSpeciesTree) (hS : S.IsValid) (hlam : 0 < 
     (hρ : IsRateLaw ν ρ lam ε) :
     variance (S.variableX ρ) (sourcesLaw.prod ν) ≤
       variance (S.naiveX lam) sourcesLaw + ε ^ 2 / lam ^ 2 := by
-  sorry
+  have hF : Measurable fun _ : Sources => (1 : ℝ) := measurable_const
+  have hab := S.integral_mul_variableWeight_sq_le hS hρ hlam quartetABCD hF
+    (fun _ => zero_le_one) (fun _ => le_rfl)
+  have hac := S.integral_mul_variableWeight_sq_le hS hρ hlam quartetACBD hF
+    (fun _ => zero_le_one) (fun _ => le_rfl)
+  simp only [one_mul] at hab hac
+  have hmean := prop3_mean_ge S hS hlam.le hρ
+  have hf0 : 0 ≤ S.f := by
+    cases S <;> simp only [IsValid, QuartetSpeciesTree.f] at hS ⊢ <;> linarith
+  have hNM0 : 0 ≤ naiveMean lam S.L S.f := by
+    rw [naiveMean_eq]; exact mul_nonneg (exp_pos _).le (naiveMeanCore_nonneg hlam.le hf0)
+  have hn1 := S.integrable_mul_naiveWeight_pow hS hlam.le quartetABCD hF (fun _ => zero_le_one)
+    (fun _ => le_rfl) 2
+  have hn2 := S.integrable_mul_naiveWeight_pow hS hlam.le quartetACBD hF (fun _ => zero_le_one)
+    (fun _ => le_rfl) 2
+  simp only [one_mul] at hn1 hn2
+  have hSM : naiveSecondMoment lam S.L S.f =
+      ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetABCD ^ 2 ∂sourcesLaw +
+        ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetACBD ^ 2 ∂sourcesLaw := by
+    rw [← naive_second_moment S hS hlam.le, ← integral_add hn1 hn2]
+    congr 1
+    funext ω
+    exact S.naiveX_sq hS lam ω
+  have hd1 := S.integrable_mul_delta quartetABCD hF (fun _ => zero_le_one) (fun _ => le_rfl)
+  have hd2 := S.integrable_mul_delta quartetACBD hF (fun _ => zero_le_one) (fun _ => le_rfl)
+  simp only [one_mul] at hd1 hd2
+  have hδ : ∫ ω, (S.geneTree ω).toGeneTreeData.delta quartetABCD ∂sourcesLaw +
+      ∫ ω, (S.geneTree ω).toGeneTreeData.delta quartetACBD ∂sourcesLaw ≤ 1 := by
+    rw [← integral_add hd1 hd2]
+    calc _ ≤ ∫ _ω, (1 : ℝ) ∂sourcesLaw := by
+          refine integral_mono (hd1.add hd2) (integrable_const 1) fun ω => ?_
+          have h := delta_mul_delta_eq_zero (S.geneTree ω).toGeneTreeData
+            ((S.geneTree_isValid hS).1 ω).2
+          have h1 := delta_le_one (S.geneTree ω).toGeneTreeData quartetABCD
+          have h2 := delta_le_one (S.geneTree ω).toGeneTreeData quartetACBD
+          have h3 := delta_nonneg (S.geneTree ω).toGeneTreeData quartetABCD
+          have h4 := delta_nonneg (S.geneTree ω).toGeneTreeData quartetACBD
+          simp only
+          nlinarith
+      _ = 1 := by simp
+  have hsq : naiveMean lam S.L S.f ^ 2 ≤ (∫ p, S.variableX ρ p ∂(sourcesLaw.prod ν)) ^ 2 :=
+    pow_le_pow_left₀ hNM0 hmean 2
+  have hc : 0 ≤ ε ^ 2 / lam ^ 2 := by positivity
+  rw [S.variance_variableX hS hρ, naive_variance S hS hlam.le, hSM]
+  nlinarith
 
 end Identities
 
