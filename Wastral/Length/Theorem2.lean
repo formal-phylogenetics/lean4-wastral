@@ -546,7 +546,10 @@ theorem theorem2_naive_gap {lam L c₁ c₂ : ℝ} (hlam : 0 < lam) (hL : 0 ≤ 
 /-- **Theorem 2** (`thm:2`) under the conditions of Proposition 2 (the naive model with multiplier
 `λ ≥ 0`). For every `c₁ > 0` and `c₂`, there is `f₀ > 0` such that for every species tree with
 `L(S) = L` and `0 < f < f₀`, and every number `k` of independent gene trees with
-`c₁/f² ≤ k ≤ c₂/f²`, `P(∑ w_G(ab|cd) ≤ ∑ w_G(ac|bd)) ≤ P(∑ δ_G(ab|cd) ≤ ∑ δ_G(ac|bd))`. -/
+`c₁/f² ≤ k ≤ c₂/f²`, `P(∑ w_G(ab|cd) ≤ ∑ w_G(ac|bd)) ≤ P(∑ δ_G(ab|cd) ≤ ∑ δ_G(ac|bd))`.
+Departure from the paper: for `λ = 0` the paper's argument does not apply, since the gap between
+the standardized means vanishes; the length weights are then the unweighted ones and the two
+probabilities are equal. -/
 theorem theorem2_naive {lam L c₁ c₂ : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤ L) (hc₁ : 0 < c₁) :
     ∃ f₀ > 0, ∀ S : QuartetSpeciesTree, S.IsValid → S.L = L → 0 < S.f → S.f < f₀ →
       ∀ k : ℕ, c₁ / S.f ^ 2 ≤ k → (k : ℝ) ≤ c₂ / S.f ^ 2 →
@@ -630,7 +633,9 @@ theorem theorem2_variable_gap {lam L c₁ c₂ : ℝ} (hlam : 0 < lam) (hL : 0 �
 /-- **Theorem 2** (`thm:2`) under the conditions of Proposition 3, with the proof's `ε`
 (`proofEps`): the variable-rate model with any random rate field whose multipliers have mean
 `λ ≥ 0` and variance at most `ε²`, drawn independently for each gene. The printed `ε` makes the
-theorem false (`theorem2_printed_false`). -/
+theorem false (`theorem2_printed_false`). Departure from the paper: for `λ = 0`, where the paper's
+gap vanishes, the rates vanish almost surely, the length weights are the unweighted ones and the
+two probabilities are equal. -/
 theorem theorem2_variable {lam L c₁ c₂ : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤ L) (hc₁ : 0 < c₁) :
     ∃ f₀ > 0, ∀ S : QuartetSpeciesTree, S.IsValid → S.L = L → 0 < S.f → S.f < f₀ →
       ∀ (Ω' : Type u) [MeasurableSpace Ω'] (ν : Measure Ω') [IsProbabilityMeasure ν]
@@ -653,7 +658,8 @@ theorem theorem2_variable {lam L c₁ c₂ : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤
 
 /-- **Theorem 2** (`thm:2`) for the paper's segment model, with the proof's `ε`: the multipliers
 `Λ D n` of the segments (the branches cut at the heights `cuts D`) jointly drawn from any law under
-which each has mean `λ ≥ 0` and variance at most `ε²`. -/
+which each has mean `λ ≥ 0` and variance at most `ε²`. Departure from the paper: the case `λ = 0`,
+as in `theorem2_variable`. -/
 theorem theorem2_segment {lam L c₁ c₂ : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤ L) (hc₁ : 0 < c₁) :
     ∃ f₀ > 0, ∀ S : QuartetSpeciesTree, S.IsValid → S.L = L → 0 < S.f → S.f < f₀ →
       ∀ (Ω' : Type u) [MeasurableSpace Ω'] (ν : Measure Ω') [IsProbabilityMeasure ν]

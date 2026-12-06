@@ -350,7 +350,8 @@ theorem prop3_mean_ge (S : QuartetSpeciesTree) (hS : S.IsValid) (hlam : 0 ≤ la
       (fun ω => by linarith [S.scenarioIndicator_add ω, S.scenarioIndicator_nonneg 3 ω])
 
 /-- **The variance under the variable-rate model** (the bound that the proof of Proposition 3
-needs; it replaces the paper's bound by quantiles, pp. 38-42). For `λ > 0`,
+needs). Departure from the paper: it replaces the paper's bound by quantiles and Chebyshev's
+inequality (pp. 38-42), whose last steps are wrong (E7). For `λ > 0`,
 `Var[X_G] ≤ Var_naive[X_G] + ε²/λ²`, where `Var_naive` is the variance under the naive model with
 multiplier `λ`. Given the coalescent, the SU length `s` of the two cherry paths has mean `λ` times
 their CU length `l` and standard deviation at most `ε l`, so
@@ -604,9 +605,11 @@ multiplier `λ ≥ 0`, for random rate fields whose multipliers have mean `λ` a
 * `E[X_G]/sqrt(Var[X_G]) ≥ sqrt(3/2)(1 - 4λ²/(1+4λ)²)^{-1/2} f + O(f²)` (`prop3Const`), uniformly
   over these species trees and laws.
 
-The printed `ε² = (e^{-λL}/C)(…)³` makes the statement false (`prop3_printed_false`, E7). The
-variance bound it rests on is `prop3_variance_le`, in place of the paper's bound by quantiles (see
-the module docstring). -/
+The printed `ε² = (e^{-λL}/C)(…)³` makes the statement false (`prop3_printed_false`, E7).
+Departure from the paper: the variance is bounded by `prop3_variance_le`,
+`Var[X_G] ≤ Var_naive[X_G] + ε²/λ²`, in place of the paper's bound through comonotone quantiles and
+Chebyshev's inequality (pp. 38-42), whose last steps are wrong and do not reach the constant for
+small `λ` (E7). The bound on the mean is the paper's (Jensen's inequality). -/
 theorem prop3 {lam L : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤ L) :
     (∃ c₁ > 0, ∃ c₂ > 0, ∃ f₀ > 0, ∀ S : QuartetSpeciesTree, S.IsValid → S.L = L → 0 < S.f →
       S.f < f₀ → ∀ (Ω' : Type u) [MeasurableSpace Ω'] (ν : Measure Ω') [IsProbabilityMeasure ν]
@@ -745,7 +748,8 @@ theorem prop3 {lam L : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤ L) :
 
 /-- **Proposition 3** (`prop:3`) for the paper's segment model, with the proof's `ε`: the
 multipliers `Λ D n` of the segments of the species tree's branches (cut at the heights `cuts D`)
-are jointly drawn from any law under which each has mean `λ` and variance at most `ε²`. -/
+are jointly drawn from any law under which each has mean `λ` and variance at most `ε²`. Departure
+from the paper: as in `prop3`, the variance is bounded by `prop3_variance_le`. -/
 theorem prop3_segment {lam L : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤ L) :
     (∃ c₁ > 0, ∃ c₂ > 0, ∃ f₀ > 0, ∀ S : QuartetSpeciesTree, S.IsValid → S.L = L → 0 < S.f →
       S.f < f₀ → ∀ (Ω' : Type u) [MeasurableSpace Ω'] (ν : Measure Ω') [IsProbabilityMeasure ν]
