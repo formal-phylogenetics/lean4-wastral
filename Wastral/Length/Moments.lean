@@ -1673,6 +1673,216 @@ theorem naive_variance (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ} (hl
     ← naive_mean S hS hlam]
   rfl
 
+/-! ### The expectations of the length weights for every multiplier -/
+
+/-- The expectation of the density integrand of a power of the length weight, unbalanced case. -/
+theorem cat_integral_coalescesFirst_expH {f y₀ la lb lc ld : ℝ}
+    (hS : (caterpillar f y₀ la lb lc ld).IsValid) (P : ℝ → Prop) [DecidablePred P]
+    (hPm : MeasurableSet {x | P x}) (hP0 : ∀ x, P x → 0 ≤ x) {κ : ℝ} (hκ : 0 ≤ κ) :
+    ∫ ω, (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+      expH P κ (caterpillar f y₀ la lb lc ld).L ((caterpillar f y₀ la lb lc ld).heightAB ω)
+        ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) ∂sourcesLaw =
+      ∫ a, (if a < f then expAvg (expH P κ (caterpillar f y₀ la lb lc ld).L) a else 0)
+          ∂expMeasure 1 +
+        exp (-f) * (1 / 3 * ∫ c, (if c < y₀ then
+          expAvg (expH P κ (caterpillar f y₀ la lb lc ld).L) (f + c) else 0) ∂expMeasure 3) +
+        exp (-f) * exp (-(3 * y₀)) * (1 / 6 * ∫ g, expAvg (shiftedH
+          (expH P κ (caterpillar f y₀ la lb lc ld).L) (f + y₀)) g ∂expMeasure 6) := by
+  have hS' := hS
+  obtain ⟨hf, hy, hla, hlb, hlc, hld⟩ := hS'
+  have hL : 0 ≤ (caterpillar f y₀ la lb lc ld).L := by
+    simp only [QuartetSpeciesTree.L]; linarith
+  rw [supp_fX_caterpillar _ rfl hS _ (measurable_expH hPm) ⟨1, abs_expH_le hκ hL hP0⟩,
+    integral_density_caterpillar_eq_normal (measurable_expH hPm) (abs_expH_le hκ hL hP0) hf hy]
+
+/-- `E[δ₂ w^m]` for the caterpillar, for every multiplier. -/
+theorem cat_integral_scenario_two {f y₀ la lb lc ld : ℝ}
+    (hS : (caterpillar f y₀ la lb lc ld).IsValid) {lam : ℝ} (hlam : 0 ≤ lam) {m : ℕ}
+    (hm0 : m ≠ 0) :
+    ∫ ω, (caterpillar f y₀ la lb lc ld).scenarioIndicator 2 ω *
+        (caterpillar f y₀ la lb lc ld).naiveW lam ω ^ m ∂sourcesLaw =
+      (1 - exp (-((3 + 2 * (m * lam)) * y₀))) *
+        exp (-((1 + 2 * (m * lam)) * f) - m * lam * (caterpillar f y₀ la lb lc ld).L) /
+        ((1 + 2 * (m * lam)) * (3 + 2 * (m * lam))) := by
+  have hS' := hS
+  obtain ⟨hf, hy, -⟩ := hS'
+  have hκ : (0 : ℝ) ≤ m * lam := by positivity
+  rw [integral_congr_ae (ae_posClocks.mono fun ω hω =>
+      (cat_scenario_mul_pow hS hω lam hm0).2.1),
+    cat_integral_coalescesFirst_expH hS (fun x => f ≤ x ∧ x < f + y₀)
+      (measurableSet_Ici.inter measurableSet_Iio) (fun x h => by linarith [h.1]) hκ,
+    normal_expH_two hκ hy]
+
+/-- `E[δ₃ w^m]` for the caterpillar, for every multiplier: twice the part where `a, b` coalesce
+first. -/
+theorem cat_integral_scenario_three {f y₀ la lb lc ld : ℝ}
+    (hS : (caterpillar f y₀ la lb lc ld).IsValid) {lam : ℝ} (hlam : 0 ≤ lam) {m : ℕ}
+    (hm0 : m ≠ 0) :
+    ∫ ω, (caterpillar f y₀ la lb lc ld).scenarioIndicator 3 ω *
+        (caterpillar f y₀ la lb lc ld).naiveW lam ω ^ m ∂sourcesLaw =
+      2 * (exp (-((1 + 2 * (m * lam)) * f) - (3 + 2 * (m * lam)) * y₀ -
+        m * lam * (caterpillar f y₀ la lb lc ld).L) /
+        ((1 + 2 * (m * lam)) * (6 + 4 * (m * lam)))) := by
+  have hS' := hS
+  obtain ⟨hf, hy, hla, hlb, hlc, hld⟩ := hS'
+  have hL : 0 ≤ (caterpillar f y₀ la lb lc ld).L := by
+    simp only [QuartetSpeciesTree.L]; linarith
+  have hκ : (0 : ℝ) ≤ m * lam := by positivity
+  set S := caterpillar f y₀ la lb lc ld with hSdef
+  set A : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {0, 1} then
+    expH (fun x => f + y₀ ≤ x) (m * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
+  set B : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {2, 3} then
+    expH (fun x => f + y₀ ≤ x) (m * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
+  have hsum : ∀ ω, PosClocks ω → S.scenarioIndicator 3 ω * S.naiveW lam ω ^ m = A ω + B ω :=
+    fun ω hω => (cat_scenario_mul_pow hS hω lam hm0).2.2
+  have iA : Integrable A sourcesLaw := integrable_of_ae_abs_le
+    (aestronglyMeasurable_cat_coalescesFirst hS (measurable_expH measurableSet_Ici)) 1
+    (Filter.Eventually.of_forall fun ω => by
+      simp only [A]
+      split_ifs
+      · exact abs_expH_le hκ hL (fun x h => by linarith) _ _
+      · simp)
+  have i3 : Integrable (fun ω => S.scenarioIndicator 3 ω * S.naiveW lam ω ^ m) sourcesLaw :=
+    (integrable_scenario_mul_naiveW hS hlam 0 0 1 m).congr
+      (Filter.Eventually.of_forall fun ω => by simp)
+  have iB : Integrable B sourcesLaw := (i3.sub iA).congr
+    (ae_posClocks.mono fun ω hω => by simp only [Pi.sub_apply, hsum ω hω]; ring)
+  rw [integral_congr_ae (ae_posClocks.mono hsum), integral_add iA iB]
+  simp only [A, B]
+  rw [cat_deep_symm hS, cat_integral_coalescesFirst_expH hS (fun x => f + y₀ ≤ x)
+    measurableSet_Ici (fun x h => by linarith) hκ, normal_expH_three hκ hy]
+  ring
+
+/-- `E[δ₃ w^m]` for the balanced tree, for every multiplier. -/
+theorem bal_integral_scenario_three {x₀ y₀ la lb lc ld : ℝ}
+    (hS : (balanced x₀ y₀ la lb lc ld).IsValid) {lam : ℝ} (hlam : 0 ≤ lam) {m : ℕ}
+    (hm0 : m ≠ 0) :
+    ∫ ω, (balanced x₀ y₀ la lb lc ld).scenarioIndicator 3 ω *
+        (balanced x₀ y₀ la lb lc ld).naiveW lam ω ^ m ∂sourcesLaw =
+      2 * (exp (-x₀) * exp (-y₀) *
+        exp (-(m * lam * (2 * x₀ + 2 * y₀ + (balanced x₀ y₀ la lb lc ld).L))) /
+        ((1 + 2 * (m * lam)) * (6 + 4 * (m * lam)))) := by
+  have hS' := hS
+  obtain ⟨hx, hy, hla, hlb, hlc, hld⟩ := hS'
+  have hL : 0 ≤ (balanced x₀ y₀ la lb lc ld).L := by
+    simp only [QuartetSpeciesTree.L]; linarith
+  have hκ : (0 : ℝ) ≤ m * lam := by positivity
+  have := isProbabilityMeasure_expMeasure (r := 1) one_pos
+  have := isProbabilityMeasure_expMeasure (r := 6) (by norm_num)
+  set S := balanced x₀ y₀ la lb lc ld with hSdef
+  have hdp : ∀ κ : ℝ, 0 ≤ κ →
+      ∫ ω, (if (S.geneTree ω).CoalescesFirst {0, 1} ∧ x₀ ≤ S.heightAB ω ∧ y₀ ≤ S.heightCD ω then
+        expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ S.L (S.heightAB ω) (S.heightCD ω) else 0)
+        ∂sourcesLaw =
+      exp (-x₀) * exp (-y₀) * exp (-(κ * (2 * x₀ + 2 * y₀ + S.L))) /
+        ((1 + 2 * κ) * (6 + 4 * κ)) := by
+    intro κ hκ
+    rw [supp_fX_balanced_deep S rfl hS _ (measurable_expH2 ((measurableSet_le measurable_const
+      measurable_fst).inter (measurableSet_le measurable_const measurable_snd)) κ S.L)
+      ⟨1, abs_expH2_le hκ hL (fun x y h => h)⟩, integral_density_balanced_deep]
+    have : ∫ g, expAvg (deepH (expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ S.L) x₀ y₀) g ∂expMeasure 6 =
+        exp (-(κ * (2 * x₀ + 2 * y₀ + S.L))) / (1 + 2 * κ) *
+          ∫ g, exp (-(4 * κ * g)) ∂expMeasure 6 := by
+      rw [← integral_const_mul]
+      refine integral_congr_ae ?_
+      filter_upwards [ae_nonneg_expMeasure 6] with g hg
+      have : ∫ z, deepH (expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ S.L) x₀ y₀ g z ∂expMeasure 1 =
+          ∫ z, exp (-(κ * (2 * x₀ + 2 * y₀ + S.L))) * exp (-(4 * κ * g)) * exp (-(2 * κ * z))
+            ∂expMeasure 1 := by
+        refine integral_congr_ae ?_
+        filter_upwards [ae_nonneg_expMeasure 1] with z hz
+        simp only [deepH, expH2]
+        rw [ite_eq_left ⟨by linarith, by linarith⟩, ← exp_add, ← exp_add]
+        ring_nf
+      rw [expAvg, this, integral_const_mul, integral_exp_neg_mul_expMeasure one_pos (by linarith)]
+      ring
+    rw [this, integral_exp_neg_mul_expMeasure (by norm_num) (by linarith)]
+    field_simp
+  set A : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {0, 1} ∧
+      x₀ ≤ S.heightAB ω ∧ y₀ ≤ S.heightCD ω then
+    expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) (m * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
+  set B : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {2, 3} ∧
+      x₀ ≤ S.heightAB ω ∧ y₀ ≤ S.heightCD ω then
+    expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) (m * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
+  have hsum : ∀ ω, PosClocks ω → S.scenarioIndicator 3 ω * S.naiveW lam ω ^ m = A ω + B ω :=
+    fun ω hω => (bal_scenario_mul_pow hS hω lam hm0).2.2
+  have iA : Integrable A sourcesLaw := integrable_of_ae_abs_le
+    (aestronglyMeasurable_bal_deep hS (measurable_expH2 ((measurableSet_le measurable_const
+      measurable_fst).inter (measurableSet_le measurable_const measurable_snd)) _ _)) 1
+    (Filter.Eventually.of_forall fun ω => by
+      simp only [A]
+      split_ifs
+      · exact abs_expH2_le hκ hL (fun x y h => h) _ _
+      · simp)
+  have i3 : Integrable (fun ω => S.scenarioIndicator 3 ω * S.naiveW lam ω ^ m) sourcesLaw :=
+    (integrable_scenario_mul_naiveW hS hlam 0 0 1 m).congr
+      (Filter.Eventually.of_forall fun ω => by simp)
+  have iB : Integrable B sourcesLaw := (i3.sub iA).congr
+    (ae_posClocks.mono fun ω hω => by simp only [Pi.sub_apply, hsum ω hω]; ring)
+  rw [integral_congr_ae (ae_posClocks.mono hsum), integral_add iA iB]
+  simp only [A, B]
+  rw [bal_deep_symm hS, hdp _ hκ]
+  ring
+
+/-- `G(λ) = e^{-(1+2λ)f - λL}/((1+2λ)(3+2λ))`: the expectation of the length weight of `ac|bd`
+(and of `ad|bc`) under the naive model, for both shapes. -/
+def naiveAltWeight (lam L f : ℝ) : ℝ :=
+  exp (-((1 + 2 * lam) * f) - lam * L) / ((1 + 2 * lam) * (3 + 2 * lam))
+
+/-- **The expectation of the length weight of `ac|bd`** under the naive model, for every
+multiplier. -/
+theorem integral_weight_acbd (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ}
+    (hlam : 0 ≤ lam) :
+    ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetACBD ∂sourcesLaw =
+      naiveAltWeight lam S.L S.f := by
+  cases S with
+  | caterpillar f y₀ la lb lc ld =>
+    rw [(supp_sym_caterpillar _ rfl hS hlam).1]
+    have h := integral_scenario_mul_naiveW hS hlam 0 1 1 1
+    simp only [zero_mul, zero_add, one_mul, pow_one] at h
+    rw [h]
+    have h2 := cat_integral_scenario_two hS hlam one_ne_zero
+    have h3 := cat_integral_scenario_three hS hlam one_ne_zero
+    simp only [pow_one, Nat.cast_one, one_mul] at h2 h3
+    rw [h2, h3, naiveAltWeight]
+    simp only [QuartetSpeciesTree.f]
+    rw [show -((1 + 2 * lam) * f) - (3 + 2 * lam) * y₀ - lam * (caterpillar f y₀ la lb lc ld).L =
+      -((1 + 2 * lam) * f) - lam * (caterpillar f y₀ la lb lc ld).L + -((3 + 2 * lam) * y₀) by
+      ring, exp_add]
+    field_simp
+    ring
+  | balanced x₀ y₀ la lb lc ld =>
+    rw [(supp_sym_balanced _ rfl hS hlam).1]
+    have h3 := bal_integral_scenario_three hS hlam one_ne_zero
+    simp only [pow_one, Nat.cast_one, one_mul] at h3
+    rw [h3, naiveAltWeight]
+    simp only [QuartetSpeciesTree.f]
+    rw [show -((1 + 2 * lam) * (x₀ + y₀)) - lam * (balanced x₀ y₀ la lb lc ld).L =
+      -x₀ + -y₀ + -(lam * (2 * x₀ + 2 * y₀ + (balanced x₀ y₀ la lb lc ld).L)) by ring,
+      exp_add, exp_add]
+    field_simp
+    ring
+
+/-- **The expectation of the length weight of `ad|bc`** under the naive model, for every
+multiplier: the same as that of `ac|bd` (`alternatives_identDistrib`). -/
+theorem integral_weight_adbc (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ}
+    (hlam : 0 ≤ lam) :
+    ∫ ω, (S.naiveGeneTree lam ω).weightLength quartetADBC ∂sourcesLaw =
+      naiveAltWeight lam S.L S.f := by
+  rw [← integral_weight_acbd S hS hlam]
+  have := (alternatives_identDistrib S hS hlam).comp measurable_snd
+  exact this.integral_eq.symm
+
+/-- **The expectation of the length weight of `ab|cd`** under the naive model, for every
+multiplier. -/
+theorem integral_naiveW (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ} (hlam : 0 ≤ lam) :
+    ∫ ω, S.naiveW lam ω ∂sourcesLaw = naiveMean lam S.L S.f + naiveAltWeight lam S.L S.f := by
+  rw [← naive_mean S hS hlam, ← integral_weight_acbd S hS hlam]
+  simp only [naiveX_eq]
+  rw [integral_sub (by simpa using integrable_naiveW_pow hS hlam 1)
+    (by simpa using integrable_weight_acbd_pow hS hlam 1)]
+  ring
+
 /-! ### The moments of `Y_G` (`thm2:Y`) -/
 
 /-- The number `δ_G(s)` is the length weight of `s` with all lengths multiplied by `0`. -/
