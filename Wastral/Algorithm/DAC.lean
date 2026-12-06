@@ -126,7 +126,80 @@ theorem agrees_iff_edgesOf_eq {R H : Finset (Finset X)} {C : Finset X}
 has `2m - 3` edges. -/
 theorem card_edgesOf {R : Finset (Finset X)} {C : Finset X} (hR : IsBinaryClusterTree univ C R)
     (hC : 2 ≤ C.card) : (edgesOf R C).card = 2 * C.card - 3 := by
-  sorry
+  cases hR with
+  | leaf x => simp at hC
+  | @node A B RA RB _ _ hAB hRA hRB =>
+    have hAne := hRA.nonempty A hRA.self_mem
+    have hBne := hRB.nonempty B hRB.self_mem
+    have hdisj : Disjoint RA RB := disjoint_left.2 fun U hUA hUB => by
+      obtain ⟨x, hx⟩ := hRA.nonempty U hUA
+      exact disjoint_left.1 hAB (hRA.subset U hUA hx) (hRB.subset U hUB hx)
+    have hnot : A ∪ B ∉ RA ∪ RB := by
+      intro hm
+      rcases mem_union.1 hm with hm | hm
+      · obtain ⟨y, hy⟩ := hBne
+        exact disjoint_left.1 hAB (hRA.subset _ hm (mem_union_right _ hy)) hy
+      · obtain ⟨y, hy⟩ := hAne
+        exact disjoint_left.1 hAB hy (hRB.subset _ hm (mem_union_left _ hy))
+    have hAB' : A ≠ B := by
+      rintro rfl
+      obtain ⟨x, hx⟩ := hAne
+      exact disjoint_left.1 hAB hx hx
+    have hsub : ∀ U ∈ RA ∪ RB, U ⊆ A ∨ U ⊆ B := fun U hU => by
+      rcases mem_union.1 hU with hU | hU
+      · exact Or.inl (hRA.subset U hU)
+      · exact Or.inr (hRB.subset U hU)
+    have hcA : (A ∪ B) \ A = B := by
+      rw [union_sdiff_left, sdiff_eq_self_of_disjoint hAB.symm]
+    have hcB : (A ∪ B) \ B = A := by
+      rw [union_sdiff_right, sdiff_eq_self_of_disjoint hAB]
+    set f : Finset X → Finset (Finset X) := fun U => {U, (A ∪ B) \ U}
+    have hfAB : f A = f B := by
+      simp only [f, hcA, hcB]
+      exact pair_comm _ _
+    have himg : (RA ∪ RB).image f = ((RA ∪ RB).erase B).image f := by
+      refine Subset.antisymm (fun e he => ?_) (image_subset_image (erase_subset _ _))
+      obtain ⟨U, hU, rfl⟩ := mem_image.1 he
+      by_cases hUB : U = B
+      · subst hUB
+        rw [← hfAB]
+        exact mem_image_of_mem _ (mem_erase.2 ⟨hAB', mem_union_left _ hRA.self_mem⟩)
+      · exact mem_image_of_mem _ (mem_erase.2 ⟨hUB, hU⟩)
+    have hinj : Set.InjOn f ((RA ∪ RB).erase B : Set (Finset X)) := by
+      intro U hU V hV hUV
+      simp only [coe_erase, Set.mem_sdiff, mem_coe, Set.mem_singleton_iff] at hU hV
+      have hUV' := congrArg (fun s : Finset (Finset X) => (s : Set (Finset X))) hUV
+      simp only [f, coe_pair] at hUV'
+      rcases Set.pair_eq_pair_iff.1 hUV' with ⟨h, -⟩ | ⟨hU', hV'⟩
+      · exact h
+      · exfalso
+        rcases hsub U hU.1 with hUA | hUB
+        · rcases hsub V hV.1 with hVA | hVB
+          · obtain ⟨y, hy⟩ := hBne
+            have : y ∈ V := by rw [← hV']; exact mem_sdiff.2 ⟨mem_union_right _ hy,
+              fun h => disjoint_left.1 hAB (hUA h) hy⟩
+            exact disjoint_left.1 hAB (hVA this) hy
+          · apply hV.2
+            refine Subset.antisymm hVB fun y hy => ?_
+            rw [← hV']
+            exact mem_sdiff.2 ⟨mem_union_right _ hy, fun h => disjoint_left.1 hAB (hUA h) hy⟩
+        · rcases hsub V hV.1 with hVA | hVB
+          · apply hU.2
+            refine Subset.antisymm hUB fun y hy => ?_
+            by_contra hyU
+            have : y ∈ V := by rw [← hV']; exact mem_sdiff.2 ⟨mem_union_right _ hy, hyU⟩
+            exact disjoint_left.1 hAB (hVA this) hy
+          · obtain ⟨y, hy⟩ := hAne
+            have : y ∈ V := by rw [← hV']; exact mem_sdiff.2 ⟨mem_union_left _ hy,
+              fun h => disjoint_left.1 hAB hy (hUB h)⟩
+            exact disjoint_left.1 hAB hy (hVB this)
+    have hA := card_add_one_of_isBinaryClusterTree hRA
+    have hB := card_add_one_of_isBinaryClusterTree hRB
+    have hBmem : B ∈ RA ∪ RB := mem_union_right _ hRB.self_mem
+    unfold edgesOf
+    rw [erase_insert hnot, himg, card_image_of_injOn hinj, card_erase_of_mem hBmem,
+      card_union_of_disjoint hdisj, card_union_of_disjoint hAB]
+    omega
 
 /-- **The merge** (`dac:merge`): "All trees in `{S_e : e ∈ E_{S_i}}` induce the same scaffold tree
 `S_i` on their shared taxa. Thus, they can be easily merged into a uniquely defined tree `S'_i`."
@@ -301,11 +374,112 @@ def roundsProb (n r : ℕ) (E : (Fin r → Finset (Fin n)) → Prop) : ℝ :=
   ∑ Ti ∈ univ.filter E,
     ∏ i, (1 / Real.sqrt n) ^ (Ti i).card * (1 - 1 / Real.sqrt n) ^ (n - (Ti i).card)
 
+/-- The probability `1 / √n` of keeping a species is at most `1`. -/
+theorem one_div_sqrt_le_one (n : ℕ) : 1 / Real.sqrt n ≤ 1 := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  · have hs : 1 ≤ Real.sqrt n := by
+      rw [Real.le_sqrt zero_le_one (Nat.cast_nonneg _), one_pow]
+      exact_mod_cast hn
+    rw [div_le_one (by linarith)]
+    exact hs
+
+/-- The probability that the subsample misses the species of `D` is `(1 - 1/√n)^|D|`. -/
+theorem subsampleProb_disjoint (n : ℕ) (D : Finset (Fin n)) :
+    subsampleProb n (fun T => Disjoint D T) = (1 - 1 / Real.sqrt n) ^ D.card := by
+  unfold subsampleProb
+  set p := 1 / Real.sqrt n
+  refine (sum_congr (s₂ := Dᶜ.powerset) ?_ fun _ _ => rfl).trans ?_
+  · ext T
+    simp [subset_compl_iff_disjoint_left]
+  have hn : n = D.card + Dᶜ.card := by
+    rw [card_compl, Fintype.card_fin]
+    have := card_le_univ D
+    rw [Fintype.card_fin] at this
+    omega
+  calc ∑ T ∈ Dᶜ.powerset, p ^ T.card * (1 - p) ^ (n - T.card)
+      = ∑ T ∈ Dᶜ.powerset, (1 - p) ^ D.card * (p ^ T.card * (1 - p) ^ (Dᶜ.card - T.card)) := by
+        refine sum_congr rfl fun T hT => ?_
+        have hT' := card_le_card (mem_powerset.1 hT)
+        rw [show n - T.card = D.card + (Dᶜ.card - T.card) by omega, pow_add]
+        ring
+    _ = (1 - p) ^ D.card := by
+        rw [← mul_sum, sum_pow_mul_eq_add_pow]
+        simp
+
 /-- A subsample has fewer than four species with positive probability, for every number of
 species: Theorem 6 needs its hypothesis `hTi`, and Algorithm S3 fails with positive probability on
 any fixed set of species. -/
 theorem subsampleProb_card_lt_four_pos (n : ℕ) : 0 < subsampleProb n fun T => T.card < 4 := by
-  sorry
+  unfold subsampleProb
+  have hp1 := one_div_sqrt_le_one n
+  apply sum_pos'
+  · intro T _
+    have : 0 ≤ 1 - 1 / Real.sqrt n := by linarith
+    positivity
+  · rcases lt_or_ge n 2 with hn | hn
+    · refine ⟨univ, by simp; omega, ?_⟩
+      obtain _ | _ | n := n
+      · simp
+      · simp
+      · omega
+    · refine ⟨∅, by simp, ?_⟩
+      have hs : 1 < Real.sqrt n := by
+        rw [Real.lt_sqrt zero_le_one, one_pow]
+        exact_mod_cast hn
+      have : 1 / Real.sqrt n < 1 := by
+        rw [div_lt_one (by linarith)]
+        exact hs
+      simp only [card_empty, pow_zero, one_mul, Nat.sub_zero]
+      have : 0 < 1 - 1 / Real.sqrt n := by linarith
+      positivity
+
+/-- The probability of an event of the subsample is monotone in the event. -/
+theorem subsampleProb_mono (n : ℕ) {E F : Finset (Fin n) → Prop} (h : ∀ T, E T → F T) :
+    subsampleProb n E ≤ subsampleProb n F := by
+  unfold subsampleProb
+  have hq0 : 0 ≤ 1 - 1 / Real.sqrt n := by have := one_div_sqrt_le_one n; linarith
+  refine sum_le_sum_of_subset_of_nonneg (fun T hT => ?_) fun T _ _ => by positivity
+  simp only [mem_filter, mem_univ, true_and] at hT ⊢
+  exact h T hT
+
+/-- The union bound over the subsample: the probability that it misses one of the sets `D i`,
+`i ∈ P`, each of at least `m` species, is at most `|P| (1 - 1/√n)^m`. -/
+theorem subsampleProb_exists_disjoint_le (n : ℕ) {ι : Type*} (P : Finset ι)
+    (D : ι → Finset (Fin n)) (m : ℕ) (hm : ∀ i ∈ P, m ≤ (D i).card) :
+    subsampleProb n (fun T => ∃ i ∈ P, Disjoint (D i) T) ≤
+      P.card * (1 - 1 / Real.sqrt n) ^ m := by
+  have hq0 : 0 ≤ 1 - 1 / Real.sqrt n := by have := one_div_sqrt_le_one n; linarith
+  have hq1 : 1 - 1 / Real.sqrt n ≤ 1 := by
+    have : 0 ≤ 1 / Real.sqrt n := by positivity
+    linarith
+  have hw : ∀ T : Finset (Fin n),
+      0 ≤ (1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card) := fun T => by
+    positivity
+  have hdisj : ∀ i, subsampleProb n (fun T => Disjoint (D i) T) =
+      ∑ T, if Disjoint (D i) T then
+        (1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card) else 0 := by
+    intro i
+    rw [subsampleProb, sum_filter]
+    convert rfl
+  calc subsampleProb n (fun T => ∃ i ∈ P, Disjoint (D i) T)
+      ≤ ∑ T, ∑ i ∈ P, if Disjoint (D i) T then
+          (1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card) else 0 := by
+        rw [subsampleProb, sum_filter]
+        refine sum_le_sum fun T _ => ?_
+        split_ifs with hT
+        · obtain ⟨i, hi, hD⟩ := hT
+          refine le_trans (le_of_eq ?_) (single_le_sum (f := fun i => if Disjoint (D i) T then
+            (1 / Real.sqrt n) ^ T.card * (1 - 1 / Real.sqrt n) ^ (n - T.card) else 0)
+            (fun j _ => by split_ifs; exacts [hw T, le_rfl]) hi)
+          simp only [hD, ite_true]
+        · exact sum_nonneg fun j _ => by split_ifs; exacts [hw T, le_rfl]
+    _ = ∑ i ∈ P, (1 - 1 / Real.sqrt n) ^ (D i).card := by
+        rw [sum_comm]
+        exact sum_congr rfl fun i _ => by rw [← hdisj, subsampleProb_disjoint]
+    _ ≤ ∑ _i ∈ P, (1 - 1 / Real.sqrt n) ^ m :=
+        sum_le_sum fun i hi => pow_le_pow_of_le_one hq0 hq1 (hm i hi)
+    _ = P.card * (1 - 1 / Real.sqrt n) ^ m := by rw [sum_const, nsmul_eq_mul]
 
 /-- **Proposition 8, the union bound** (`supp:prop8`): for a rooted tree `H` on `n` species and
 `m ≥ 0`, the probability that some `C_{u,v}` with at least `m` species misses the subsample is at
@@ -313,7 +487,18 @@ most `|H|² (1 - 1/√n)^m`. -/
 theorem subsampleProb_exists_pathSpecies_le (n : ℕ) (H : Finset (Finset (Fin n))) (m : ℕ) :
     subsampleProb n (fun T => ∃ U ∈ H, ∃ V ∈ H, m ≤ (pathSpecies H U V).card ∧
       Disjoint (pathSpecies H U V) T) ≤ (H.card : ℝ) ^ 2 * (1 - 1 / Real.sqrt n) ^ m := by
-  sorry
+  set P := (H ×ˢ H).filter fun uv => m ≤ (pathSpecies H uv.1 uv.2).card
+  refine (subsampleProb_mono n fun T hT => ?_).trans
+    ((subsampleProb_exists_disjoint_le n P (fun uv => pathSpecies H uv.1 uv.2) m
+      fun uv huv => (mem_filter.1 huv).2).trans ?_)
+  · obtain ⟨U, hU, V, hV, hm, hD⟩ := hT
+    exact ⟨(U, V), mem_filter.2 ⟨mem_product.2 ⟨hU, hV⟩, hm⟩, hD⟩
+  · have hq0 : 0 ≤ 1 - 1 / Real.sqrt n := by have := one_div_sqrt_le_one n; linarith
+    have : P.card ≤ H.card ^ 2 := by
+      rw [sq, ← card_product]
+      exact card_filter_le _ _
+    have : (P.card : ℝ) ≤ (H.card : ℝ) ^ 2 := by exact_mod_cast this
+    exact mul_le_mul_of_nonneg_right this (pow_nonneg hq0 _)
 
 /-- **Proposition 8** (`supp:prop8`): with high probability `max_e |C_e| ≤ 2√n log n + O(√n)`. For
 every `g → ∞` and `ε > 0`, for all large `n`, for every instance on `n` species satisfying (6) (gene
