@@ -35,6 +35,21 @@ theorem integral_prod_of_abs_le {μ : Measure α} {ν : Measure β} [IsFiniteMea
     ∫ z, F z ∂μ.prod ν = ∫ x, ∫ y, F (x, y) ∂ν ∂μ :=
   integral_prod F (integrable_of_measurable_of_abs_le hF hC)
 
+/-- The integral against a probability measure of a bounded function is bounded by the bound. -/
+theorem abs_integral_le_of_abs_le {μ : Measure α} [IsProbabilityMeasure μ] {f : α → ℝ} {C : ℝ}
+    (hC : ∀ x, |f x| ≤ C) : |∫ x, f x ∂μ| ≤ C := by
+  have := MeasureTheory.norm_integral_le_of_norm_le_const (μ := μ) (f := f) (C := C)
+    (Filter.Eventually.of_forall fun x => by rw [Real.norm_eq_abs]; exact hC x)
+  simpa using this
+
+/-- The integral in the second variable of a bounded measurable function on a product is a
+bounded measurable function of the first variable, hence integrable. -/
+theorem integrable_integral_of_abs_le {μ : Measure α} {ν : Measure β} [IsFiniteMeasure μ]
+    [IsProbabilityMeasure ν] {F : α × β → ℝ} (hF : Measurable F) {C : ℝ} (hC : ∀ x, |F x| ≤ C) :
+    Integrable (fun a => ∫ b, F (a, b) ∂ν) μ :=
+  integrable_of_measurable_of_abs_le hF.stronglyMeasurable.integral_prod_right'.measurable
+    (fun a => abs_integral_le_of_abs_le fun b => hC (a, b))
+
 /-- Fubini's theorem for a bounded measurable function on the product of two finite measures
 indexed by `Fin 2`. -/
 theorem integral_pi_fin_two_of_abs_le {μ : Fin 2 → Measure β} [∀ i, IsFiniteMeasure (μ i)]
