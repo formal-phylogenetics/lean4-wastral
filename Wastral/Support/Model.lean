@@ -145,18 +145,22 @@ theorem mscProb_eq_displayCF {X : Type*} [Fintype X] [DecidableEq X] (hX : Finty
 
 /-! ### The support model is a probability law -/
 
+/-- The MSC probabilities are nonnegative for `θ ∈ [0, 1]`. -/
 theorem mscProb_nonneg {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (t : Fin 3) : 0 ≤ mscProb θ t := by
   obtain ⟨h0, h1⟩ := hθ
   fin_cases t <;> simp [mscProb] <;> linarith
 
+/-- The MSC probabilities are at most `1` for `θ ∈ [0, 1]`. -/
 theorem mscProb_le_one {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (t : Fin 3) : mscProb θ t ≤ 1 := by
   obtain ⟨h0, h1⟩ := hθ
   fin_cases t <;> simp [mscProb] <;> linarith
 
+/-- The MSC probabilities of the three topologies sum to `1`. -/
 theorem sum_mscProb (θ : ℝ) : ∑ t, mscProb θ t = 1 := by
   simp [mscProb, Fin.sum_univ_three]
   ring
 
+/-- The error probabilities are at most `1`. -/
 theorem IsBiasBounded.le_one {p : Fin 3 → ℝ} {β : ℝ} (hp : IsBiasBounded p β) (i : Fin 3) :
     p i ≤ 1 := by
   have h := hp.sum_eq_one
@@ -164,12 +168,14 @@ theorem IsBiasBounded.le_one {p : Fin 3 → ℝ} {β : ℝ} (hp : IsBiasBounded 
   rw [Fin.sum_univ_three] at h
   fin_cases i <;> simp <;> linarith [hn 0, hn 1, hn 2]
 
+/-- The probability of an estimated topology is nonnegative for a quality in `[0, 1]`. -/
 theorem estProb_nonneg {p : Fin 3 → ℝ} {β α : ℝ} (hp : IsBiasBounded p β)
     (hα : α ∈ Set.Icc (0 : ℝ) 1) (t e : Fin 3) : 0 ≤ estProb p α t e := by
   have := hp.nonneg e
   unfold estProb
   split_ifs <;> nlinarith [hα.1, hα.2]
 
+/-- The probability of an estimated topology is at most `1` for a quality in `[0, 1]`. -/
 theorem estProb_le_one {p : Fin 3 → ℝ} {β α : ℝ} (hp : IsBiasBounded p β)
     (hα : α ∈ Set.Icc (0 : ℝ) 1) (t e : Fin 3) : estProb p α t e ≤ 1 := by
   have := hp.le_one e
@@ -181,6 +187,7 @@ theorem sum_estProb {p : Fin 3 → ℝ} (hp : ∑ i, p i = 1) (α : ℝ) (t : Fi
     ∑ e, estProb p α t e = 1 := by
   simp [estProb, Finset.sum_add_distrib, ← Finset.mul_sum, hp]
 
+/-- The probability of an estimated topology is continuous in the quality. -/
 theorem continuous_estProb (p : Fin 3 → ℝ) (t e : Fin 3) :
     Continuous fun α => estProb p α t e := by
   unfold estProb
@@ -226,6 +233,7 @@ theorem supportModel_apply_inter {μ : Measure ℝ} (hμ : μ (Set.Icc 0 1)ᶜ =
       simp [ht]
     simp [hpre, Set.indicator_of_notMem ht]
 
+/-- The MSC probabilities, in `ℝ≥0∞`, sum to `1`. -/
 theorem sum_indicator_univ_mscProb {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) :
     ∑ t, (Set.univ : Set (Fin 3)).indicator (fun t => ENNReal.ofReal (mscProb θ t)) t = 1 := by
   simp only [Set.indicator_univ]
@@ -352,9 +360,11 @@ theorem integral_onSample_supportModel {μ : Measure ℝ} [IsProbabilityMeasure 
   exact integral_supportModel_of_bound hμ hθ hp (continuous_onSample hf).measurable
     ⟨C, fun x hx => by simpa [Real.norm_eq_abs] using hC x ⟨hx, Set.mem_univ _⟩⟩
 
+/-- `δ_G(j)` is continuous (constant) in the quality. -/
 theorem continuous_deltaEst (j t e : Fin 3) : Continuous fun α => deltaEst j α t e :=
   continuous_const
 
+/-- `w_G(j)` is continuous in the quality. -/
 theorem continuous_weightEst (p : Fin 3 → ℝ) (j t e : Fin 3) :
     Continuous fun α => weightEst p j α t e := by
   unfold weightEst
