@@ -3,7 +3,6 @@ module
 public import Wastral.Length.Proposition3.Measurable
 public import Wastral.Basic.Probability.Moments.IntegralOfField
 public import Wastral.Basic.Probability.Moments.ExpNeg
-public import Wastral.Basic.MeasureTheory.FinsetSumMeasure
 
 /-!
 # The substitution-unit lengths of the cherry paths under a random rate field
@@ -61,8 +60,8 @@ def cherryMeasure (T : TimedTree (Fin 4)) (q : QuartetTree (Fin 4)) :
     (Measure.dirac x).prod (volume.restrict (Set.Ioc (T.height x.2) (T.parentHeight x.2)))
 
 instance (T : TimedTree (Fin 4)) (q : QuartetTree (Fin 4)) :
-    IsFiniteMeasure (cherryMeasure T q) :=
-  isFiniteMeasure_finset_sum _ fun _ _ => inferInstance
+    IsFiniteMeasure (cherryMeasure T q) := by
+  unfold cherryMeasure; infer_instance
 
 /-- Integrals against `cherryMeasure T q` are sums of interval integrals along the cherry
 paths, when the heights increase along the edges. -/
@@ -72,8 +71,8 @@ theorem integral_cherryMeasure (T : TimedTree (Fin 4)) (q : QuartetTree (Fin 4))
     ∫ y, f y ∂(cherryMeasure T q) =
       ∑ x ∈ cherryEdges T q, ∫ h in T.height x.2..T.parentHeight x.2, f (x, h) := by
   unfold cherryMeasure at hf ⊢
-  rw [integrable_finset_sum_measure_iff] at hf
-  rw [integral_finset_sum_measure _ hf]
+  rw [integrable_finsetSum_measure] at hf
+  rw [integral_finsetSum_measure hf]
   refine Finset.sum_congr rfl fun x hx => ?_
   rw [Measure.dirac_prod, (measurableEmbedding_prodMk_left x).integral_map,
     intervalIntegral.integral_of_le (hT x hx)]
