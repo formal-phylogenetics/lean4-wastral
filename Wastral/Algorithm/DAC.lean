@@ -325,6 +325,297 @@ nodes `U`, `V` of the rooted tree `H`. -/
 def pathSpecies (H : Finset (Finset X)) (U V : Finset X) : Finset X :=
   univ.filter fun x => ¬ OnPath H U {x} V ∧ ¬ OnPath H V {x} U
 
+/-! ### The sets `C_{u,v}` of a rooted binary tree -/
+
+omit [DecidableEq X] in
+/-- Membership in `C_{u,v}`. -/
+theorem mem_pathSpecies {H : Finset (Finset X)} {U V : Finset X} {x : X} :
+    x ∈ pathSpecies H U V ↔ ¬ OnPath H U {x} V ∧ ¬ OnPath H V {x} U := by
+  simp [pathSpecies]
+
+omit [Fintype X] [DecidableEq X] in
+/-- For a node `U` not containing the node `V`, `U` lies on the path from a species `x` to `V`
+exactly when `x` is under `U`. -/
+theorem onPath_iff_of_not_subset {H : Finset (Finset X)} {U V : Finset X} (h : ¬ V ⊆ U) (x : X) :
+    OnPath H U {x} V ↔ x ∈ U := by
+  simp only [OnPath, singleton_subset_iff, h, not_false_eq_true, and_true, false_and, or_false,
+    and_false]
+
+omit [Fintype X] in
+/-- For nodes `U ⊆ V`, `V` is off the path from a species `x` to `U` exactly when `x` is under `V`
+and below some node under `V` containing `U`. -/
+theorem not_onPath_iff_of_subset {H : Finset (Finset X)} {U V : Finset X} (h : U ⊆ V) (x : X) :
+    ¬ OnPath H V {x} U ↔ x ∈ V ∧ ∃ W ∈ H, W ⊂ V ∧ x ∈ W ∧ U ⊆ W := by
+  unfold OnPath
+  simp only [singleton_subset_iff]
+  constructor
+  · intro hn
+    have hx : x ∈ V := by
+      by_contra hx
+      exact hn (Or.inr (Or.inl ⟨h, hx⟩))
+    refine ⟨hx, ?_⟩
+    by_contra hW
+    exact hn (Or.inr (Or.inr ⟨hx, h, fun W hW' hWV hxU => hW ⟨W, hW', hWV, hxU.1, hxU.2⟩⟩))
+  · rintro ⟨hx, W, hW, hWV, hxW, hUW⟩ (h1 | h1 | h1)
+    · exact h1.2 h
+    · exact h1.2 hx
+    · exact h1.2.2 W hW hWV ⟨hxW, hUW⟩
+
+/-- **The species hanging from a path** (proof of Proposition 8). In a rooted binary tree `H` on
+all the species, let `P | Q` be a bipartition of `T_i` with `P` the trace on `T_i` of a node. There
+are nodes `u, v` such that `C_{u,v}` is the set of the species `x ∉ T_i` for which `H` has, on
+`T_i ∪ {x}`, the splits `P | Q ∪ {x}` and `P ∪ {x} | Q`: the species that `H` restricted to
+`T_i ∪ {x}` puts on the edge `P | Q`. -/
+theorem exists_pathSpecies_eq {H : Finset (Finset X)} (hH : IsHierarchy H)
+    (hbin : ∀ A ∈ H, 2 ≤ A.card → (childClusters H A).card = 2) {Ti P : Finset X}
+    (hP : P.Nonempty) (hQ : (Ti \ P).Nonempty) (hPTi : P ⊆ Ti) {K₀ : Finset X} (hK₀ : K₀ ∈ H)
+    (hK₀P : K₀ ∩ Ti = P) :
+    ∃ U ∈ H, ∃ V ∈ H, ∀ x, x ∈ pathSpecies H U V ↔ x ∉ Ti ∧
+      (∃ K ∈ H, K ∩ insert x Ti = P ∨ K ∩ insert x Ti = insert x Ti \ P) ∧
+      (∃ K ∈ H, K ∩ insert x Ti = insert x P ∨ K ∩ insert x Ti = insert x Ti \ insert x P) := by
+  set Q := Ti \ P with hQdef
+  have hlam := hH.2.2.2
+  -- `A`: the node of `P`
+  set A := lca H P
+  have hA : A ∈ H := hH.lca_mem hP
+  have hPA : P ⊆ A := subset_lca H P
+  have hAK₀ : A ⊆ K₀ := lca_subset hK₀ (by rw [← hK₀P]; exact inter_subset_left)
+  have hATi : A ∩ Ti = P := Subset.antisymm (hK₀P ▸ inter_subset_inter_right hAK₀)
+    (subset_inter hPA hPTi)
+  have hAQ : Disjoint A Q := by
+    rw [disjoint_left]
+    intro y hyA hyQ
+    have : y ∈ A ∩ Ti := mem_inter.2 ⟨hyA, (Finset.mem_sdiff.1 hyQ).1⟩
+    rw [hATi] at this
+    exact (Finset.mem_sdiff.1 hyQ).2 this
+  have hPQ : Ti = P ∪ Q := (union_sdiff_of_subset hPTi).symm
+  -- traces on `T_i`
+  have htrace : ∀ K : Finset X, K ∩ Ti = P → P ⊆ K ∧ Disjoint K Q := by
+    intro K hK
+    refine ⟨fun y hy => ?_, disjoint_left.2 fun y hyK hyQ => ?_⟩
+    · have : y ∈ K ∩ Ti := by rw [hK]; exact hy
+      exact (mem_inter.1 this).1
+    · have : y ∈ K ∩ Ti := mem_inter.2 ⟨hyK, (Finset.mem_sdiff.1 hyQ).1⟩
+      rw [hK] at this
+      exact (Finset.mem_sdiff.1 hyQ).2 this
+  have htraceQ : ∀ K : Finset X, K ∩ Ti = Q → Q ⊆ K ∧ Disjoint K P := by
+    intro K hK
+    refine ⟨fun y hy => ?_, disjoint_left.2 fun y hyK hyP => ?_⟩
+    · have : y ∈ K ∩ Ti := by rw [hK]; exact hy
+      exact (mem_inter.1 this).1
+    · have : y ∈ K ∩ Ti := mem_inter.2 ⟨hyK, hPTi hyP⟩
+      rw [hK] at this
+      exact (Finset.mem_sdiff.1 this).2 hyP
+  -- traces on `T_i ∪ {x}` for `x ∉ T_i`
+  have hYP : ∀ x, x ∉ Ti → insert x Ti \ P = insert x Q := fun x hx => by
+    rw [insert_sdiff_of_notMem _ (fun h => hx (hPTi h))]
+  have hYP' : ∀ x, x ∉ Ti → insert x Ti \ insert x P = Q := fun x hx => by
+    rw [insert_sdiff_insert, sdiff_insert_of_notMem hx]
+  have hcut : ∀ (K : Finset X) (x : X) (S : Finset X), x ∉ Ti → S ⊆ Ti →
+      (K ∩ insert x Ti = S ↔ x ∉ K ∧ K ∩ Ti = S) := by
+    intro K x S hx hS
+    constructor
+    · intro h
+      have hxK : x ∉ K := fun hxK => hx (hS (h ▸ mem_inter.2 ⟨hxK, mem_insert_self x Ti⟩))
+      refine ⟨hxK, ?_⟩
+      rw [← h, inter_insert_of_notMem hxK]
+    · rintro ⟨hxK, h⟩
+      rw [inter_insert_of_notMem hxK, h]
+  have hcut' : ∀ (K : Finset X) (x : X) (S : Finset X), x ∉ Ti → S ⊆ Ti →
+      (K ∩ insert x Ti = insert x S ↔ x ∈ K ∧ K ∩ Ti = S) := by
+    intro K x S hx hS
+    constructor
+    · intro h
+      have hxK : x ∈ K := (mem_inter.1 (h ▸ mem_insert_self x S : x ∈ K ∩ insert x Ti)).1
+      refine ⟨hxK, ?_⟩
+      rw [inter_insert_of_mem hxK] at h
+      have := congrArg (·.erase x) h
+      simp only [erase_insert_eq_erase] at this
+      rw [erase_eq_of_notMem (fun h' => hx (mem_inter.1 h').2),
+        erase_eq_of_notMem (fun h' => hx (hS h'))] at this
+      exact this
+    · rintro ⟨hxK, h⟩
+      rw [inter_insert_of_mem hxK, h]
+  have hQTi : Q ⊆ Ti := sdiff_subset
+  -- `B`: the lowest node strictly above `A` meeting `Q`
+  obtain ⟨B, hBf, hBmin'⟩ := (H.filter fun K => A ⊂ K ∧ (K ∩ Q).Nonempty).exists_min_image card
+    ⟨univ, mem_filter.2 ⟨hH.1, (Finset.ssubset_iff_subset_ne.2 ⟨subset_univ _, fun h => by
+      obtain ⟨q, hq⟩ := hQ
+      exact disjoint_left.1 hAQ (h ▸ mem_univ q) hq⟩), by rwa [univ_inter]⟩⟩
+  obtain ⟨hB, hAB, hBQ⟩ := mem_filter.1 hBf
+  have hBmin : ∀ K ∈ H, A ⊂ K → (K ∩ Q).Nonempty → B ⊆ K := by
+    intro K hK hAK hKQ
+    obtain ⟨a, ha⟩ := hH.2.2.1 A hA
+    rcases hlam B hB K hK with h | h | h
+    · exact h
+    · rcases eq_or_ne K B with rfl | hne
+      · exact Subset.rfl
+      · exact absurd (hBmin' K (mem_filter.2 ⟨hK, hAK, hKQ⟩))
+          (not_le.2 (card_lt_card (h.ssubset_of_ne hne)))
+    · exact absurd (hAK.subset ha) (disjoint_left.1 h (hAB.subset ha))
+  have hbetween : ∀ W ∈ H, A ⊆ W → Disjoint W Q → W ⊂ B := by
+    intro W hW hAW hWQ
+    obtain ⟨a, ha⟩ := hH.2.2.1 A hA
+    rcases hlam W hW B hB with h | h | h
+    · refine h.ssubset_of_ne fun hWB => ?_
+      obtain ⟨q, hq⟩ := hBQ
+      rw [← hWB] at hq
+      exact disjoint_left.1 hWQ (mem_inter.1 hq).1 (mem_inter.1 hq).2
+    · exfalso
+      obtain ⟨q, hq⟩ := hBQ
+      exact disjoint_left.1 hWQ (h (mem_inter.1 hq).1) (mem_inter.1 hq).2
+    · exact absurd (hAB.subset ha) (disjoint_left.1 h (hAW ha))
+  have hbetween' : ∀ W ∈ H, A ⊂ W → W ⊂ B → Disjoint W Q := by
+    intro W hW hAW hWB
+    rw [disjoint_iff_inter_eq_empty, ← not_nonempty_iff_eq_empty]
+    exact fun hWQ => not_subset_of_ssubset hWB (hBmin W hW hAW hWQ)
+  by_cases hQB : Q ⊆ B
+  · -- the edge passes through the root of the span of `T_i`: `u = A`, `v` the node of `Q`
+    set C := lca H Q
+    have hC : C ∈ H := hH.lca_mem hQ
+    have hQC : Q ⊆ C := subset_lca H Q
+    have hCB : C ⊆ B := lca_subset hB hQB
+    have hAC : Disjoint A C := by
+      obtain ⟨q, hq⟩ := hQ
+      rcases hlam A hA C hC with h | h | h
+      · exfalso
+        have hAC' : A ⊂ C := (Finset.ssubset_iff_of_subset h).2
+          ⟨q, hQC hq, fun hqA => disjoint_left.1 hAQ hqA hq⟩
+        have hBC := hBmin C hC hAC' ⟨q, mem_inter.2 ⟨hQC hq, hq⟩⟩
+        have hCeq : C = B := Subset.antisymm hCB hBC
+        have hB2 : 2 ≤ B.card := by
+          obtain ⟨a, ha⟩ := hH.2.2.1 A hA
+          have h1 : A.card < B.card := card_lt_card hAB
+          have h2 : 0 < A.card := card_pos.2 ⟨a, ha⟩
+          omega
+        obtain ⟨c₁, hc₁, c₂, hc₂, hc₁B, hc₂B, hd, hu, hsub⟩ :=
+          exists_two_children_of_isHierarchy hH hbin hB hB2
+        -- the child of `B` above `A` misses `Q`, so `Q` lies in the other child
+        have hside : ∀ c ∈ H, A ⊆ c → c ⊂ B → Disjoint c Q := fun c hc hAc hcB => by
+          rcases eq_or_ne A c with rfl | hne
+          · exact hAQ
+          · exact hbetween' c hc (hAc.ssubset_of_ne hne) hcB
+        have hlt : ∀ c ∈ H, c ⊂ B → Q ⊆ c → False := fun c hc hcB hQc => by
+          rw [← hCeq] at hcB
+          exact not_subset_of_ssubset hcB (lca_subset hc hQc)
+        rcases hsub A hA hAB with h₁ | h₁
+        · refine hlt c₂ hc₂ hc₂B fun y hy => ?_
+          have : y ∈ c₁ ∪ c₂ := hu ▸ hQB hy
+          rcases mem_union.1 this with h' | h'
+          · exact absurd hy (disjoint_left.1 (hside c₁ hc₁ h₁ hc₁B) h')
+          · exact h'
+        · refine hlt c₁ hc₁ hc₁B fun y hy => ?_
+          have : y ∈ c₁ ∪ c₂ := hu ▸ hQB hy
+          rcases mem_union.1 this with h' | h'
+          · exact h'
+          · exact absurd hy (disjoint_left.1 (hside c₂ hc₂ h₁ hc₂B) h')
+      · exfalso
+        exact disjoint_left.1 hAQ (h (hQC hq)) hq
+      · exact h
+    have hCA : ¬ C ⊆ A := fun h => by
+      obtain ⟨q, hq⟩ := hQ
+      exact disjoint_left.1 hAQ (h (hQC hq)) hq
+    have hAC' : ¬ A ⊆ C := fun h => by
+      obtain ⟨a, ha⟩ := hH.2.2.1 A hA
+      exact disjoint_left.1 hAC ha (h ha)
+    have hCTi : C ∩ Ti = Q := by
+      rw [hPQ, inter_union_distrib_left, inter_eq_right.2 hQC]
+      have : C ∩ P = ∅ := by
+        rw [← disjoint_iff_inter_eq_empty]
+        exact hAC.symm.mono_right hPA
+      rw [this, empty_union]
+    refine ⟨A, hA, C, hC, fun x => ?_⟩
+    rw [mem_pathSpecies, onPath_iff_of_not_subset hCA, onPath_iff_of_not_subset hAC']
+    constructor
+    · rintro ⟨hxA, hxC⟩
+      have hxTi : x ∉ Ti := by
+        intro hxTi
+        rw [hPQ] at hxTi
+        rcases mem_union.1 hxTi with h | h
+        · exact hxA (hPA h)
+        · exact hxC (hQC h)
+      refine ⟨hxTi, ⟨A, hA, Or.inl ((hcut A x P hxTi hPTi).2 ⟨hxA, hATi⟩)⟩,
+        ⟨C, hC, Or.inr ?_⟩⟩
+      rw [hYP' x hxTi]
+      exact (hcut C x Q hxTi hQTi).2 ⟨hxC, hCTi⟩
+    · rintro ⟨hxTi, ⟨Ka, hKa, hKa'⟩, ⟨Kb, hKb, hKb'⟩⟩
+      rw [hYP x hxTi, hcut' Ka x Q hxTi hQTi] at hKa'
+      rw [hYP' x hxTi, hcut Kb x Q hxTi hQTi] at hKb'
+      rw [hcut Ka x P hxTi hPTi] at hKa'
+      rw [hcut' Kb x P hxTi hPTi] at hKb'
+      -- a cluster tracing `P` contains `A`, one tracing `Q` contains `C`
+      have hP' : ∀ K ∈ H, K ∩ Ti = P → A ⊆ K ∧ Disjoint K C := fun K hK hKP => by
+        have hAK := lca_subset hK (htrace K hKP).1
+        refine ⟨hAK, ?_⟩
+        rcases hlam K hK C hC with h | h | h
+        · exact absurd (h.trans' hAK) hAC'
+        · obtain ⟨q, hq⟩ := hQ
+          exact absurd (h (hQC hq)) (disjoint_left.1 (htrace K hKP).2 · hq)
+        · exact h
+      have hQ' : ∀ K ∈ H, K ∩ Ti = Q → C ⊆ K ∧ Disjoint K A := fun K hK hKQ => by
+        have hCK := lca_subset hK (htraceQ K hKQ).1
+        refine ⟨hCK, ?_⟩
+        rcases hlam K hK A hA with h | h | h
+        · exact absurd (h.trans' hCK) hCA
+        · obtain ⟨p, hp⟩ := hP
+          exact absurd (h (hPA hp)) (disjoint_left.1 (htraceQ K hKQ).2 · hp)
+        · exact h
+      rcases hKa' with ⟨hxKa, hKaP⟩ | ⟨hxKa, hKaQ⟩ <;>
+        rcases hKb' with ⟨hxKb, hKbP⟩ | ⟨hxKb, hKbQ⟩
+      · exact ⟨fun h => hxKa ((hP' Ka hKa hKaP).1 h),
+          fun h => disjoint_left.1 (hP' Kb hKb hKbP).2 hxKb h⟩
+      · exact ⟨fun h => hxKa ((hP' Ka hKa hKaP).1 h), fun h => hxKb ((hQ' Kb hKb hKbQ).1 h)⟩
+      · exfalso
+        rcases hlam Ka hKa Kb hKb with h | h | h
+        · obtain ⟨q, hq⟩ := hQ
+          exact disjoint_left.1 (htrace Kb hKbP).2 (h ((htraceQ Ka hKaQ).1 hq)) hq
+        · obtain ⟨p, hp⟩ := hP
+          exact disjoint_left.1 (htraceQ Ka hKaQ).2 (h ((htrace Kb hKbP).1 hp)) hp
+        · exact disjoint_left.1 h hxKa hxKb
+      · exact ⟨fun h => disjoint_left.1 (hQ' Ka hKa hKaQ).2 hxKa h,
+          fun h => hxKb ((hQ' Kb hKb hKbQ).1 h)⟩
+  · -- the edge does not reach the root of the span of `T_i`: `u = A`, `v = B`
+    have hnoQ : ∀ K ∈ H, K ∩ Ti ≠ Q := by
+      intro K hK hKQ
+      obtain ⟨hQK, hKP⟩ := htraceQ K hKQ
+      obtain ⟨q, hq⟩ := hBQ
+      rcases hlam K hK B hB with h | h | h
+      · exact hQB (hQK.trans h)
+      · obtain ⟨p, hp⟩ := hP
+        exact disjoint_left.1 hKP (h (hAB.subset (hPA hp))) hp
+      · exact disjoint_left.1 h (hQK (mem_inter.1 hq).2) (mem_inter.1 hq).1
+    refine ⟨A, hA, B, hB, fun x => ?_⟩
+    rw [mem_pathSpecies, onPath_iff_of_not_subset (not_subset_of_ssubset hAB),
+      not_onPath_iff_of_subset hAB.subset]
+    constructor
+    · rintro ⟨hxA, hxB, W, hW, hWB, hxW, hAW⟩
+      have hAW' : A ⊂ W := (Finset.ssubset_iff_of_subset hAW).2 ⟨x, hxW, hxA⟩
+      have hWQ := hbetween' W hW hAW' hWB
+      have hxTi : x ∉ Ti := by
+        intro hxTi
+        rw [hPQ] at hxTi
+        rcases mem_union.1 hxTi with h | h
+        · exact hxA (hPA h)
+        · exact disjoint_left.1 hWQ hxW h
+      have hWTi : W ∩ Ti = P := by
+        rw [hPQ, inter_union_distrib_left, disjoint_iff_inter_eq_empty.1 hWQ, union_empty,
+          inter_eq_right.2 (hPA.trans hAW)]
+      refine ⟨hxTi, ⟨A, hA, Or.inl ((hcut A x P hxTi hPTi).2 ⟨hxA, hATi⟩)⟩,
+        ⟨W, hW, Or.inl ((hcut' W x P hxTi hPTi).2 ⟨hxW, hWTi⟩)⟩⟩
+    · rintro ⟨hxTi, ⟨Ka, hKa, hKa'⟩, ⟨Kb, hKb, hKb'⟩⟩
+      rw [hYP x hxTi, hcut' Ka x Q hxTi hQTi] at hKa'
+      rw [hYP' x hxTi, hcut Kb x Q hxTi hQTi] at hKb'
+      rw [hcut Ka x P hxTi hPTi] at hKa'
+      rw [hcut' Kb x P hxTi hPTi] at hKb'
+      rcases hKa' with ⟨hxKa, hKaP⟩ | ⟨-, hKaQ⟩
+      swap; · exact absurd hKaQ (hnoQ Ka hKa)
+      rcases hKb' with ⟨hxKb, hKbP⟩ | ⟨-, hKbQ⟩
+      swap; · exact absurd hKbQ (hnoQ Kb hKb)
+      have hAKa : A ⊆ Ka := lca_subset hKa (htrace Ka hKaP).1
+      have hAKb : A ⊆ Kb := lca_subset hKb (htrace Kb hKbP).1
+      have hKbB := hbetween Kb hKb hAKb (htrace Kb hKbP).2
+      exact ⟨fun h => hxKa (hAKa h), hKbB.subset hxKb, Kb, hKb, hKbB, hxKb, hAKb⟩
+
 variable {k : ℕ} {𝒢 : Fin k → GeneTreeData X} {Sstar : Finset (Finset X)}
 
 /-! ### The edges of the backbone on which the species are placed -/
