@@ -94,7 +94,7 @@ theorem integral_eq_catPrim (hr : CatIntegrable f y₀ la lb lc ld r) (C : Finse
   rw [intervalIntegral.integral_interval_sub_left (hr C _ _) (hr C _ _)]
 
 /-- Above `q` (above `r` for a lineage of `d`), the SU length does not depend on the lineage. -/
-theorem catPrim_upper (hr : CatIntegrable f y₀ la lb lc ld r) (hy : 0 ≤ y₀)
+theorem catPrim_upper (hy : 0 ≤ y₀)
     {C : Finset (Fin 4)} (hC : C.Nonempty) {t : ℝ} (ht : f ≤ t) (h3 : 3 ∈ C → f + y₀ ≤ t) :
     catPrim f y₀ la lb lc ld r C t = catK f y₀ la lb lc ld r t := by
   unfold catK catPrim

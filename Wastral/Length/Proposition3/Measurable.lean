@@ -236,7 +236,7 @@ theorem coalesceIn {wait : Ω → ℕ → ℝ} (hw : ∀ n, Measurable fun ω =>
       have : {ω | ((L ω).length, pick ω (L ω).length) = b} =
           {ω | (L ω).length = b.1} ∩ {ω | pick ω b.1 = b.2} := by
         ext ω
-        simp only [Prod.ext_iff, Set.mem_setOf_eq, Set.mem_inter_iff]
+        simp only [Prod.ext_iff, Set.mem_ofPred_eq, Set.mem_inter_iff]
         constructor
         · rintro ⟨h1, h2⟩; exact ⟨h1, h1 ▸ h2⟩
         · rintro ⟨h1, h2⟩; exact ⟨h1, h1 ▸ h2⟩
@@ -354,7 +354,7 @@ theorem measurableSet_pick (P : Fin 3) (n m : ℕ) :
     exact measurableSet_preimage_of_countable_fibers (N := fun ω : Sources => ω.2.1 P)
       (fun b => measurableSet_eq_fun (by fun_prop) measurable_const) {k | (k : ℕ) = m}
   · by_cases h4 : n = 4
-    · simp only [h3, h4, ↓reduceIte]
+    · simp only [h4, ↓reduceIte]
       exact measurableSet_preimage_of_countable_fibers (N := fun ω : Sources => ω.2.2 P)
         (fun b => measurableSet_eq_fun (by fun_prop) measurable_const) {k | (k : ℕ) = m}
     · simp only [h3, h4, ↓reduceIte]
@@ -433,7 +433,7 @@ theorem measurableSet_branchAt_eq (S : QuartetSpeciesTree) (C D : Finset (Fin 4)
         (⋂ D ∈ S.clusters, {h : ℝ | (C ⊆ D ∧ S.nodeHeight D ≤ h) ↔ D ∈ G}) ∩
           {_h | G ⊆ S.clusters} := by
       ext h
-      simp only [Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_iInter, Finset.ext_iff,
+      simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter, Finset.ext_iff,
         Finset.mem_filter]
       constructor
       · intro H
@@ -449,8 +449,8 @@ theorem measurableSet_branchAt_eq (S : QuartetSpeciesTree) (C D : Finset (Fin 4)
     refine Finset.measurableSet_biInter _ fun D _ => ?_
     by_cases hC : C ⊆ D <;> by_cases hG : D ∈ G <;> simp [hC, hG]
     all_goals first
-      | exact measurableSet_setOf.mp (measurableSet_le measurable_const measurable_id)
-      | exact measurableSet_setOf.mp (measurableSet_lt (f := fun h : ℝ => h) measurable_id
+      | exact measurableSet_setOfPred.mp (measurableSet_le measurable_const measurable_id)
+      | exact measurableSet_setOfPred.mp (measurableSet_lt (f := fun h : ℝ => h) measurable_id
           measurable_const)
   exact measurableSet_preimage_of_countable_fibers hF {G | G.sup id = D}
 

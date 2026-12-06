@@ -7,6 +7,7 @@ public import Wastral.Basic.MeasureTheory.ProdDirac
 public import Wastral.Length.Proposition3.Weights
 public import Wastral.Length.Proposition3.SymCaterpillar
 public import Wastral.Length.Proposition3.SymBalanced
+public import Wastral.Length.Proposition3.SymAlternatives
 public import Wastral.Length.Proposition3.PickSymmetry
 public import Wastral.Length.Proposition3.AeFacts
 
@@ -116,7 +117,34 @@ theorem alternatives_identDistrib_variable (S : QuartetSpeciesTree) (hS : S.IsVa
       (fun p => ((S.variableGeneTree ρ p).weightLength quartetABCD,
         (S.variableGeneTree ρ p).weightLength quartetADBC)) (sourcesLaw.prod ν)
       (sourcesLaw.prod ν) := by
-  sorry
+  have hX : Measurable fun p : Sources × Ω' => ((S.variableGeneTree ρ p).weightLength quartetABCD,
+      (S.variableGeneTree ρ p).weightLength quartetACBD) :=
+    (S.measurable_variableWeight quartetABCD hρ.measurable).prodMk
+      (S.measurable_variableWeight quartetACBD hρ.measurable)
+  have hY : Measurable fun p : Sources × Ω' => ((S.variableGeneTree ρ p).weightLength quartetABCD,
+      (S.variableGeneTree ρ p).weightLength quartetADBC) :=
+    (S.measurable_variableWeight quartetABCD hρ.measurable).prodMk
+      (S.measurable_variableWeight quartetADBC hρ.measurable)
+  refine ⟨hX.aemeasurable, hY.aemeasurable, ?_⟩
+  cases S with
+  | caterpillar f y₀ la lb lc ld =>
+    rw [← map_comp_pickInvolution (measurable_catSwapAB f y₀) (fun _ => rfl)
+      (catSwapAB_involutive f y₀) ν hY]
+    refine Measure.map_congr ?_
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae ae_clock_nonneg,
+      Measure.quasiMeasurePreserving_snd.ae ((caterpillar f y₀ la lb lc ld).ae_rateIntegrable hρ)]
+      with p hc hr
+    obtain ⟨h1, h2⟩ := weights_catSwapAB hS hr p.1 hc
+    exact Prod.ext h1.symm h2.symm
+  | balanced x₀ y₀ la lb lc ld =>
+    rw [← map_comp_pickInvolution (measurable_balSwapAB x₀ y₀) (fun _ => rfl)
+      (balSwapAB_involutive x₀ y₀) ν hY]
+    refine Measure.map_congr ?_
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae ae_clock_nonneg,
+      Measure.quasiMeasurePreserving_snd.ae ((balanced x₀ y₀ la lb lc ld).ae_rateIntegrable hρ)]
+      with p hc hr
+    obtain ⟨h1, h2⟩ := weights_balSwapAB hS hr p.1 hc
+    exact Prod.ext h1.symm h2.symm
 
 /-- **Symmetry of the deep scenarios, unbalanced case** (`supp:sym`), under the variable-rate
 model ("we follow the same logic"): `E[w_G(ac|bd)] = E[(δ₂ + δ₃) w_G(ab|cd)]` and the same for the

@@ -154,3 +154,59 @@ theorem weights_balSwapAB {x₀ y₀ la lb lc ld : ℝ} (hv : (balanced x₀ y�
 end QuartetSpeciesTree
 
 end Wastral
+
+namespace Wastral
+
+theorem catSwapAB_involutive (f y₀ : ℝ) : Function.Involutive (catSwapAB f y₀) := by
+  intro ω
+  obtain ⟨c, p3, p4⟩ := ω
+  simp only [catSwapAB, Sources.clock, Prod.mk.injEq, true_and]
+  refine ⟨funext fun P => ?_, funext fun P => ?_⟩
+  · by_cases h1 : P = 1
+    · subst h1; simp [swap12_involutive _]
+    · by_cases h2 : P = 2
+      · subst h2
+        simp only [h1, ite_false, true_and, swapAB4_eq_five, ite_true]
+        split_ifs with h <;> simp_all [swap12_involutive _]
+      · simp [h1, h2]
+  · by_cases h2 : P = 2
+    · subst h2; simp [swapAB4_involutive _]
+    · simp [h2]
+
+theorem measurable_catSwapAB (f y₀ : ℝ) : Measurable (catSwapAB f y₀) := by
+  have := measurable_sources_of_decide
+    (g := fun q p => ((fun P => if P = 1 then swap12 (p.1 1)
+      else if P = 2 ∧ q.1 = false ∧ q.2 = false ∧ p.2 2 = 5 then swap12 (p.1 2) else p.1 P),
+      fun P => if P = 2 then swapAB4 (p.2 2) else p.2 P))
+    (a := fun ω => ω.clock 0 0 < f) (b := fun ω => ω.clock 1 1 < y₀)
+    (measurableSet_lt (by unfold Sources.clock; fun_prop) measurable_const)
+    (measurableSet_lt (by unfold Sources.clock; fun_prop) measurable_const)
+  convert this using 2 with ω
+  simp [catSwapAB, decide_eq_false_iff_not]
+
+theorem balSwapAB_involutive (x₀ y₀ : ℝ) : Function.Involutive (balSwapAB x₀ y₀) := by
+  intro ω
+  obtain ⟨c, p3, p4⟩ := ω
+  simp only [balSwapAB, Sources.clock, Prod.mk.injEq, true_and]
+  refine ⟨funext fun P => ?_, funext fun P => ?_⟩
+  · by_cases h2 : P = 2
+    · subst h2
+      simp only [true_and, swapAB4_eq_five, ite_true]
+      split_ifs with h <;> simp_all [swap12_involutive _]
+    · simp [h2]
+  · by_cases h2 : P = 2
+    · subst h2; simp [swapAB4_involutive _]
+    · simp [h2]
+
+theorem measurable_balSwapAB (x₀ y₀ : ℝ) : Measurable (balSwapAB x₀ y₀) := by
+  have := measurable_sources_of_decide
+    (g := fun q p => ((fun P => if P = 2 ∧ q.1 = false ∧ (q.2 = true ∨ (q.2 = false ∧
+      p.2 2 = 5)) then swap12 (p.1 2) else p.1 P),
+      fun P => if P = 2 then swapAB4 (p.2 2) else p.2 P))
+    (a := fun ω => ω.clock 0 0 < x₀) (b := fun ω => ω.clock 1 0 < y₀)
+    (measurableSet_lt (by unfold Sources.clock; fun_prop) measurable_const)
+    (measurableSet_lt (by unfold Sources.clock; fun_prop) measurable_const)
+  convert this using 2 with ω
+  simp [balSwapAB, decide_eq_false_iff_not]
+
+end Wastral

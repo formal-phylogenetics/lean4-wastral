@@ -86,7 +86,7 @@ macro "cat_weights" hr:ident hy:ident "[" hs:Lean.Parser.Tactic.simpLemma,* "]" 
     all_goals try simp +decide only [ite_true, ite_false, zero_add, add_zero]
     all_goals simp only [integral_eq_catPrim $hr, catPrim_leaf_a, catPrim_leaf_b, catPrim_leaf_c,
       catPrim_leaf_d, catPrim_low]
-    all_goals repeat rw [catPrim_upper $hr $hy]
+    all_goals repeat rw [catPrim_upper $hy]
     all_goals try decide
     all_goals try linarith
     all_goals try (intro; linarith)
