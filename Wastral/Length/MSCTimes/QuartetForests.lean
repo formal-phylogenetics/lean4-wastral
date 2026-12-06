@@ -244,4 +244,58 @@ theorem forestLaw_bind_kingmanLaw (S : QuartetSpeciesTree) {D : Finset (Fin 4)}
 
 end QuartetSpeciesTree
 
+/-! ### Populations read from independent sources -/
+
+section Pi
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {N : ℕ}
+
+/-- **A population fed by the other populations**: under independent sources for the populations
+indexed by `ι`, when the lineages entering the population `P` do not depend on its sources, the
+marked forest leaving it is the marked forest entering it followed by `kingmanLaw`. -/
+theorem pi_map_forestObs_restrictForest_popRun {X : Type*} [DecidableEq X] [Fintype X]
+    [Nonempty X] (P : ι) {Lin : (ι → PopSources N) → List (TimedTree X)} (hLin : GoodForest Lin)
+    (hLW : ∀ η d, Lin (Function.update η P d) = Lin η) (hvalid : ∀ η, ValidForest (Lin η))
+    (hlen : ∀ η, (Lin η).length ≤ N + 1) {g : X → Option (Fin 4)}
+    (hg : ∀ x x' y, g x = some y → g x' = some y → x = x') (c : ℝ) (top : WithTop ℝ) (t : ℝ) :
+    (Measure.pi fun _ : ι => popLaw N).map
+        (fun η => forestObs (restrictForest g c (popRun top t (Lin η) (η P)))) =
+      ((Measure.pi fun _ : ι => popLaw N).map fun η => forestObs (restrictForest g c (Lin η))).bind
+        (kingmanLaw (t - c) (shiftTop top c)) :=
+  map_forestObs_restrictForest_popRun (measurable_pi_apply P) measurable_update_left
+    (indepFun_eval_update P fun _ => (0, 0)) (measurePreserving_eval _ P).map_eq hLin
+    (fun η => hLW η _) hvalid hlen hg c top t
+
+theorem shiftTop_zero (top : WithTop ℝ) : shiftTop top 0 = top := by
+  cases top <;> simp [shiftTop]
+
+/-- `pi_map_forestObs_restrictForest_popRun` with every taxon of the quartet marked. -/
+theorem pi_map_forestObs_popRun (P : ι) {Lin : (ι → PopSources N) → List (TimedTree (Fin 4))}
+    (hLin : GoodForest Lin) (hLW : ∀ η d, Lin (Function.update η P d) = Lin η)
+    (hvalid : ∀ η, ValidForest (Lin η)) (hlen : ∀ η, (Lin η).length ≤ N + 1) (top : WithTop ℝ)
+    (t : ℝ) :
+    (Measure.pi fun _ : ι => popLaw N).map (fun η => forestObs (popRun top t (Lin η) (η P))) =
+      ((Measure.pi fun _ : ι => popLaw N).map fun η => forestObs (Lin η)).bind
+        (kingmanLaw t top) := by
+  have h := pi_map_forestObs_restrictForest_popRun P hLin hLW hvalid hlen
+    (g := (some : Fin 4 → Option (Fin 4))) (fun x x' y hx hx' => by simp_all) 0 top t
+  simp only [(forestObs_restrictForest_some _).1, sub_zero, shiftTop_zero] at h
+  exact h
+
+/-- **Independent forests**: the union of two forests that depend on disjoint sets of
+populations has the law of the union of independent forests. -/
+theorem pi_map_union {α : ι → Type*} [∀ i, MeasurableSpace (α i)] {ν : ∀ i, Measure (α i)}
+    [∀ i, IsProbabilityMeasure (ν i)] {F₁ F₂ : (∀ i, α i) → ForestObs (Fin 4)}
+    (h₁ : Measurable F₁) (h₂ : Measurable F₂) {S T : Finset ι} (hST : Disjoint S T)
+    (hS : ∀ x y, (∀ i ∈ S, x i = y i) → F₁ x = F₁ y)
+    (hT : ∀ x y, (∀ i ∈ T, x i = y i) → F₂ x = F₂ y) :
+    (Measure.pi ν).map (fun x => (F₁ x).union (F₂ x)) =
+      (((Measure.pi ν).map F₁).prod ((Measure.pi ν).map F₂)).map fun p => p.1.union p.2 := by
+  have hind := indepFun_of_dependsOn (ν := ν) h₁ h₂ hST hS hT
+  rw [← (indepFun_iff_map_prod_eq_prod_map_map h₁.aemeasurable h₂.aemeasurable).1 hind,
+    Measure.map_map measurable_forestObs_union (h₁.prodMk h₂)]
+  rfl
+
+end Pi
+
 end Wastral
