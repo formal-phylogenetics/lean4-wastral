@@ -1118,6 +1118,143 @@ theorem placeState_W (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hR : IsBinaryClus
 
 end Invariant
 
+/-! ### The domain of the table of `Place` -/
+
+section Domain
+
+variable {k : ℕ} {𝒢 : Fin k → GeneTreeData X} {R : Finset (Finset X)} {LS : Finset X} {i : X}
+
+omit [Fintype X] [DecidableEq X] in
+/-- A property preserved by every step of a fold holds after the fold. -/
+theorem foldl_preserve {α β : Type*} (f : β → α → β) (P : β → Prop)
+    (hP : ∀ b a, P b → P (f b a)) : ∀ (l : List α) (b : β), P b → P (l.foldl f b) := by
+  intro l
+  induction l with
+  | nil => exact fun b h => h
+  | cons a l ih => exact fun b h => ih _ (hP b a h)
+
+omit [Fintype X] [DecidableEq X] in
+/-- A property preserved by every step of a fold, and established by the step at `a₀`, holds after
+the fold over a list containing `a₀`. -/
+theorem foldl_of_mem {α β : Type*} (f : β → α → β) (P : β → Prop) (hP : ∀ b a, P b → P (f b a))
+    (a₀ : α) (hP₀ : ∀ b, P (f b a₀)) :
+    ∀ (l : List α) (b : β), a₀ ∈ l ∨ P b → P (l.foldl f b) := by
+  intro l
+  induction l with
+  | nil =>
+    intro b h
+    simpa using h
+  | cons a l ih =>
+    intro b h
+    refine ih _ ?_
+    rcases h with h | h
+    · rcases List.mem_cons.1 h with rfl | h
+      · exact Or.inr (hP₀ b)
+      · exact Or.inl h
+    · exact Or.inr (hP b a h)
+
+omit [Fintype X] in
+/-- `ColorLeafSet(L*, X, t)` assigns `W[t]` when `L*` meets the leaves of some gene tree, and keeps
+it assigned. -/
+theorem colorLeafSet_W_isSome_of (𝒢 : Fin k → GeneTreeData X) (L : Finset X) (x : Color)
+    (t : Tripartition X) (σ : State X k)
+    (h : (∃ g, (L ∩ (𝒢 g).leafSet).Nonempty) ∨ (σ.W t).isSome) :
+    ((colorLeafSet 𝒢 L x (some t) σ).W t).isSome := by
+  let step : Fin k → State X k → X → State X k := fun g σ j =>
+    { updateCounters (𝒢 g) g j x σ with
+      W := Function.update (updateCounters (𝒢 g) g j x σ).W t
+        (some (updateCounters (𝒢 g) g j x σ).Q) }
+  have hstep : ∀ g σ j, ((step g σ j).W t).isSome := fun g σ j => by simp [step]
+  let inner : State X k → Fin k → State X k := fun σ g =>
+    (L ∩ (𝒢 g).leafSet).toList.foldl (step g) σ
+  have hinner : ∀ σ g, (σ.W t).isSome ∨ (L ∩ (𝒢 g).leafSet).Nonempty →
+      ((inner σ g).W t).isSome := by
+    intro σ g h
+    rcases h with h | ⟨j, hj⟩
+    · exact foldl_preserve (step g) (fun σ => (σ.W t).isSome) (fun b a _ => hstep g b a) _ σ h
+    · exact foldl_of_mem (step g) (fun σ => (σ.W t).isSome) (fun b a _ => hstep g b a) j
+        (fun b => hstep g b j) _ σ (Or.inl (mem_toList.2 hj))
+  have hcl : colorLeafSet 𝒢 L x (some t) σ = (List.finRange k).foldl inner σ := rfl
+  rw [hcl]
+  rcases h with ⟨g₀, hg₀⟩ | h
+  · exact foldl_of_mem inner (fun σ => (σ.W t).isSome) (fun b a hb => hinner b a (Or.inl hb)) g₀
+      (fun b => hinner b g₀ (Or.inr hg₀)) _ σ (Or.inl (List.mem_finRange g₀))
+  · exact foldl_preserve inner (fun σ => (σ.W t).isSome) (fun b a hb => hinner b a (Or.inl hb))
+      _ σ h
+
+/-- The entries assigned after `ColorLeafSet(L*, X, T)`: those assigned before, and `T` when `L*`
+meets the leaves of some gene tree. -/
+theorem colorLeafSet_W_isSome_iff (𝒢 : Fin k → GeneTreeData X) (L : Finset X) (x : Color)
+    (T : Option (Tripartition X)) (σ : State X k) (t : Tripartition X) :
+    ((colorLeafSet 𝒢 L x T σ).W t).isSome ↔
+      (σ.W t).isSome ∨ (T = some t ∧ ∃ g, (L ∩ (𝒢 g).leafSet).Nonempty) := by
+  by_cases hT : T = some t
+  · subst hT
+    by_cases hm : ∃ g, (L ∩ (𝒢 g).leafSet).Nonempty
+    · exact ⟨fun _ => Or.inr ⟨rfl, hm⟩, fun _ => colorLeafSet_W_isSome_of 𝒢 L x t σ (Or.inl hm)⟩
+    · have hd : ∀ g, Disjoint L (𝒢 g).leafSet := fun g =>
+        disjoint_iff_inter_eq_empty.2 (not_nonempty_iff_eq_empty.1 fun h => hm ⟨g, h⟩)
+      rw [colorLeafSet_W_of_forall_disjoint 𝒢 hd]
+      simp [hm]
+  · rw [colorLeafSet_W_of_ne 𝒢 L x T σ hT]
+    simp [hT]
+
+/-- Nine disjunctions, two of them false. -/
+private theorem or_chain {p0 p1 p2 p3 p4 p5 p6 p7 p8 q : Prop} (h7 : ¬ p7) (h2 : ¬ p2)
+    (hq : q ↔ (p4 ∨ p5 ∨ p6 ∨ p8) ∨ p3 ∨ p1) :
+    ((((((((p0 ∨ p1) ∨ p2) ∨ p3) ∨ p4) ∨ p5) ∨ p6) ∨ p7) ∨ p8) ↔ p0 ∨ q := by
+  rw [hq]
+  tauto
+
+/-- **The domain of the table of `ColorNode`** (Proposition 6, with the case of species in no gene
+tree). `ColorNode(w)` assigns exactly the recorded tripartitions. -/
+theorem colorNode_W_isSome_iff (hR : IsBinaryClusterTree univ LS R) (I : Finset X) :
+    ∀ n, ∀ w ∈ R, w.card = n → ∀ (σ : State X k) (t : Tripartition X),
+      ((colorNode 𝒢 R LS I w σ).W t).isSome ↔ (σ.W t).isSome ∨ IsRecorded 𝒢 R LS I w t := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro w hw hn σ t
+  by_cases hch : HasChildPair R w
+  · obtain ⟨hu, hv, -, -⟩ := isChildPair_union hR hw (childPair_spec hch)
+    have hrec := isRecorded_iff_of_hasChildPair (𝒢 := 𝒢) (I := I) hR hw hch t
+    have hcu : (childPair R w).1.card < n := hn ▸ card_lt_card (childPair_fst_ssubset hch)
+    have hcv : (childPair R w).2.card < n := hn ▸ card_lt_card (childPair_snd_ssubset hch)
+    have hunf : colorNode 𝒢 R LS I w σ =
+        colorLeafSet 𝒢 (childPair R w).2 0 (some (w, I, LS \ w))
+          (colorLeafSet 𝒢 I 1 none
+            (colorLeafSet 𝒢 I 2
+              (some ((childPair R w).1, (childPair R w).2, I ∪ (LS \ w)))
+              (colorLeafSet 𝒢 I 0 (some (I ∪ (childPair R w).1, (childPair R w).2, LS \ w))
+                (colorLeafSet 𝒢 (childPair R w).2 1
+                  (some ((childPair R w).1, I ∪ (childPair R w).2, LS \ w))
+                  (colorNode 𝒢 R LS I (childPair R w).1
+                    (colorLeafSet 𝒢 (childPair R w).2 2 none
+                      (colorNode 𝒢 R LS I (childPair R w).2 σ))))))) := by
+      rw [colorNode, dite_eq_left hch]
+    rw [hunf, colorLeafSet_W_isSome_iff, colorLeafSet_W_isSome_iff, colorLeafSet_W_isSome_iff,
+      colorLeafSet_W_isSome_iff, colorLeafSet_W_isSome_iff, ih _ hcu _ hu rfl,
+      colorLeafSet_W_isSome_iff, ih _ hcv _ hv rfl]
+    refine or_chain (by simp) (by simp) ?_
+    rw [hrec]
+    simp only [Option.some.injEq]
+  · obtain ⟨x, rfl⟩ := eq_singleton_of_not_hasChildPair hR hw hch
+    have hunf : colorNode 𝒢 R LS I {x} σ =
+        colorLeafSet 𝒢 {x} 0 (some ({x}, I, LS \ {x})) σ := by
+      rw [colorNode, dite_eq_right hch]
+    rw [hunf, colorLeafSet_W_isSome_iff, isRecorded_iff_of_not_hasChildPair hR hw hch]
+    simp only [Option.some.injEq]
+
+/-- **The domain of the table of `Place`** before line 6: the recorded tripartitions. -/
+theorem placeState_W_isSome_iff_isRecorded (hR : IsBinaryClusterTree univ LS R) (I : Finset X)
+    (t : Tripartition X) :
+    ((placeState 𝒢 R LS I).W t).isSome ↔ IsRecorded 𝒢 R LS I LS t := by
+  rw [placeState, colorNode_W_isSome_iff hR I _ LS hR.self_mem rfl, colorLeafSet_W_isSome_iff,
+    colorLeafSet_W_isSome_iff]
+  simp [State.init]
+
+end Domain
+
 /-! ### Propositions 5 and 6, the search space, Theorem 3 -/
 
 section Claims
