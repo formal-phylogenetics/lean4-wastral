@@ -184,4 +184,344 @@ theorem QuartetSpeciesTree.card_children_le_two (S : QuartetSpeciesTree) {D : Fi
 
 end Induced
 
+/-! ### The induction on the clusters of the species tree -/
+
+section Lists
+
+omit [Fintype X] in
+theorem restrictForest_flatMap {Y α : Type*} [DecidableEq Y] (g : X → Option Y) (c : ℝ)
+    (l : List α) (F : α → List (TimedTree X)) :
+    restrictForest g c (l.flatMap F) = l.flatMap fun a => restrictForest g c (F a) := by
+  simp only [restrictForest, List.filterMap_flatMap]
+
+/-- In a list without repetition, a concatenation where only the entry of `b` is not empty is a
+permutation of that entry. -/
+theorem flatMap_perm_of_eq_nil {α β : Type*} [DecidableEq α] {l : List α} (hl : l.Nodup)
+    {F : α → List β} {b : α} (hb : b ∈ l) (h : ∀ a ∈ l, a ≠ b → F a = []) :
+    (l.flatMap F).Perm (F b) := by
+  refine ((List.perm_cons_erase hb).flatMap_right F).trans ?_
+  rw [List.flatMap_cons, List.flatMap_eq_nil_iff.2 fun a ha => h a (List.mem_of_mem_erase ha)
+    (fun e => (List.Nodup.not_mem_erase hl) (e ▸ ha)), List.append_nil]
+
+/-- In a list without repetition, a concatenation where only the entries of `b₁` and `b₂` are
+not empty is a permutation of these entries. -/
+theorem flatMap_perm_of_eq_nil₂ {α β : Type*} [DecidableEq α] {l : List α} (hl : l.Nodup)
+    {F : α → List β} {b₁ b₂ : α} (hb₁ : b₁ ∈ l) (hb₂ : b₂ ∈ l) (hne : b₁ ≠ b₂)
+    (h : ∀ a ∈ l, a ≠ b₁ → a ≠ b₂ → F a = []) : (l.flatMap F).Perm (F b₁ ++ F b₂) := by
+  have hb₂' : b₂ ∈ l.erase b₁ := (List.mem_erase_of_ne (Ne.symm hne)).2 hb₂
+  refine ((List.perm_cons_erase hb₁).flatMap_right F).trans ?_
+  rw [List.flatMap_cons]
+  refine List.Perm.append_left _ (((List.perm_cons_erase hb₂').flatMap_right F).trans ?_)
+  rw [List.flatMap_cons, List.flatMap_eq_nil_iff.2 fun a ha => ?_, List.append_nil]
+  have ha' := List.mem_of_mem_erase ha
+  have ha'' := List.mem_of_mem_erase ha'
+  refine h a ha'' ?_ ?_
+  · rintro rfl
+    exact (List.Nodup.not_mem_erase hl) ha'
+  · rintro rfl
+    exact (List.Nodup.not_mem_erase (hl.erase b₁)) ha
+
+end Lists
+
+variable (σ : SpeciesTree X) (e : Fin 4 ↪ X)
+
+/-- The law of the forest of the lineages of the quartet leaving the population of `A`, relabelled
+`0, 1, 2, 3`, heights measured from `c`. -/
+def quartetForestLaw (c : ℝ) (A : Finset X) : Measure (ForestObs (Fin 4)) :=
+  (Measure.pi fun _ : Finset X => popLaw (Fintype.card X)).map fun η =>
+    forestObs (restrictForest (quartetLabel e) c (mscLineages σ (ofPopSources η) A))
+
+omit [Fintype X] [DecidableEq X] in
+theorem shiftTop_coe (x c : ℝ) : shiftTop (x : WithTop ℝ) c = ((x - c : ℝ) : WithTop ℝ) := rfl
+
+/-- The population of a cluster starts below its top. -/
+theorem coe_sub_le_shiftTop_populationTop {A : Finset X} (hA : A ∈ σ.clusters) (c : ℝ) :
+    ((speciesHeight σ A - c : ℝ) : WithTop ℝ) ≤ shiftTop (populationTop σ A) c := by
+  unfold populationTop
+  split_ifs with h
+  · exact le_top
+  · rw [shiftTop_coe, WithTop.coe_le_coe]
+    linarith [σ.length_pos A hA h]
+
+/-- **The forest of the quartet leaving the population of a cluster** (`msc-times:marginal`,
+step 3): it has the law of the forest of the taxa of the quartet in the cluster on the quartet
+species tree that `σ` induces, at the top of the population. -/
+theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
+    ∀ (n : ℕ) {A : Finset X}, A.card = n → A ∈ σ.clusters →
+      quartetForestLaw σ e (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e)) A =
+        S.forestLaw (quartetTrace e A)
+          (shiftTop (populationTop σ A) (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))) := by
+  set c := speciesHeight σ (({0, 1} : Finset (Fin 4)).map e) with hc
+  have : Nonempty X := ⟨e 0⟩
+  have hg := quartetLabel_inj e
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro A hn hA
+  set μ := Measure.pi fun _ : Finset X => popLaw (Fintype.card X) with hμ
+  by_cases h1 : A.card = 1
+  · -- a leaf
+    obtain ⟨x, rfl⟩ := Finset.card_eq_one.1 h1
+    have hout : ∀ ω : MSCSources X, mscLineages σ ω {x} =
+        [TimedTree.leaf x (speciesHeight σ {x})] := by
+      intro ω
+      rw [mscLineages_eq]
+      have hent : enteringLineages σ ω {x} = [TimedTree.leaf x (speciesHeight σ {x})] := by
+        simp [enteringLineages, σ.isHierarchy.childClusters_singleton x]
+      rw [hent, popRun_of_length_le_one _ _ (by simp)]
+    unfold quartetForestLaw
+    simp_rw [hout]
+    rw [Measure.map_const, measure_univ, one_smul]
+    by_cases hx : ∃ i, e i = x
+    · obtain ⟨i, rfl⟩ := hx
+      have htr : quartetTrace e {e i} = {i} := by
+        ext j
+        simp [quartetTrace, e.injective.eq_iff]
+      have hi : {i} ∈ S.clusters := by
+        cases S <;> fin_cases i <;> simp (config := {decide := true}) [QuartetSpeciesTree.clusters]
+      rw [htr, QuartetSpeciesTree.forestLaw_singleton, hS.nodeHeight {i} hi, Finset.map_singleton]
+      congr 1
+      simp only [restrictForest, List.filterMap_cons, List.filterMap_nil]
+      have : restrictLineage (quartetLabel e) c (TimedTree.leaf (e i) (speciesHeight σ {e i})) =
+          some (TimedTree.leaf i (speciesHeight σ {e i} - c)) := by
+        show (quartetLabel e (e i)).map _ = _
+        rw [quartetLabel_apply]
+        rfl
+      rw [this]
+      rfl
+    · simp only [not_exists] at hx
+      have htr : quartetTrace e {x} = ∅ := by
+        ext j
+        simp [quartetTrace, hx j]
+      rw [htr, QuartetSpeciesTree.forestLaw_empty]
+      congr 1
+      simp only [restrictForest, List.filterMap_cons, List.filterMap_nil]
+      have : restrictLineage (quartetLabel e) c (TimedTree.leaf x (speciesHeight σ {x})) =
+          none := by
+        show (quartetLabel e x).map _ = _
+        rw [quartetLabel_eq_none hx]
+        rfl
+      rw [this]
+  · -- a cluster with at least two taxa
+    have h2 : 2 ≤ A.card := by
+      have := (σ.nonempty_of_mem A hA).card_pos
+      omega
+    set cs := childClusters σ.clusters A with hcs
+    have hstep : quartetForestLaw σ e c A = (μ.map fun η => forestObs (restrictForest
+        (quartetLabel e) c (enteringLineages σ (ofPopSources η) A))).bind
+        (kingmanLaw (speciesHeight σ A - c) (shiftTop (populationTop σ A) c)) := by
+      unfold quartetForestLaw
+      simp_rw [mscLineages_eq σ _ A, popSources_ofPopSources]
+      refine pi_map_forestObs_restrictForest_popRun A (goodForest_mscLineages σ _ rfl hA).1
+        (fun η d => enteringLineages_congr σ fun B _ hBA => ?_)
+        (fun η => validForest_enteringLineages σ _ hA)
+        (fun η => (validForest_enteringLineages σ _ hA).length_le.trans (Nat.le_succ _)) hg c _ _
+      simp only [popSources_ofPopSources]
+      exact Function.update_of_ne (ne_of_lt hBA) _ _
+    have hent : ∀ ω, restrictForest (quartetLabel e) c (enteringLineages σ ω A) =
+        cs.toList.flatMap fun B => restrictForest (quartetLabel e) c (mscLineages σ ω B) := by
+      intro ω
+      rw [enteringLineages, ite_eq_right (by omega), List.nil_append, restrictForest_flatMap]
+    have hnil : ∀ ω, ∀ B ∈ cs, quartetTrace e B = ∅ →
+        restrictForest (quartetLabel e) c (mscLineages σ ω B) = [] := fun ω B hB h =>
+      restrictForest_eq_nil_of_quartetTrace e c σ ω (mem_childClusters.1 hB).1 h
+    set NE := cs.filter fun B => (quartetTrace e B).Nonempty with hNE
+    have htrA : quartetTrace e A = NE.biUnion fun B => quartetTrace e B := by
+      ext i
+      constructor
+      · intro hi
+        have hiA : e i ∈ A := by simpa [quartetTrace] using hi
+        obtain ⟨B, hB, hiB⟩ := σ.isHierarchy.exists_mem_childClusters h2 hiA
+        have hiB' : i ∈ quartetTrace e B := by simpa [quartetTrace] using hiB
+        exact Finset.mem_biUnion.2 ⟨B, Finset.mem_filter.2 ⟨hB, ⟨i, hiB'⟩⟩, hiB'⟩
+      · intro hi
+        obtain ⟨B, hB, hiB⟩ := Finset.mem_biUnion.1 hi
+        exact quartetTrace_mono e (mem_childClusters.1 (Finset.mem_filter.1 hB).1).2.1.subset hiB
+    have hIH : ∀ B ∈ cs, quartetForestLaw σ e c B =
+        S.forestLaw (quartetTrace e B) ((speciesHeight σ A - c : ℝ) : WithTop ℝ) := by
+      intro B hB
+      have hBc := mem_childClusters.1 hB
+      rw [ih B.card (hn ▸ Finset.card_lt_card hBc.2.1) rfl hBc.1,
+        populationTop_of_mem_childClusters σ hA hB, shiftTop_coe]
+    have hout : ∀ B ∈ cs, Measurable fun η : Finset X → PopSources (Fintype.card X) =>
+        forestObs (restrictForest (quartetLabel e) c (mscLineages σ (ofPopSources η) B)) :=
+      fun B hB => GoodForest.measurable_forestObs_restrictForest
+        (goodForest_mscLineages σ _ rfl (mem_childClusters.1 hB).1).2 _ c
+    rw [hstep]
+    by_cases hNE0 : NE = ∅
+    · -- no taxon of the quartet below `A`
+      have hR : ∀ ω, restrictForest (quartetLabel e) c (enteringLineages σ ω A) = [] := by
+        intro ω
+        rw [hent, List.flatMap_eq_nil_iff]
+        intro B hB
+        refine hnil ω B (Finset.mem_toList.1 hB) ?_
+        by_contra h
+        have : B ∈ NE := Finset.mem_filter.2 ⟨Finset.mem_toList.1 hB,
+          Finset.nonempty_of_ne_empty h⟩
+        rw [hNE0] at this
+        exact Finset.notMem_empty B this
+      simp_rw [hR]
+      rw [htrA, hNE0, Finset.biUnion_empty, QuartetSpeciesTree.forestLaw_empty, Measure.map_const,
+        measure_univ, one_smul, Measure.dirac_bind (measurable_kingmanLaw _ _),
+        kingmanLaw_of_card_le_one ⟨[], List.nodup_nil, rfl⟩ (by simp [forestObs])]
+    by_cases hNE1 : NE.card = 1
+    · -- the taxa of the quartet below `A` come from a single child
+      obtain ⟨B, hNEB⟩ := Finset.card_eq_one.1 hNE1
+      have hB : B ∈ NE := hNEB ▸ Finset.mem_singleton_self B
+      have hBcs := (Finset.mem_filter.1 hB).1
+      have hBne := (Finset.mem_filter.1 hB).2
+      have hothers : ∀ B' ∈ cs, B' ≠ B → quartetTrace e B' = ∅ := by
+        intro B' hB' hne
+        by_contra h
+        have : B' ∈ NE := Finset.mem_filter.2 ⟨hB', Finset.nonempty_of_ne_empty h⟩
+        rw [hNEB, Finset.mem_singleton] at this
+        exact hne this
+      have hlaw : (μ.map fun η => forestObs (restrictForest (quartetLabel e) c
+          (enteringLineages σ (ofPopSources η) A))) = quartetForestLaw σ e c B := by
+        unfold quartetForestLaw
+        congr 1
+        funext η
+        rw [hent]
+        refine forestObs_perm (flatMap_perm_of_eq_nil (Finset.nodup_toList cs)
+          (Finset.mem_toList.2 hBcs) fun B' hB' hne => ?_)
+        exact hnil _ B' (Finset.mem_toList.1 hB') (hothers B' (Finset.mem_toList.1 hB') hne)
+      have htr : quartetTrace e A = quartetTrace e B := by
+        rw [htrA, hNEB, Finset.singleton_biUnion]
+      have hD : quartetTrace e A ∈ S.clusters := hS.quartetTrace_mem hA (htr ▸ hBne)
+      rw [hlaw, hIH B hBcs, ← htr]
+      refine QuartetSpeciesTree.forestLaw_bind_kingmanLaw S hD ?_
+        (coe_sub_le_shiftTop_populationTop σ hA c)
+      rw [hS.nodeHeight _ hD, sub_le_sub_iff_right, map_quartetTrace]
+      exact speciesHeight_mono σ Finset.inter_subset_left
+    · -- the taxa of the quartet below `A` come from two children: a node of the quartet tree
+      have hNE2 : 1 < NE.card := by
+        have := Finset.card_pos.2 (Finset.nonempty_of_ne_empty hNE0)
+        omega
+      obtain ⟨B₁, hB₁, B₂, hB₂, hB₁₂⟩ := Finset.one_lt_card.1 hNE2
+      have hB₁cs := (Finset.mem_filter.1 hB₁).1
+      have hB₂cs := (Finset.mem_filter.1 hB₂).1
+      have hDS : (quartetTrace e A) ∈ S.clusters := hS.quartetTrace_mem hA (by
+        rw [htrA]
+        exact ⟨_, Finset.mem_biUnion.2 ⟨B₁, hB₁, (Finset.mem_filter.1 hB₁).2.choose_spec⟩⟩)
+      have hdisj : ∀ B ∈ cs, ∀ B' ∈ cs, B ≠ B' → Disjoint (quartetTrace e B) (quartetTrace e B') :=
+        fun B hB B' hB' h => disjoint_quartetTrace e (σ.isHierarchy.disjoint_of_mem_childClusters
+          hB hB' h)
+      -- each child with taxa of the quartet carries a child of the node of `(quartetTrace e A)`
+      have hchild : ∀ B ∈ NE, quartetTrace e B ∈ S.clusters.filter fun T =>
+          T ⊂ (quartetTrace e A) ∧ ∀ D' ∈ S.clusters, ¬ (T ⊂ D' ∧ D' ⊂ (quartetTrace e A)) := by
+        intro B hB
+        have hBcs := (Finset.mem_filter.1 hB).1
+        have hBne := (Finset.mem_filter.1 hB).2
+        have hsub : quartetTrace e B ⊆ (quartetTrace e A) := quartetTrace_mono e (mem_childClusters.1 hBcs).2.1.subset
+        have hne : quartetTrace e B ≠ (quartetTrace e A) := by
+          intro h
+          obtain ⟨B', hB', hBB'⟩ : ∃ B' ∈ NE, B' ≠ B := by
+            by_cases h1 : B₁ = B
+            · exact ⟨B₂, hB₂, fun e => hB₁₂ (h1.trans e.symm)⟩
+            · exact ⟨B₁, hB₁, h1⟩
+          obtain ⟨i, hi⟩ := (Finset.mem_filter.1 hB').2
+          have hiD : i ∈ (quartetTrace e A) := quartetTrace_mono e (mem_childClusters.1
+            (Finset.mem_filter.1 hB').1).2.1.subset hi
+          rw [← h] at hiD
+          exact Finset.disjoint_left.1 (hdisj B' (Finset.mem_filter.1 hB').1 B hBcs hBB') hi hiD
+        refine Finset.mem_filter.2 ⟨hS.quartetTrace_mem (mem_childClusters.1 hBcs).1 hBne,
+          ssubset_of_subset_of_ne hsub hne, fun D' hD' => ?_⟩
+        exact hS.maximal hA hBcs hBne hne hD'
+      have hcard : NE.card ≤ 2 := by
+        refine (Finset.card_le_card_of_injOn (fun B => quartetTrace e B) (fun B hB => hchild B hB)
+          fun B hB B' hB' h => ?_).trans (S.card_children_le_two hDS)
+        by_contra hBB'
+        obtain ⟨i, hi⟩ := (Finset.mem_filter.1 (Finset.mem_coe.1 hB)).2
+        have h' : quartetTrace e B = quartetTrace e B' := h
+        have hi' : i ∈ quartetTrace e B' := h' ▸ hi
+        exact Finset.disjoint_left.1 (hdisj B (Finset.mem_filter.1 (Finset.mem_coe.1 hB)).1 B'
+          (Finset.mem_filter.1 (Finset.mem_coe.1 hB')).1 hBB') hi hi'
+      have hNE12 : NE = {B₁, B₂} := by
+        symm
+        refine Finset.eq_of_subset_of_card_le (fun B hB => ?_) ?_
+        · simp only [Finset.mem_insert, Finset.mem_singleton] at hB
+          rcases hB with rfl | rfl
+          · exact hB₁
+          · exact hB₂
+        · rw [Finset.card_pair hB₁₂]
+          exact hcard
+      have hothers : ∀ B ∈ cs, B ≠ B₁ → B ≠ B₂ → quartetTrace e B = ∅ := by
+        intro B hB h1 h2'
+        by_contra h
+        have : B ∈ NE := Finset.mem_filter.2 ⟨hB, Finset.nonempty_of_ne_empty h⟩
+        rw [hNE12, Finset.mem_insert, Finset.mem_singleton] at this
+        rcases this with h' | h'
+        · exact h1 h'
+        · exact h2' h'
+      have hDunion : quartetTrace e B₁ ∪ quartetTrace e B₂ = (quartetTrace e A) := by
+        rw [htrA, hNE12, Finset.biUnion_insert, Finset.singleton_biUnion]
+      -- the height of the node of `(quartetTrace e A)` is the height of `A`
+      have hheight : S.nodeHeight (quartetTrace e A) = speciesHeight σ A - c := by
+        rw [hS.nodeHeight (quartetTrace e A) hDS]
+        congr 1
+        refine speciesHeight_eq_of_forall_subset σ (by
+          rw [map_quartetTrace]; exact Finset.inter_subset_left) fun C hC hDC => ?_
+        obtain ⟨i, hi⟩ := (Finset.mem_filter.1 hB₁).2
+        have hiD : i ∈ (quartetTrace e A) := hDunion ▸ Finset.mem_union_left _ hi
+        have hiC : e i ∈ C := hDC (Finset.mem_map_of_mem e hiD)
+        have hiA : e i ∈ A := by simpa [quartetTrace] using hiD
+        rcases σ.isHierarchy.subset_or_subset_of_mem hC hA hiC hiA with hCA | hAC
+        · by_contra hAC
+          have hCA' : C ⊂ A := ssubset_of_subset_of_ne hCA fun h => hAC (h ▸ subset_rfl)
+          obtain ⟨B, hB, hCB⟩ := σ.isHierarchy.exists_mem_childClusters_superset hC hCA'
+          have hDB : (quartetTrace e A) ⊆ quartetTrace e B := fun j hj => by
+            have := hDC (Finset.mem_map_of_mem e hj)
+            simpa [quartetTrace] using hCB this
+          obtain ⟨B', hB', hBB'⟩ : ∃ B' ∈ NE, B' ≠ B := by
+            by_cases h1 : B₁ = B
+            · exact ⟨B₂, hB₂, fun e => hB₁₂ (h1.trans e.symm)⟩
+            · exact ⟨B₁, hB₁, h1⟩
+          obtain ⟨j, hj⟩ := (Finset.mem_filter.1 hB').2
+          have hjD : j ∈ (quartetTrace e A) := quartetTrace_mono e (mem_childClusters.1
+            (Finset.mem_filter.1 hB').1).2.1.subset hj
+          exact Finset.disjoint_left.1 (hdisj B' (Finset.mem_filter.1 hB').1 B hB hBB') hj
+            (hDB hjD)
+        · exact hAC
+      -- the two children are independent
+      have hlaw : (μ.map fun η => forestObs (restrictForest (quartetLabel e) c
+          (enteringLineages σ (ofPopSources η) A))) =
+          ((quartetForestLaw σ e c B₁).prod (quartetForestLaw σ e c B₂)).map
+            fun p => p.1.union p.2 := by
+        have hpath : ∀ η : Finset X → PopSources (Fintype.card X),
+            forestObs (restrictForest (quartetLabel e) c (enteringLineages σ (ofPopSources η) A)) =
+            (forestObs (restrictForest (quartetLabel e) c (mscLineages σ (ofPopSources η) B₁))).union
+              (forestObs (restrictForest (quartetLabel e) c
+                (mscLineages σ (ofPopSources η) B₂))) := by
+          intro η
+          rw [hent, ← forestObs_append]
+          refine forestObs_perm (flatMap_perm_of_eq_nil₂ (Finset.nodup_toList cs)
+            (Finset.mem_toList.2 hB₁cs) (Finset.mem_toList.2 hB₂cs) hB₁₂ fun B hB h1 h2' => ?_)
+          exact hnil _ B (Finset.mem_toList.1 hB) (hothers B (Finset.mem_toList.1 hB) h1 h2')
+        simp_rw [hpath]
+        refine pi_map_union (hout B₁ hB₁cs) (hout B₂ hB₂cs)
+          (S := σ.clusters.filter (· ⊆ B₁)) (T := σ.clusters.filter (· ⊆ B₂)) ?_ ?_ ?_
+        · rw [Finset.disjoint_left]
+          intro C hC₁ hC₂
+          obtain ⟨y, hy⟩ := σ.nonempty_of_mem C (Finset.mem_filter.1 hC₁).1
+          exact Finset.disjoint_left.1 (σ.isHierarchy.disjoint_of_mem_childClusters hB₁cs hB₂cs
+            hB₁₂) ((Finset.mem_filter.1 hC₁).2 hy) ((Finset.mem_filter.1 hC₂).2 hy)
+        · intro x y h
+          rw [(mscLineages_congr σ (ω := ofPopSources x) (ω' := ofPopSources y) _ rfl
+            (mem_childClusters.1 hB₁cs).1 fun C hC hCB => by
+            simp only [popSources_ofPopSources]
+            exact h C (Finset.mem_filter.2 ⟨hC, hCB⟩)).2]
+        · intro x y h
+          rw [(mscLineages_congr σ (ω := ofPopSources x) (ω' := ofPopSources y) _ rfl
+            (mem_childClusters.1 hB₂cs).1 fun C hC hCB => by
+            simp only [popSources_ofPopSources]
+            exact h C (Finset.mem_filter.2 ⟨hC, hCB⟩)).2]
+      have hT₁ : quartetTrace e B₁ ∈ S.clusters :=
+        hS.quartetTrace_mem (mem_childClusters.1 hB₁cs).1 (Finset.mem_filter.1 hB₁).2
+      have hT₂ : quartetTrace e B₂ ∈ S.clusters :=
+        hS.quartetTrace_mem (mem_childClusters.1 hB₂cs).1 (Finset.mem_filter.1 hB₂).2
+      rw [hlaw, hIH B₁ hB₁cs, hIH B₂ hB₂cs,
+        QuartetSpeciesTree.forestLaw_node S hDS hT₁ hT₂ (hdisj B₁ hB₁cs B₂ hB₂cs hB₁₂) hDunion,
+        hheight]
+      rfl
+
 end Wastral
