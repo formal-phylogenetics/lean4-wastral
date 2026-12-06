@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # The exponential distribution: tails and expectations as integrals against the density
@@ -9,7 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 For a rate `r > 0`, the exponential law `expMeasure r` lives on `[0, ∞)`, gives the intervals
 `(-∞, x]` and `(-∞, x)` the mass `1 - e^{-rx}` and the intervals `[x, ∞)` and `(x, ∞)` the mass
 `e^{-rx}` (`x ≥ 0`), and integrates a function `g` as `∫₀^∞ g(x) r e^{-rx} dx`; in particular
-`E[e^{-cE}] = r / (r + c)`.
+`E[e^{-cE}] = r / (r + c)`. For independent exponential times `E`, `E'` of rates `r ≠ s`,
+`P(E < y ≤ E + E') = r / (r - s) (e^{-sy} - e^{-ry})`.
 -/
 
 @[expose] public section
@@ -118,5 +120,60 @@ theorem integral_exp_neg_mul_expMeasure (hr : 0 < r) {c : ℝ} (hc : 0 < r + c) 
   rw [integral_const_mul, integral_exp_mul_Ioi (by linarith) 0]
   simp only [mul_zero, exp_zero]
   field_simp
+
+/-- For independent exponential times `E` and `E'` of rates `r ≠ s`, the first ends before `y ≥ 0`
+and the second after it: `P(E < y ≤ E + E') = r / (r - s) (e^{-sy} - e^{-ry})`. -/
+theorem expMeasure_prod_real_lt_le_add {r s : ℝ} (hr : 0 < r) (hs : 0 < s) (hrs : r ≠ s)
+    {y : ℝ} (hy : 0 ≤ y) :
+    ((expMeasure r).prod (expMeasure s)).real {p | p.1 < y ∧ y ≤ p.1 + p.2} =
+      r / (r - s) * (exp (-(s * y)) - exp (-(r * y))) := by
+  have := isProbabilityMeasure_expMeasure hr
+  have := isProbabilityMeasure_expMeasure hs
+  have hT : MeasurableSet {p : ℝ × ℝ | p.1 < y ∧ y ≤ p.1 + p.2} :=
+    (measurableSet_lt measurable_fst measurable_const).inter
+      (measurableSet_le measurable_const (measurable_fst.add measurable_snd))
+  have hsec : ∀ x, expMeasure s (Prod.mk x ⁻¹' {p : ℝ × ℝ | p.1 < y ∧ y ≤ p.1 + p.2}) =
+      (Iio y).indicator (fun x => ENNReal.ofReal (exp (-(s * (y - x))))) x := by
+    intro x
+    by_cases hx : x < y
+    · have hpre : Prod.mk x ⁻¹' {p : ℝ × ℝ | p.1 < y ∧ y ≤ p.1 + p.2} = Ici (y - x) := by
+        ext v
+        simp only [mem_preimage, mem_ofPred_eq, mem_Ici, hx, true_and]
+        constructor <;> intro h <;> linarith
+      rw [hpre, indicator_of_mem (show x ∈ Iio y from hx), ← ofReal_measureReal,
+        expMeasure_real_Ici hs (by linarith)]
+    · have hpre : Prod.mk x ⁻¹' {p : ℝ × ℝ | p.1 < y ∧ y ≤ p.1 + p.2} = ∅ := by
+        ext v
+        simp [hx]
+      rw [hpre, measure_empty, indicator_of_notMem (show x ∉ Iio y from hx)]
+  rw [measureReal_def, Measure.prod_apply hT]
+  simp_rw [hsec]
+  rw [lintegral_expMeasure]
+  have hind : ∀ x, ENNReal.ofReal (r * exp (-(r * x))) *
+      (Iio y).indicator (fun x => ENNReal.ofReal (exp (-(s * (y - x))))) x =
+      (Iio y).indicator (fun x => ENNReal.ofReal (r * exp (-(s * y)) * exp ((s - r) * x))) x := by
+    intro x
+    by_cases hx : x < y
+    · rw [indicator_of_mem (show x ∈ Iio y from hx), indicator_of_mem (show x ∈ Iio y from hx),
+        ← ENNReal.ofReal_mul (by positivity), mul_assoc, ← exp_add, mul_assoc, ← exp_add]
+      congr 3
+      ring
+    · rw [indicator_of_notMem (show x ∉ Iio y from hx),
+        indicator_of_notMem (show x ∉ Iio y from hx), mul_zero]
+  simp_rw [hind]
+  rw [setLIntegral_indicator measurableSet_Iio, inter_comm, Ioi_inter_Iio,
+    ← ofReal_integral_eq_lintegral_ofReal]
+  · rw [ENNReal.toReal_ofReal (setIntegral_nonneg measurableSet_Ioo fun x _ => by positivity),
+      ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hy,
+      intervalIntegral.integral_const_mul]
+    have hc : s - r ≠ 0 := sub_ne_zero.2 (Ne.symm hrs)
+    rw [intervalIntegral.integral_comp_mul_left (fun x => exp x) hc, integral_exp, mul_zero,
+      exp_zero, smul_eq_mul]
+    rw [show -(r * y) = -(s * y) + (s - r) * y by ring, exp_add]
+    field_simp
+    ring
+  · exact (continuous_const.mul (continuous_const.mul continuous_id).rexp).integrableOn_Icc.mono_set
+      Ioo_subset_Icc_self
+  · exact Filter.Eventually.of_forall fun x => by positivity
 
 end ProbabilityTheory
