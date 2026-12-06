@@ -204,6 +204,182 @@ theorem integral_balDeepAvg (x₀ y₀ : ℝ) (hx : 0 ≤ x₀) (hy : 0 ≤ y₀
   simp only [integral_const, probReal_univ, one_smul, one_mul]
   ring
 
+/-- The average of `balShallow` over the choices of pairs. -/
+def balShAvg (h : ℝ → ℝ → ℝ) (x₀ y₀ a b d e : ℝ) : ℝ :=
+  if a < x₀ then (if b < y₀ then h a b else 1 / 3 * h a (y₀ + e) + 2 / 3 * h a (y₀ + e + d))
+  else if b < y₀ then 1 / 3 * h (x₀ + e) b + 2 / 3 * h (x₀ + e + d) b
+  else 0
+
+omit hm hM in
+theorem pickAvg_balShallow (x₀ y₀ a b d e : ℝ) :
+    pickAvg (fun (_ : Fin 3) (j : Fin 3) (_ : Fin 6) => balShallow h x₀ y₀ a b d e j) =
+      balShAvg h x₀ y₀ a b d e := by
+  unfold pickAvg balShallow balShAvg
+  by_cases h1 : a < x₀
+  · by_cases h2 : b < y₀
+    · simp [h1, h2]
+      ring
+    · simp only [h1, h2, ite_true, ite_false]
+      simp [Fin.sum_univ_succ]
+      ring
+  · by_cases h2 : b < y₀
+    · simp only [h1, h2, ite_true, ite_false]
+      simp [Fin.sum_univ_succ]
+      ring
+    · simp [h1, h2]
+
+include hm hM in
+/-- **The expectation of `balShallow` as an iterated integral**: the root population integrated
+out. -/
+theorem integral_balShAvg (x₀ y₀ : ℝ) :
+    ∫ a, ∫ b, ∫ _, ∫ _, ∫ d, ∫ e, balShAvg h x₀ y₀ a b d e ∂expMeasure 3 ∂expMeasure 1
+        ∂expMeasure 6 ∂expMeasure 3 ∂expMeasure 1 ∂expMeasure 1 =
+      ∫ a, ∫ b, (if a < x₀ then (if b < y₀ then h a b else expAvg (fun x z => h x (y₀ + z)) a)
+        else if b < y₀ then expAvg (fun x z => h (x₀ + z) x) b else 0)
+        ∂expMeasure 1 ∂expMeasure 1 := by
+  have := isProbabilityMeasure_expMeasure (r := 1) one_pos
+  have := isProbabilityMeasure_expMeasure (r := 3) (by norm_num)
+  have := isProbabilityMeasure_expMeasure (r := 6) (by norm_num)
+  have hm1 : Measurable (Function.uncurry fun x z => h x (y₀ + z)) :=
+    hm.comp (measurable_fst.prodMk (measurable_const.add measurable_snd))
+  have hm2 : Measurable (Function.uncurry fun x z => h (x₀ + z) x) :=
+    hm.comp ((measurable_const.add measurable_snd).prodMk measurable_fst)
+  have hde : ∀ a b, ∫ d, ∫ e, balShAvg h x₀ y₀ a b d e ∂expMeasure 3 ∂expMeasure 1 =
+      if a < x₀ then (if b < y₀ then h a b else expAvg (fun x z => h x (y₀ + z)) a)
+        else if b < y₀ then expAvg (fun x z => h (x₀ + z) x) b else 0 := by
+    intro a b
+    unfold balShAvg
+    split_ifs
+    · simp
+    · have : ∀ d e, 1 / 3 * h a (y₀ + e) + 2 / 3 * h a (y₀ + e + d) =
+          1 / 3 * (fun x z => h x (y₀ + z)) a e + 2 / 3 * (fun x z => h x (y₀ + z)) a (e + d) := by
+        intro d e
+        simp only [add_assoc]
+      simp_rw [this]
+      exact integral_pair_mix hm1 (fun x z => hM _ _) a
+    · have : ∀ d e, 1 / 3 * h (x₀ + e) b + 2 / 3 * h (x₀ + e + d) b =
+          1 / 3 * (fun x z => h (x₀ + z) x) b e + 2 / 3 * (fun x z => h (x₀ + z) x) b (e + d) := by
+        intro d e
+        simp only [add_assoc]
+      simp_rw [this]
+      exact integral_pair_mix hm2 (fun x z => hM _ _) b
+    · simp
+  simp_rw [hde]
+  simp only [integral_const, probReal_univ, one_smul]
+
+include hm hM in
+/-- The two shallow scenarios of the balanced tree: the iterated integral of `integral_balShAvg`
+is that of `h` on `{x < x₀ ∨ y < y₀}` against two independent exponential laws of rate `1`. -/
+theorem integral_shallow_eq (x₀ y₀ : ℝ) (hx : 0 ≤ x₀) (hy : 0 ≤ y₀) :
+    ∫ a, ∫ b, (if a < x₀ then (if b < y₀ then h a b else expAvg (fun x z => h x (y₀ + z)) a)
+        else if b < y₀ then expAvg (fun x z => h (x₀ + z) x) b else 0)
+        ∂expMeasure 1 ∂expMeasure 1 =
+      ∫ a, ∫ b, (if a < x₀ ∨ b < y₀ then h a b else 0) ∂expMeasure 1 ∂expMeasure 1 := by
+  have := isProbabilityMeasure_expMeasure (r := 1) one_pos
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0 0)
+  have hm2 : Measurable (Function.uncurry fun x z => h (x₀ + z) x) :=
+    hm.comp ((measurable_const.add measurable_snd).prodMk measurable_fst)
+  set C₂ := ∫ b, (if b < y₀ then expAvg (fun x z => h (x₀ + z) x) b else 0) ∂expMeasure 1
+  set Φ : ℝ → ℝ := fun a => ∫ b, (if b < y₀ then h a b else 0) ∂expMeasure 1
+  -- the integrals in `b`, for each `a`
+  have hL : ∀ a, ∫ b, (if a < x₀ then (if b < y₀ then h a b else
+      expAvg (fun x z => h x (y₀ + z)) a) else if b < y₀ then
+      expAvg (fun x z => h (x₀ + z) x) b else 0) ∂expMeasure 1 =
+      if a < x₀ then ∫ b, h a b ∂expMeasure 1 else C₂ := by
+    intro a
+    by_cases ha : a < x₀
+    · simp only [ha, ite_true]
+      -- memorylessness: both are `Φ a + e^{-y₀} E[h(a, y₀ + Z)]`
+      have e1 : ∫ b, (if b < y₀ then h a b else expAvg (fun x z => h x (y₀ + z)) a) ∂expMeasure 1
+          = Φ a + exp (-y₀) * expAvg (fun x z => h x (y₀ + z)) a := by
+        have : ∀ b, (if b < y₀ then h a b else expAvg (fun x z => h x (y₀ + z)) a) =
+            (if b < y₀ then h a b else 0) +
+              (if y₀ ≤ b then expAvg (fun x z => h x (y₀ + z)) a else 0) := by
+          intro b
+          by_cases hb : b < y₀
+          · simp [hb, not_le.2 hb]
+          · simp [hb, not_lt.1 hb]
+        simp_rw [this]
+        rw [integral_add (integrable_of_measurable_of_abs_le (Measurable.ite measurableSet_Iio
+            (measurable_section hm a) measurable_const) (C := M)
+            (fun b => by split_ifs; exacts [hM a b, by simpa using hM0]))
+          (integrable_of_measurable_of_abs_le (Measurable.ite measurableSet_Ici measurable_const
+            measurable_const) (C := |expAvg (fun x z => h x (y₀ + z)) a|)
+            (fun b => by split_ifs <;> simp)),
+          integral_expMeasure_ite_le one_pos hy (fun _ => expAvg (fun x z => h x (y₀ + z)) a)]
+        simp [Φ]
+      have e2 : ∫ b, h a b ∂expMeasure 1 = Φ a + exp (-y₀) * expAvg (fun x z => h x (y₀ + z)) a
+          := by
+        have : ∀ b, h a b = (if b < y₀ then h a b else 0) + (if y₀ ≤ b then h a b else 0) := by
+          intro b
+          by_cases hb : b < y₀
+          · simp [hb, not_le.2 hb]
+          · simp [hb, not_lt.1 hb]
+        conv_lhs => rw [show (fun b => h a b) = fun b => (if b < y₀ then h a b else 0) +
+          (if y₀ ≤ b then h a b else 0) from funext this]
+        rw [integral_add (integrable_of_measurable_of_abs_le (Measurable.ite measurableSet_Iio
+            (measurable_section hm a) measurable_const) (C := M)
+            (fun b => by split_ifs; exacts [hM a b, by simpa using hM0]))
+          (integrable_of_measurable_of_abs_le (Measurable.ite measurableSet_Ici
+            (measurable_section hm a) measurable_const) (C := M)
+            (fun b => by split_ifs; exacts [hM a b, by simpa using hM0])),
+          integral_expMeasure_ite_le one_pos hy (h a)]
+        simp [Φ, expAvg]
+      rw [e1, e2]
+    · simp [ha, C₂]
+  have hR : ∀ a, ∫ b, (if a < x₀ ∨ b < y₀ then h a b else 0) ∂expMeasure 1 =
+      if a < x₀ then ∫ b, h a b ∂expMeasure 1 else Φ a := by
+    intro a
+    by_cases ha : a < x₀
+    · simp [ha]
+    · simp [ha, Φ]
+  simp_rw [hL, hR]
+  -- split at `x₀`
+  have hΦm : Measurable Φ := (Measurable.ite (measurableSet_lt measurable_snd measurable_const) hm
+    measurable_const).stronglyMeasurable.integral_prod_right'.measurable
+  have hUm : Measurable fun a => ∫ b, h a b ∂expMeasure 1 :=
+    (hm.stronglyMeasurable.integral_prod_right (ν := expMeasure 1)).measurable
+  have hsplit : ∀ (V : ℝ → ℝ) (a : ℝ), (if a < x₀ then ∫ b, h a b ∂expMeasure 1 else V a) =
+      (if a < x₀ then ∫ b, h a b ∂expMeasure 1 else 0) + (if x₀ ≤ a then V a else 0) := by
+    intro V a
+    by_cases ha : a < x₀
+    · simp [ha, not_le.2 ha]
+    · simp [ha, not_lt.1 ha]
+  have iU : Integrable (fun a => if a < x₀ then ∫ b, h a b ∂expMeasure 1 else 0) (expMeasure 1) :=
+    integrable_of_measurable_of_abs_le (Measurable.ite measurableSet_Iio hUm measurable_const)
+      (C := M) (fun a => by
+        split_ifs
+        · exact abs_integral_le_of_abs_le (hM a)
+        · simpa using hM0)
+  rw [show (fun a => if a < x₀ then ∫ b, h a b ∂expMeasure 1 else C₂) =
+      fun a => (if a < x₀ then ∫ b, h a b ∂expMeasure 1 else 0) + (if x₀ ≤ a then C₂ else 0)
+      from funext (hsplit fun _ => C₂),
+    show (fun a => if a < x₀ then ∫ b, h a b ∂expMeasure 1 else Φ a) =
+      fun a => (if a < x₀ then ∫ b, h a b ∂expMeasure 1 else 0) + (if x₀ ≤ a then Φ a else 0)
+      from funext (hsplit Φ)]
+  rw [integral_add iU (integrable_of_measurable_of_abs_le (Measurable.ite measurableSet_Ici
+      measurable_const measurable_const) (C := |C₂|) (fun a => by split_ifs <;> simp)),
+    integral_add iU (integrable_of_measurable_of_abs_le (Measurable.ite measurableSet_Ici hΦm
+      measurable_const) (C := M) (fun a => by
+        split_ifs
+        · exact abs_integral_le_of_abs_le fun b => by
+            split_ifs; exacts [hM a b, by simpa using hM0]
+        · simpa using hM0)),
+    integral_expMeasure_ite_le one_pos hx (fun _ => C₂), integral_expMeasure_ite_le one_pos hx Φ]
+  congr 2
+  simp only [integral_const, probReal_univ, one_smul, Φ, C₂, expAvg]
+  -- Fubini
+  have hint : Integrable (fun p : ℝ × ℝ => if p.2 < y₀ then h (x₀ + p.1) p.2 else 0)
+      ((expMeasure 1).prod (expMeasure 1)) :=
+    integrable_of_measurable_of_abs_le (C := M)
+      (Measurable.ite (measurableSet_lt measurable_snd measurable_const)
+        (hm.comp ((measurable_const.add measurable_fst).prodMk measurable_snd)) measurable_const)
+      (fun p => by split_ifs; exacts [hM _ _, by simpa using hM0])
+  rw [integral_integral_swap hint]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun b => ?_)
+  simp only
+  split_ifs <;> simp
+
 end Bounded
 
 end Wastral

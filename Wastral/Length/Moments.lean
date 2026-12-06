@@ -365,6 +365,42 @@ theorem integral_density_balanced_deep {x₀ y₀ : ℝ} :
   rw [integral_const_mul, setIntegral_exp_mul_eq_integral_expMeasure (by norm_num : (0 : ℝ) < 6),
     exp_zero, show -x₀ - y₀ = -x₀ + -y₀ by ring, exp_add]
 
+include hm in
+theorem measurable_balShallow (x₀ y₀ : ℝ) (j : Fin 3) :
+    Measurable fun v : Fin 6 → ℝ => balShallow h x₀ y₀ (v 0) (v 1) (v 3) (v 4) j := by
+  have m : ∀ n : Fin 6, Measurable fun v : Fin 6 → ℝ => v n := fun n => measurable_pi_apply n
+  unfold balShallow
+  refine Measurable.ite (measurableSet_lt (m 0) measurable_const)
+    (Measurable.ite (measurableSet_lt (m 1) measurable_const) (measurable_comp₂ hm (m 0) (m 1))
+      (Measurable.ite (MeasurableSet.const _)
+        (measurable_comp₂ hm (m 0) (measurable_const.add (m 4)))
+        (measurable_comp₂ hm (m 0) ((measurable_const.add (m 4)).add (m 3)))))
+    (Measurable.ite (measurableSet_lt (m 1) measurable_const)
+      (Measurable.ite (MeasurableSet.const _) (measurable_comp₂ hm (measurable_const.add (m 4)) (m 1))
+        (measurable_comp₂ hm ((measurable_const.add (m 4)).add (m 3)) (m 1))) measurable_const)
+
+include hM in
+theorem abs_balShallow_le (x₀ y₀ a b d e : ℝ) (j : Fin 3) :
+    |balShallow h x₀ y₀ a b d e j| ≤ M := by
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0 0)
+  unfold balShallow
+  split_ifs <;> first | exact hM _ _ | simpa using hM0
+
+/-- The right side of the densities of the shallow scenarios of the balanced tree, as an expectation
+against two independent exponential laws of rate `1`. -/
+theorem integral_density_balanced_shallow {x₀ y₀ : ℝ} :
+    ∫ x in Set.Ioi 0, ∫ y in Set.Ioi 0,
+        (if x < x₀ ∨ y < y₀ then h x y * exp (-x) * exp (-y) else 0) =
+      ∫ a, ∫ b, (if a < x₀ ∨ b < y₀ then h a b else 0) ∂expMeasure 1 ∂expMeasure 1 := by
+  rw [integral_expMeasure one_pos]
+  refine setIntegral_congr_fun measurableSet_Ioi fun x _ => ?_
+  rw [integral_expMeasure one_pos, ← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_Ioi fun y _ => ?_
+  split_ifs
+  · simp only [one_mul]
+    ring
+  · simp
+
 end DensityProofs
 
 /-- **The densities of the unbalanced case** (`supp:fX`). For the caterpillar, the joint
@@ -415,7 +451,30 @@ theorem supp_fX_balanced_shallow {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeci
         ∂sourcesLaw =
       ∫ x in Set.Ioi 0, ∫ y in Set.Ioi 0,
         (if x < x₀ ∨ y < y₀ then h x y * exp (-x) * exp (-y) else 0) := by
-  sorry
+  subst hbal
+  obtain ⟨M, hM⟩ := hb
+  have hS' := hS
+  obtain ⟨hx, hy, hla, hlb, hlc, hld⟩ := hS'
+  have hn : (balanced x₀ y₀ la lb lc ld).nodeHeight {2, 3} = x₀ - y₀ := by
+    simp +decide [nodeHeight]
+  have hL : ∫ ω, (if (balanced x₀ y₀ la lb lc ld).heightAB ω < x₀ ∨
+      (balanced x₀ y₀ la lb lc ld).heightCD ω < y₀ then
+      h ((balanced x₀ y₀ la lb lc ld).heightAB ω) ((balanced x₀ y₀ la lb lc ld).heightCD ω)
+      else 0) ∂sourcesLaw =
+      ∫ ω, (fun a b (_ : ℝ) d e (_ : ℝ) (_ : Fin 3) (j : Fin 3) (_ : Fin 6) =>
+        balShallow h x₀ y₀ a b d e j) (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0)
+        (ω.clock 2 1) (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2) ∂sourcesLaw := by
+    refine integral_congr_ae (ae_posClocks.mono fun ω hω => ?_)
+    have e2 := balanced_mrcaHeight hS hω (P := {0, 1}) (insert_nonempty _ _)
+    have e3 := balanced_mrcaHeight hS hω (P := {2, 3}) (insert_nonempty _ _)
+    obtain ⟨h1, h2, -, h4, h5, h6⟩ := hω
+    simp only [heightAB, heightCD, hn, e2, e3]
+    exact bal_shallow hx hy h1 h2 h4 h5 h6 _ _ h
+  rw [hL, integral_sourcesLaw_coords' _ (fun i j k => measurable_balShallow hm x₀ y₀ j)
+    (fun a b c d e g i j k => abs_balShallow_le hM x₀ y₀ a b d e j)]
+  simp_rw [pickAvg_balShallow]
+  rw [integral_balShAvg hm hM, integral_shallow_eq hm hM x₀ y₀ hx hy,
+    integral_density_balanced_shallow]
 
 /-- **The densities of the balanced case, deep scenario** (`supp:fX`, the integrand of `δ₃` in the
 balanced case of Proposition 2). For the balanced tree, on the event that no coalescence happens
