@@ -1,7 +1,7 @@
 name = "Wastral"
 version = "0.1.0"
 keywords = ["math", "phylogenetics"]
-description = "A Lean 4 formalization of Zhang, Mirarab 2022, Weighting by Gene Tree Uncertainty Improves Accuracy of Quartet-Based Species Trees"
+description = "A Lean 4 formalization of Zhang, Mirarab 2022, Weighting by Gene Tree Uncertainty Improves Accuracy of Quartet-based Species Trees"
 defaultTargets = ["Wastral", "Palomar"]
 
 [leanOptions]
