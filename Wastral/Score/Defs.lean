@@ -100,7 +100,7 @@ contains exactly one of them. -/
 def pairLength (P : Finset X) : ℝ :=
   ∑ C ∈ G.edges.filter (fun C => (C ∩ P).card = 1), G.len C
 
-/-- `δ_G(s) = 1`: the four taxa of the quartet tree `s` are leaves of `G`, and `G↾Q` has the
+/-- **`δ_G`** (`def:delta`). `δ_G(s) = 1`: the four taxa of the quartet tree `s` are leaves of `G`, and `G↾Q` has the
 topology `s`, that is, some cluster of `G` meets the four taxa in a cherry of `s`. -/
 def Displays (s : QuartetTree X) : Prop :=
   s.taxa ⊆ G.leafSet ∧ ∃ C ∈ G.tree.clusters, C ∩ s.taxa ∈ s.val

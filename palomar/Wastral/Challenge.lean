@@ -53,6 +53,14 @@ this construction to the known quartet probabilities `1 - (2/3) e^{-f}` and `(1/
   unweighted ASTRAL, under the naive model and under the variable-rate model with the proof's `ε`.
   Under the printed hypotheses of Proposition 3 the inequality is reversed, strictly, for `λ = 1`,
   `L = 10`.
+
+## Not in the Challenge
+
+The optimization algorithm (Algorithms S1-S3 of the supplement, Theorems 3-6, Propositions 4-8,
+Remarks 1-2) is formalized in the library (`Wastral/Algorithm/`), with Algorithm S1's counters,
+the dynamic program and the divide-and-conquer algorithm as programs. Restated in Mathlib's
+vocabulary these programs would exceed the size that Palomar allows a Challenge, so its statements
+of record are the theoretical results on weighting above.
 -/
 
 @[expose] public noncomputable section

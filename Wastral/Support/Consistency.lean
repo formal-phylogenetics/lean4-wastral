@@ -272,7 +272,11 @@ theorem exists_isBinaryTree_displays_alternative {S : Finset (Finset X)} (hS : I
 
 /-- **Necessity of the quartet gaps on four taxa** (`eq:9`). On four taxa, if `S*` is binary and
 some alternative `r` of its quartet tree `s` has a strictly larger expected weight, then the
-probability that `S*` is an optimum of the score tends to `0`: the estimator is inconsistent. -/
+probability that `S*` is an optimum of the score tends to `0`: the estimator is inconsistent. The
+paper calls the per-quartet gaps necessary for the quartets whose internal path is one branch of
+`S*`. On more taxa a reversed gap on one quartet does not by itself make another tree score higher
+(the other quartets crossing that branch can compensate), so the necessity is stated on four taxa,
+where the binary trees are the three quartet trees. -/
 theorem inconsistent_of_reversed_gap (hX : Fintype.card X = 4) {P : Measure Ω}
     [IsProbabilityMeasure P] {w : ℕ → Ω → QuartetTree X → ℝ} (hw : IsIIDWeightSample P w)
     {S : Finset (Finset X)} (hS : IsBinaryTree S) {s r : QuartetTree X} (hs : Displays S s)
@@ -641,25 +645,22 @@ structure FollowsSupportModel (P : Measure Ω) (w : ℕ → Ω → QuartetTree X
     P.map (fun ω j => w 0 ω (lab s j)) =
       (supportModel (μ s) (θ s) (p s)).map fun x j => onSample (weightEst (p s) j) x
 
-/-- **Theorem 1 on any number of taxa** (`thm:1`, "the reverse is not true", with the strict sets
-of E4). Let `S*` be binary and let the support weights of independent, identically distributed
-genes follow the support model on every quartet. If the parameters of every quartet are in the
-strict `D'` (Proposition 1 guarantees unweighted ASTRAL a positive gap), then they are in the
-strict `D`, and with probability tending to `1`, `S*` is the unique optimum of the score weighted
-by support (3) and satisfies condition (6). -/
-theorem theorem1_consistency {P : Measure Ω} [IsProbabilityMeasure P] {S : Finset (Finset X)}
+/-- **wASTRAL-s is consistent on the strict `D`** (`thm:1`, `rem:1`). Let `S*` be binary and let the
+support weights of independent, identically distributed genes follow the support model on every
+quartet. If the parameters of every quartet are in the strict `D` (Proposition 1 guarantees
+wASTRAL-s a positive expected gap on every quartet), then with probability tending to `1`, `S*` is
+the unique optimum of the score weighted by support (3) and satisfies condition (6). The strict `D`
+contains parameters outside the strict `D'` (`theorem1_strict`), where Proposition 1 gives
+unweighted ASTRAL no guarantee. -/
+theorem consistent_of_DStrict {P : Measure Ω} [IsProbabilityMeasure P] {S : Finset (Finset X)}
     (hS : IsBinaryTree S) {w : ℕ → Ω → QuartetTree X → ℝ} (hw : IsIIDWeightSample P w)
     {lab : QuartetTree X → Fin 3 → QuartetTree X} {μ : QuartetTree X → Measure ℝ}
     {θ β : QuartetTree X → ℝ} {p : QuartetTree X → Fin 3 → ℝ}
     (hmodel : FollowsSupportModel P w S lab μ θ β p)
-    (hD' : (fun s : {s // Displays S s} => quartetParams μ θ β s) ∈ DprimeStrict _) :
-    (fun s : {s // Displays S s} => quartetParams μ θ β s) ∈ DStrict _ ∧
-      Tendsto (fun k => P {ω | IsUniqueOptimum (sampleScore w k ω) S}) atTop (𝓝 1) ∧
+    (hD : (fun s : {s // Displays S s} => quartetParams μ θ β s) ∈ DStrict _) :
+    Tendsto (fun k => P {ω | IsUniqueOptimum (sampleScore w k ω) S}) atTop (𝓝 1) ∧
       Tendsto (fun k => P {ω | Condition6 (sampleScore w k ω) S}) atTop (𝓝 1) := by
-  -- `D' ⊆ D` (the identity of the proof of Theorem 1)
-  have hD : (fun s : {s // Displays S s} => quartetParams μ θ β s) ∈ DStrict _ := fun Q =>
-    ⟨(hD' Q).1, boundWeighted_pos (hD' Q).1 (hD' Q).2⟩
-  refine ⟨hD, consistent_of_gap hw hS fun s hs r hr => ?_⟩
+  refine consistent_of_gap hw hS fun s hs r hr => ?_
   -- Proposition 1 makes every expected gap positive
   obtain ⟨⟨⟨hθ0, hθ1⟩, -, -, ⟨-, hβ1⟩⟩, hpos⟩ := hD ⟨s, hs⟩
   simp only [quartetParams] at hθ0 hθ1 hβ1 hpos
@@ -702,6 +703,26 @@ theorem theorem1_consistency {P : Measure Ω} [IsProbabilityMeasure P] {S : Fins
   rcases hr with rfl | rfl
   · exact hgap 1 (by decide)
   · exact hgap 2 (by decide)
+
+/-- **Theorem 1 on any number of taxa** (`thm:1`, "the reverse is not true", with the strict sets
+of E4). Let `S*` be binary and let the support weights of independent, identically distributed
+genes follow the support model on every quartet. If the parameters of every quartet are in the
+strict `D'` (Proposition 1 guarantees unweighted ASTRAL a positive gap), then they are in the
+strict `D`, and with probability tending to `1`, `S*` is the unique optimum of the score weighted
+by support (3) and satisfies condition (6). -/
+theorem theorem1_consistency {P : Measure Ω} [IsProbabilityMeasure P] {S : Finset (Finset X)}
+    (hS : IsBinaryTree S) {w : ℕ → Ω → QuartetTree X → ℝ} (hw : IsIIDWeightSample P w)
+    {lab : QuartetTree X → Fin 3 → QuartetTree X} {μ : QuartetTree X → Measure ℝ}
+    {θ β : QuartetTree X → ℝ} {p : QuartetTree X → Fin 3 → ℝ}
+    (hmodel : FollowsSupportModel P w S lab μ θ β p)
+    (hD' : (fun s : {s // Displays S s} => quartetParams μ θ β s) ∈ DprimeStrict _) :
+    (fun s : {s // Displays S s} => quartetParams μ θ β s) ∈ DStrict _ ∧
+      Tendsto (fun k => P {ω | IsUniqueOptimum (sampleScore w k ω) S}) atTop (𝓝 1) ∧
+      Tendsto (fun k => P {ω | Condition6 (sampleScore w k ω) S}) atTop (𝓝 1) := by
+  -- `D' ⊆ D` (the identity of the proof of Theorem 1)
+  have hD : (fun s : {s // Displays S s} => quartetParams μ θ β s) ∈ DStrict _ := fun Q =>
+    ⟨(hD' Q).1, boundWeighted_pos (hD' Q).1 (hD' Q).2⟩
+  exact ⟨hD, consistent_of_DStrict hS hw hmodel hD⟩
 
 /-- The samples of `theorem1_consistency` exist: for a binary `S`, a labelling of the quartet
 trees as in `FollowsSupportModel` and valid parameters for each quartet, some probability space

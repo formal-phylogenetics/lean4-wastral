@@ -14,6 +14,7 @@ ASTRAL and `expWeight θ p α j` for wASTRAL-s.
 
 ## Main statements
 
+* `fig1_highlight_moderate` (`fig1:highlight`): the other highlighted grid, `β = 0.4`, `α = 0.5`.
 * `fig1_highlight` (`fig1:highlight`): at `θ = 1/4`, `β = 0.6`, for `α ∈ (4/7, 8/13)` (for
   instance `α = 0.6`), the wrong topology `ac|bd` has the highest unweighted score and the species
   tree's `ab|cd` the highest weighted score.
@@ -102,6 +103,26 @@ topology `ac|bd` without weights but highest for the species tree's `ab|cd` with
 theorem fig1_highlight {α : ℝ} (hα : α ∈ Set.Ioo (4 / 7 : ℝ) (8 / 13)) :
     (∀ j ≠ 1, estLaw (1 / 4) (worstP (3 / 5)) α j < estLaw (1 / 4) (worstP (3 / 5)) α 1) ∧
       ∀ j ≠ 0, expWeight (1 / 4) (worstP (3 / 5)) α j < expWeight (1 / 4) (worstP (3 / 5)) α 0 := by
+  obtain ⟨h1, h2⟩ := hα
+  refine ⟨fun j hj => ?_, fun j hj => ?_⟩ <;> fin_cases j
+  · norm_num [estLaw, condExp, deltaEst, estProb, mscProb, worstP, Fin.sum_univ_three]
+    linarith
+  · exact absurd rfl hj
+  · norm_num [estLaw, condExp, deltaEst, estProb, mscProb, worstP, Fin.sum_univ_three]
+    linarith
+  · exact absurd rfl hj
+  · norm_num [expWeight, condExp, weightEst, estProb, mscProb, worstP, Fin.sum_univ_three]
+    nlinarith
+  · norm_num [expWeight, condExp, weightEst, estProb, mscProb, worstP, Fin.sum_univ_three]
+    nlinarith
+
+/-- **The other highlighted grid of Figure 1b** (`fig1:highlight`). With `θ = 1/4` and the moderate
+bias `β = 0.4`, for every quality `α ∈ (12/25, 16/31)` (the highlighted `α = 0.5` among them, the
+point of the proof of Theorem 1), the score is highest for the wrong topology `ac|bd` without
+weights but highest for the species tree's `ab|cd` with weights. -/
+theorem fig1_highlight_moderate {α : ℝ} (hα : α ∈ Set.Ioo (12 / 25 : ℝ) (16 / 31)) :
+    (∀ j ≠ 1, estLaw (1 / 4) (worstP (2 / 5)) α j < estLaw (1 / 4) (worstP (2 / 5)) α 1) ∧
+      ∀ j ≠ 0, expWeight (1 / 4) (worstP (2 / 5)) α j < expWeight (1 / 4) (worstP (2 / 5)) α 0 := by
   obtain ⟨h1, h2⟩ := hα
   refine ⟨fun j hj => ?_, fun j hj => ?_⟩ <;> fin_cases j
   · norm_num [estLaw, condExp, deltaEst, estProb, mscProb, worstP, Fin.sum_univ_three]
