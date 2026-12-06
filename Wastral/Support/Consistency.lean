@@ -275,8 +275,8 @@ some alternative `r` of its quartet tree `s` has a strictly larger expected weig
 probability that `S*` is an optimum of the score tends to `0`: the estimator is inconsistent. The
 paper calls the per-quartet gaps necessary for the quartets whose internal path is one branch of
 `S*`. On more taxa a reversed gap on one quartet does not by itself make another tree score higher
-(the other quartets crossing that branch can compensate), so the necessity is stated on four taxa,
-where the binary trees are the three quartet trees. -/
+(the other quartets crossing that branch can compensate; `eq9_necessity_false` on five taxa), so
+the necessity is stated on four taxa, where the binary trees are the three quartet trees. -/
 theorem inconsistent_of_reversed_gap (hX : Fintype.card X = 4) {P : Measure Ω}
     [IsProbabilityMeasure P] {w : ℕ → Ω → QuartetTree X → ℝ} (hw : IsIIDWeightSample P w)
     {S : Finset (Finset X)} (hS : IsBinaryTree S) {s r : QuartetTree X} (hs : Displays S s)
