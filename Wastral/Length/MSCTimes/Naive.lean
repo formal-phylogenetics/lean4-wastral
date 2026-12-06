@@ -163,6 +163,31 @@ theorem inter_map_univ (e : Fin 4 ↪ X) (C : Finset X) :
   · rintro ⟨i, hi, rfl⟩
     exact ⟨hi, i, rfl⟩
 
+/-- **The quartet trees displayed by the induced timed tree.** For a built tree `T` on all the
+taxa, a gene tree with the topology of `T` displays `e(q)` exactly when a gene tree with the
+topology of the timed tree that `T` induces on the quartet `e 0, …, e 3` displays `q`. -/
+theorem displays_restrictQuartet_iff {T : TimedTree X} (hT : T.Built)
+    (hl : T.tree.leafSet = univ) (e : Fin 4 ↪ X) (c : ℝ) (q : QuartetTree (Fin 4))
+    (G : GeneTreeData X) (G' : GeneTreeData (Fin 4)) (hG : G.tree = T.tree)
+    (hG' : G'.tree = (T.restrictQuartet e c).tree) :
+    G.Displays (q.map e.injective) ↔ G'.Displays q := by
+  obtain ⟨-, hRl, hRc, -⟩ := hT.restrictQuartet_spec hl e c
+  have htaxa : q.taxa = univ := QuartetTree.taxa_eq_univ (Fintype.card_fin 4) q
+  simp only [GeneTreeData.Displays, GeneTreeData.leafSet, hG, hG', hl, hRl, subset_univ,
+    true_and, QuartetTree.map_taxa, QuartetTree.map_val, htaxa, inter_univ]
+  have hmap : univ.image e = univ.map e := (map_eq_image e univ).symm
+  rw [hmap]
+  constructor
+  · rintro ⟨C, hC, hCq⟩
+    rw [inter_map_univ, map_eq_image, mem_image] at hCq
+    obtain ⟨B, hB, hBC⟩ := hCq
+    have hpre : preimageEmb e C = B := (image_injective e.injective hBC).symm
+    refine ⟨B, (hRc B).2 ⟨?_, C, hC, hpre⟩, hB⟩
+    exact card_pos.1 (by rw [q.card_of_mem hB]; norm_num)
+  · rintro ⟨D, hD, hDq⟩
+    obtain ⟨-, C, hC, rfl⟩ := (hRc D).1 hD
+    exact ⟨C, hC, by rw [inter_map_univ, map_eq_image]; exact mem_image_of_mem _ hDq⟩
+
 /-- **The length weights of a quartet depend only on the induced timed tree.** For a built tree
 `T` on all the taxa, with its branch lengths multiplied by `λ`, the length weight (4) of the
 quartet tree `e(q)` is the length weight of `q` in the timed tree that `T` induces on the quartet
@@ -171,9 +196,8 @@ theorem weightLength_restrictQuartet {T : TimedTree X} (hT : T.Built)
     (hl : T.tree.leafSet = univ) (e : Fin 4 ↪ X) (c lam : ℝ) (q : QuartetTree (Fin 4)) :
     (T.toGeneTreeData.scaleLength lam).weightLength (q.map e.injective) =
       ((T.restrictQuartet e c).toGeneTreeData.scaleLength lam).weightLength q := by
-  obtain ⟨hRb, hRl, hRc, hRm⟩ := hT.restrictQuartet_spec hl e c
+  obtain ⟨hRb, hRl, -, hRm⟩ := hT.restrictQuartet_spec hl e c
   set R := T.restrictQuartet e c
-  have htaxa : q.taxa = univ := QuartetTree.taxa_eq_univ (Fintype.card_fin 4) q
   -- the cherry lengths
   have hcherry : (T.toGeneTreeData.scaleLength lam).cherryLength (q.map e.injective) =
       (R.toGeneTreeData.scaleLength lam).cherryLength q := by
@@ -188,23 +212,8 @@ theorem weightLength_restrictQuartet {T : TimedTree X} (hT : T.Built)
     simp only [map_insert, map_singleton]
     ring
   -- the topologies
-  have hdisp : (T.toGeneTreeData.scaleLength lam).Displays (q.map e.injective) ↔
-      (R.toGeneTreeData.scaleLength lam).Displays q := by
-    simp only [GeneTreeData.Displays, GeneTreeData.leafSet, GeneTreeData.scaleLength,
-      TimedTree.toGeneTreeData, hl, hRl, subset_univ, true_and, QuartetTree.map_taxa,
-      QuartetTree.map_val, htaxa, inter_univ]
-    have hmap : univ.image e = univ.map e := (map_eq_image e univ).symm
-    rw [hmap]
-    constructor
-    · rintro ⟨C, hC, hCq⟩
-      rw [inter_map_univ, map_eq_image, mem_image] at hCq
-      obtain ⟨B, hB, hBC⟩ := hCq
-      have hpre : preimageEmb e C = B := (image_injective e.injective hBC).symm
-      refine ⟨B, (hRc B).2 ⟨?_, C, hC, hpre⟩, hB⟩
-      exact card_pos.1 (by rw [q.card_of_mem hB]; norm_num)
-    · rintro ⟨D, hD, hDq⟩
-      obtain ⟨-, C, hC, rfl⟩ := (hRc D).1 hD
-      exact ⟨C, hC, by rw [inter_map_univ, map_eq_image]; exact mem_image_of_mem _ hDq⟩
+  have hdisp := displays_restrictQuartet_iff hT hl e c q (T.toGeneTreeData.scaleLength lam)
+    (R.toGeneTreeData.scaleLength lam) rfl rfl
   unfold GeneTreeData.weightLength GeneTreeData.delta
   rw [hcherry]
   congr 1
