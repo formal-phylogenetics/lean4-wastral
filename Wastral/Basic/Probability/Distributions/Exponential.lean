@@ -54,7 +54,7 @@ theorem ae_pos_expMeasure (r : ℝ) : ∀ᵐ x ∂expMeasure r, 0 < x := by
 theorem expMeasure_real_Iic (hr : 0 < r) {x : ℝ} (hx : 0 ≤ x) :
     (expMeasure r).real (Iic x) = 1 - exp (-(r * x)) := by
   have := isProbabilityMeasure_expMeasure hr
-  rw [← cdf_eq_real, cdf_expMeasure_eq hr, ite_eq_left_iff.2 (fun h => absurd hx h)]
+  rw [← cdf_eq_real, cdf_expMeasure_eq hr, ite_eq_left hx]
 
 /-- `P(E < x) = 1 - e^{-rx}` for an exponential time `E` of rate `r > 0` and `x ≥ 0`. -/
 theorem expMeasure_real_Iio (hr : 0 < r) {x : ℝ} (hx : 0 ≤ x) :
