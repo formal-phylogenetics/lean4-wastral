@@ -604,7 +604,7 @@ multiplier `λ ≥ 0`, for random rate fields whose multipliers have mean `λ` a
 * `E[X_G]/sqrt(Var[X_G]) ≥ sqrt(3/2)(1 - 4λ²/(1+4λ)²)^{-1/2} f + O(f²)` (`prop3Const`), uniformly
   over these species trees and laws.
 
-The printed `ε² = (e^{-λL}/C)(…)³` makes the statement false (`prop3_printed_false`, E2). The
+The printed `ε² = (e^{-λL}/C)(…)³` makes the statement false (`prop3_printed_false`, E7). The
 variance bound it rests on is `prop3_variance_le`, in place of the paper's bound by quantiles (see
 the module docstring). -/
 theorem prop3 {lam L : ℝ} (hlam : 0 ≤ lam) (hL : 0 ≤ L) :
@@ -870,7 +870,7 @@ theorem variableX_globalRate (S : QuartetSpeciesTree) (p : Sources × ℝ) :
   rw [← this]
   simp only [variableGeneTree, globalRate_eq]
 
-/-- **The counterexample to the printed Proposition 3, quantitatively** (`prop:3`, E2): with
+/-- **The counterexample to the printed Proposition 3, quantitatively** (`prop:3`, E7): with
 `λ = 1`, `L = 10` and the two-point global multiplier at the printed `ε`, the ratio
 `E[X_G]/sqrt(Var[X_G])` is at most `f/4` for every species tree with `L = 10` and `f` small enough
 (its leading coefficient is `≈ 0.2143`), while the printed constant is `≈ 1.336` and the
@@ -1011,7 +1011,7 @@ theorem prop3_counterexample :
     _ = f / 4 * (4 * M) := by ring
     _ ≤ f / 4 * sqrt (v - m ^ 2) := by gcongr
 
-/-- **Proposition 3 as printed is false** (`prop:3`, E2). Take `λ = 1`, `L = 10` and `ε` the
+/-- **Proposition 3 as printed is false** (`prop:3`, E7). Take `λ = 1`, `L = 10` and `ε` the
 printed bound (`ε² = printedEpsSq 1 10`). A single multiplier shared by all segments, with the
 two-point law `twoPointMultiplier 1 ε`, satisfies the printed hypotheses (each segment multiplier
 is nonnegative with mean `1` and variance `ε²`). For every family of species trees `S f` with

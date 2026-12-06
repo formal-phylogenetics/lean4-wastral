@@ -246,7 +246,7 @@ theorem prop2Const_lt_printed {lam : ℝ} (hlam : 0 < lam) :
     field_simp
     nlinarith
 
-/-- **Proposition 2 as printed is false** (`prop:2`, E1). For every `λ > 0` and every family of
+/-- **Proposition 2 as printed is false** (`prop:2`, E6). For every `λ > 0` and every family of
 species trees `S f` with internal branch of length `f`, the printed asymptotics
 `E[X_G]/sqrt(Var[X_G]) = (1+4λ)/(1+2λ) sqrt(3/2) f + O(f²)` fail as `f → 0⁺`. -/
 theorem prop2_printed_false {lam : ℝ} (hlam : 0 < lam) (S : ℝ → QuartetSpeciesTree)

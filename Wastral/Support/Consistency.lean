@@ -170,7 +170,7 @@ theorem isUniqueOptimum_of_condition6 {c : QuartetTree X → ℝ} {S : Finset (F
 every quartet tree `s` that `S*` displays, the expected weight of `s` in a gene exceeds that of
 each alternative, then with probability tending to `1` as the number `k` of genes grows, `S*` is
 the unique optimum of the score and satisfies condition (6). The paper states the gaps with `≥`;
-consistency needs them strict (E4). -/
+consistency needs them strict (E5). -/
 theorem consistent_of_gap {P : Measure Ω} [IsProbabilityMeasure P]
     {w : ℕ → Ω → QuartetTree X → ℝ} (hw : IsIIDWeightSample P w) {S : Finset (Finset X)}
     (hS : IsBinaryTree S)
@@ -705,7 +705,7 @@ theorem consistent_of_DStrict {P : Measure Ω} [IsProbabilityMeasure P] {S : Fin
   · exact hgap 2 (by decide)
 
 /-- **Theorem 1 on any number of taxa** (`thm:1`, "the reverse is not true", with the strict sets
-of E4). Let `S*` be binary and let the support weights of independent, identically distributed
+of E5). Let `S*` be binary and let the support weights of independent, identically distributed
 genes follow the support model on every quartet. If the parameters of every quartet are in the
 strict `D'` (Proposition 1 guarantees unweighted ASTRAL a positive gap), then they are in the
 strict `D`, and with probability tending to `1`, `S*` is the unique optimum of the score weighted

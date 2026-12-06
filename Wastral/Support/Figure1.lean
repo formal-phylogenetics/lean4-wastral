@@ -24,7 +24,7 @@ ASTRAL and `expWeight θ p α j` for wASTRAL-s.
   `1` at `α = 1`, and smaller for `α < 1`.
 * `fig1_species_less` (`fig1:species-less`): wASTRAL-s down-weights the species tree's topology
   less than the others, per estimated occurrence, for `α` close to `1`, and more at `α = 0`.
-* `fig1_band`, `fig1_band_length` (`fig1:band`, E6): the range of internal branch lengths where
+* `fig1_band`, `fig1_band_length` (`fig1:band`, E1): the range of internal branch lengths where
   wASTRAL-s is consistent and unweighted ASTRAL is not, with neither below it and both above it.
 -/
 
@@ -410,7 +410,7 @@ theorem gapWeighted_worst_two (θ α β : ℝ) :
 for `θ_w < θ < θ_u`, wASTRAL-s has positive gaps against both alternatives and unweighted ASTRAL
 a negative gap against `ac|bd`; for `θ < θ_w` both have a negative gap against `ac|bd`; for
 `θ > θ_u` both have positive gaps against both alternatives. The paper states the band for every
-`α` and `β`; it needs `β > 0` and `θ_w < 1` (E6): with `β = 0` the thresholds are `0`, and
+`α` and `β`; it needs `β > 0` and `θ_w < 1` (E1): with `β = 0` the thresholds are `0`, and
 `θ_w ≥ 1` exactly when `θ_u ≥ 1`, where no `θ < 1` makes either gap positive. -/
 theorem fig1_band {α β : ℝ} (hα : α ∈ Set.Ioo (0 : ℝ) 1) (hβ : β ∈ Set.Ioc (0 : ℝ) 1)
     (hw : thetaW α β < 1) :
@@ -525,7 +525,7 @@ theorem theta_mem_Icc {d : ℝ} (hd : 0 < d) : External.Degnan2013.theta d ∈ S
   have h2 : Real.exp (-d) < 1 := Real.exp_lt_one_iff.2 (by linarith)
   constructor <;> linarith
 
-/-- **The band of Figure 1e** (`fig1:band`, E6), in the internal branch length `d` (coalescent
+/-- **The band of Figure 1e** (`fig1:band`, E1), in the internal branch length `d` (coalescent
 units), as the figure draws it, through `θ = 1 - e^{-d}`. Under the hypotheses of `fig1_band`, the
 band is `(d_w, d_u)` with `d_w = -ln(1 - θ_w) > 0` and `d_u = -ln(1 - θ_u)`: inside it wASTRAL-s
 is consistent and unweighted ASTRAL is not, below it neither, above it both. -/
