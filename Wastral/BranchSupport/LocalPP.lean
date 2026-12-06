@@ -127,4 +127,409 @@ theorem localPP_decrease_false :
   rw [e1, e2]
   norm_num
 
+/-! ### The weights in log-odds coordinates
+
+The substitution `t = σ(u) = e^u / (e^u + 2)` maps `u ∈ (0, ∞)` onto `t ∈ (1/3, 1)`; `u` is the
+log-odds `log(2t / (1 - t))` of the branch's own topology against one of the other two. In these
+coordinates, `h(c x)` at the total `c s` is `(2/3)^{cs} ∫_0^∞ e^{c G(u) + P(u)} du` with
+`G(u) = x u - s log((e^u + 2)/3)` (the log-likelihood against `t = 1/3`) and
+`P(u) = u + 2λ log 2 - (2λ + 1) log(e^u + 2)` (the log-density of the prior). -/
+
+/-- `σ(u) = e^u / (e^u + 2)`, the frequency of the branch's own topology at log-odds `u`. -/
+def lppSig (u : ℝ) : ℝ := Real.exp u / (Real.exp u + 2)
+
+/-- `P(u) = u + 2λ log 2 - (2λ + 1) log(e^u + 2)`, the log-density of the prior of localPP in the
+log-odds `u`. -/
+def lppLogPrior (lam u : ℝ) : ℝ :=
+  u + 2 * lam * Real.log 2 - (2 * lam + 1) * Real.log (Real.exp u + 2)
+
+/-- `G(u) = x u - s log((e^u + 2)/3)`, the log-likelihood ratio of the count `x` out of `s` at
+log-odds `u` against `u = 0`. -/
+def lppLogLik (s x u : ℝ) : ℝ := x * u - s * Real.log ((Real.exp u + 2) / 3)
+
+/-- `Φ(x, c) = ∫_0^∞ e^{c G(u) + P(u)} du`: up to the factor `(2/3)^{cs}`, the weight `h(c x)` at
+the total `c s` (`localPPWeight_mul_eq`). -/
+def lppInt (lam s x c : ℝ) : ℝ :=
+  ∫ u in Set.Ioi 0, Real.exp (c * lppLogLik s x u + lppLogPrior lam u)
+
+theorem lppSig_pos (u : ℝ) : 0 < lppSig u := by unfold lppSig; positivity
+
+theorem continuous_lppSig : Continuous lppSig :=
+  Real.continuous_exp.div (Real.continuous_exp.add continuous_const) fun u =>
+    (show 0 < Real.exp u + 2 by positivity).ne'
+
+theorem one_sub_lppSig (u : ℝ) : 1 - lppSig u = 2 / (Real.exp u + 2) := by
+  unfold lppSig
+  field_simp
+  ring
+
+theorem one_sub_lppSig_pos (u : ℝ) : 0 < 1 - lppSig u := by
+  rw [one_sub_lppSig]; positivity
+
+theorem lppSig_lt_one (u : ℝ) : lppSig u < 1 := by linarith [one_sub_lppSig_pos u]
+
+theorem lppSig_zero : lppSig 0 = 1 / 3 := by norm_num [lppSig]
+
+theorem hasDerivAt_lppSig (u : ℝ) : HasDerivAt lppSig (lppSig u * (1 - lppSig u)) u := by
+  have h : HasDerivAt lppSig _ u :=
+    (Real.hasDerivAt_exp u).div ((Real.hasDerivAt_exp u).add_const 2)
+      (by positivity : Real.exp u + 2 ≠ 0)
+  refine h.congr_deriv ?_
+  rw [one_sub_lppSig]
+  unfold lppSig
+  field_simp
+  ring
+
+theorem strictMono_lppSig : StrictMono lppSig := by
+  intro u w huw
+  have h : lppSig u = 1 - 2 / (Real.exp u + 2) := by rw [← one_sub_lppSig]; ring
+  have h' : lppSig w = 1 - 2 / (Real.exp w + 2) := by rw [← one_sub_lppSig]; ring
+  rw [h, h']
+  have := Real.exp_lt_exp.2 huw
+  have : 2 / (Real.exp w + 2) < 2 / (Real.exp u + 2) :=
+    div_lt_div_of_pos_left two_pos (by positivity) (by linarith)
+  linarith
+
+theorem log_lppSig (u : ℝ) : Real.log (lppSig u) = u - Real.log (Real.exp u + 2) := by
+  rw [lppSig, Real.log_div (Real.exp_pos u).ne' (by positivity), Real.log_exp]
+
+theorem log_one_sub_lppSig (u : ℝ) :
+    Real.log (1 - lppSig u) = Real.log 2 - Real.log (Real.exp u + 2) := by
+  rw [one_sub_lppSig, Real.log_div two_ne_zero (by positivity)]
+
+/-- `e^{P(u)} = σ(u) (1 - σ(u))^{2λ}`. -/
+theorem exp_lppLogPrior (lam u : ℝ) :
+    Real.exp (lppLogPrior lam u) = lppSig u * (1 - lppSig u) ^ (2 * lam) := by
+  rw [Real.rpow_def_of_pos (one_sub_lppSig_pos u), log_one_sub_lppSig,
+    show ∀ Y, lppSig u * Real.exp Y = Real.exp (Real.log (lppSig u) + Y) from fun Y => by
+      rw [Real.exp_add, Real.exp_log (lppSig_pos u)], log_lppSig, lppLogPrior]
+  ring_nf
+
+/-- The image of `(0, ∞)` under `σ` is `(1/3, 1)`. -/
+theorem lppSig_image_Ioi : lppSig '' Set.Ioi 0 = Set.Ioo (1 / 3) 1 := by
+  ext t
+  constructor
+  · rintro ⟨u, hu, rfl⟩
+    exact ⟨lppSig_zero ▸ strictMono_lppSig hu, lppSig_lt_one u⟩
+  · rintro ⟨h1, h2⟩
+    have hpos : 0 < 2 * t / (1 - t) := div_pos (by linarith) (by linarith)
+    refine ⟨Real.log (2 * t / (1 - t)), ?_, ?_⟩
+    · exact Real.log_pos ((one_lt_div (by linarith)).2 (by linarith))
+    · rw [lppSig, Real.exp_log hpos]
+      have : 1 - t ≠ 0 := by linarith
+      field_simp
+      ring
+
+/-- **The weight `h` in log-odds coordinates**. For `λ > 0`, `c > 0` and `0 ≤ x ≤ s`, the weight
+`h(c x)` at the total `c s` is `(2/3)^{cs} ∫_0^∞ e^{c G(u) + P(u)} du`. -/
+theorem localPPWeight_mul_eq {lam s x c : ℝ} (hlam : 0 < lam) (hc : 0 < c) (hx : 0 ≤ x)
+    (hxs : x ≤ s) :
+    localPPWeight lam (c * s) (c * x) = (2 / 3 : ℝ) ^ (c * s) * lppInt lam s x c := by
+  rw [localPPWeight_eq_integral hlam (mul_nonneg hc.le hx) (mul_le_mul_of_nonneg_left hxs hc.le),
+    intervalIntegral.integral_of_le (by norm_num), integral_Ioc_eq_integral_Ioo,
+    ← lppSig_image_Ioi, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
+      (fun u _ => (hasDerivAt_lppSig u).hasDerivWithinAt) strictMono_lppSig.injective.injOn,
+    lppInt, ← integral_const_mul, ← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_Ioi fun u _ => ?_
+  have hσ := lppSig_pos u
+  have h1σ := one_sub_lppSig_pos u
+  simp only [smul_eq_mul]
+  rw [abs_of_pos (mul_pos hσ h1σ), Real.rpow_def_of_pos two_pos, Real.rpow_def_of_pos hσ,
+    Real.rpow_def_of_pos h1σ, Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2 / 3),
+    show lppSig u * (1 - lppSig u) = Real.exp (Real.log (lppSig u) + Real.log (1 - lppSig u)) by
+      rw [Real.exp_add, Real.exp_log hσ, Real.exp_log h1σ]]
+  simp only [← Real.exp_add]
+  congr 1
+  rw [log_lppSig, log_one_sub_lppSig, lppLogLik, lppLogPrior,
+    Real.log_div (show Real.exp u + 2 ≠ 0 by positivity) (show (3 : ℝ) ≠ 0 by norm_num),
+    Real.log_div (show (2 : ℝ) ≠ 0 by norm_num) (show (3 : ℝ) ≠ 0 by norm_num)]
+  ring
+
+/-- The exponent `c G(u) + P(u)` is at most `cs log 3 + 2λ log 2 - 2λ u` for `u ≥ 0`. -/
+theorem lppExponent_le {lam s x c u : ℝ} (hlam : 0 ≤ lam) (hc : 0 ≤ c) (hx : 0 ≤ x)
+    (hxs : x ≤ s) (hu : 0 ≤ u) :
+    c * lppLogLik s x u + lppLogPrior lam u ≤
+      c * s * Real.log 3 + 2 * lam * Real.log 2 - 2 * lam * u := by
+  have hlog : u ≤ Real.log (Real.exp u + 2) := by
+    have := Real.log_le_log (Real.exp_pos u) (show Real.exp u ≤ Real.exp u + 2 by linarith)
+    rwa [Real.log_exp] at this
+  rw [lppLogLik, lppLogPrior,
+    Real.log_div (show Real.exp u + 2 ≠ 0 by positivity) (show (3 : ℝ) ≠ 0 by norm_num)]
+  have hs : 0 ≤ s := hx.trans hxs
+  nlinarith [mul_nonneg hc hs, mul_nonneg (mul_nonneg hc (sub_nonneg.2 hxs)) hu]
+
+theorem continuous_lppLogLik (s x : ℝ) : Continuous (lppLogLik s x) := by
+  unfold lppLogLik
+  exact (continuous_const.mul continuous_id).sub (continuous_const.mul
+    (((Real.continuous_exp.add continuous_const).div_const 3).log fun u =>
+      (show (0 : ℝ) < (Real.exp u + 2) / 3 by positivity).ne'))
+
+theorem continuous_lppLogPrior (lam : ℝ) : Continuous (lppLogPrior lam) := by
+  unfold lppLogPrior
+  exact (continuous_id.add continuous_const).sub (continuous_const.mul
+    ((Real.continuous_exp.add continuous_const).log fun u =>
+      (show (0 : ℝ) < Real.exp u + 2 by positivity).ne'))
+
+/-- The integrand of `Φ` is integrable on `(0, ∞)`. -/
+theorem integrableOn_lppInt {lam s x c : ℝ} (hlam : 0 < lam) (hc : 0 ≤ c) (hx : 0 ≤ x)
+    (hxs : x ≤ s) :
+    IntegrableOn (fun u => Real.exp (c * lppLogLik s x u + lppLogPrior lam u)) (Set.Ioi 0) := by
+  have hb : IntegrableOn (fun u : ℝ => Real.exp (c * s * Real.log 3 + 2 * lam * Real.log 2) *
+      Real.exp (-(2 * lam) * u)) (Set.Ioi 0) :=
+    (exp_neg_integrableOn_Ioi 0 (by linarith)).const_mul _
+  refine hb.mono' ((Real.continuous_exp.comp ((continuous_const.mul
+    (continuous_lppLogLik s x)).add (continuous_lppLogPrior lam))).aestronglyMeasurable) ?_
+  refine (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun u (hu : 0 < u) => ?_)
+  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
+  exact Real.exp_le_exp.2 (by linarith [lppExponent_le hlam.le hc hx hxs hu.le])
+
+/-- `Φ(x, c) > 0`. -/
+theorem lppInt_pos {lam s x c : ℝ} (hlam : 0 < lam) (hc : 0 ≤ c) (hx : 0 ≤ x) (hxs : x ≤ s) :
+    0 < lppInt lam s x c := by
+  rw [lppInt, setIntegral_pos_iff_support_of_nonneg_ae (ae_of_all _ fun u => (Real.exp_pos _).le)
+    (integrableOn_lppInt hlam hc hx hxs)]
+  have : Function.support (fun u => Real.exp (c * lppLogLik s x u + lppLogPrior lam u)) =
+      Set.univ := Set.eq_univ_of_forall fun u => (Real.exp_pos _).ne'
+  rw [this, Set.univ_inter, Real.volume_Ioi]
+  exact ENNReal.zero_lt_top
+
+theorem hasDerivAt_lppLogLik (s x u : ℝ) :
+    HasDerivAt (lppLogLik s x) (x - s * lppSig u) u := by
+  have h1 : HasDerivAt (fun u => (Real.exp u + 2) / 3) (Real.exp u / 3) u :=
+    ((Real.hasDerivAt_exp u).add_const 2).div_const 3
+  have h := ((hasDerivAt_id u).const_mul x).sub
+    ((h1.log (show (Real.exp u + 2) / 3 ≠ 0 by positivity)).const_mul s)
+  refine h.congr_deriv ?_
+  unfold lppSig
+  field_simp
+
+theorem hasDerivAt_lppLogPrior (lam u : ℝ) :
+    HasDerivAt (lppLogPrior lam) (1 - (2 * lam + 1) * lppSig u) u := by
+  have h := ((hasDerivAt_id u).add_const (2 * lam * Real.log 2)).sub
+    ((((Real.hasDerivAt_exp u).add_const 2).log
+      (show Real.exp u + 2 ≠ 0 by positivity)).const_mul (2 * lam + 1))
+  refine h.congr_deriv ?_
+  unfold lppSig
+  field_simp
+
+theorem lppLogLik_zero (s x : ℝ) : lppLogLik s x 0 = 0 := by norm_num [lppLogLik]
+
+theorem lppLogPrior_zero (lam : ℝ) :
+    lppLogPrior lam 0 = 2 * lam * Real.log 2 - (2 * lam + 1) * Real.log 3 := by
+  norm_num [lppLogPrior]
+
+/-- `G(u) ≤ (x - s) u + s log 3`. -/
+theorem lppLogLik_le {s x : ℝ} (hs : 0 ≤ s) (u : ℝ) :
+    lppLogLik s x u ≤ (x - s) * u + s * Real.log 3 := by
+  have hlog : u ≤ Real.log (Real.exp u + 2) := by
+    have := Real.log_le_log (Real.exp_pos u) (show Real.exp u ≤ Real.exp u + 2 by linarith)
+    rwa [Real.log_exp] at this
+  rw [lppLogLik, Real.log_div (show Real.exp u + 2 ≠ 0 by positivity) (show (3 : ℝ) ≠ 0 by norm_num)]
+  nlinarith
+
+/-- For `x < s` and `c > 0`, `e^{c G}` is integrable on `(0, ∞)`. -/
+theorem integrableOn_exp_lppLogLik {s x c : ℝ} (hxs : x < s) (hs : 0 ≤ s) (hc : 0 < c) :
+    IntegrableOn (fun u => Real.exp (c * lppLogLik s x u)) (Set.Ioi 0) := by
+  have hb : IntegrableOn (fun u : ℝ => Real.exp (c * s * Real.log 3) *
+      Real.exp (-(c * (s - x)) * u)) (Set.Ioi 0) :=
+    (exp_neg_integrableOn_Ioi 0 (mul_pos hc (by linarith))).const_mul _
+  refine hb.mono' ((Real.continuous_exp.comp (continuous_const.mul
+    (continuous_lppLogLik s x))).aestronglyMeasurable) (ae_of_all _ fun u => ?_)
+  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
+  have := lppLogLik_le (x := x) hs u
+  exact Real.exp_le_exp.2 (by nlinarith)
+
+/-- For `x < s` and `c > 0`, `e^{c G(u)} → 0` as `u → ∞`. -/
+theorem tendsto_exp_lppLogLik {s x c : ℝ} (hxs : x < s) (hs : 0 ≤ s) (hc : 0 < c) :
+    Filter.Tendsto (fun u => Real.exp (c * lppLogLik s x u)) Filter.atTop (nhds 0) := by
+  have hb : Filter.Tendsto (fun u : ℝ => Real.exp (c * s * Real.log 3) *
+      Real.exp (-(c * (s - x)) * u)) Filter.atTop (nhds 0) := by
+    rw [show (0 : ℝ) = Real.exp (c * s * Real.log 3) * 0 by ring]
+    exact (Real.tendsto_exp_atBot.comp (Filter.tendsto_id.const_mul_atTop_of_neg
+      (neg_neg_iff_pos.2 (mul_pos hc (by linarith))))).const_mul _
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb
+    (fun u => (Real.exp_pos _).le) fun u => ?_
+  simp only
+  rw [← Real.exp_add]
+  have := lppLogLik_le (x := x) hs u
+  exact Real.exp_le_exp.2 (by nlinarith)
+
+/-- `e^{P(u)} (s σ(w) - x) ≥ e^{P(w)} (s σ(u) - x)` for `u ≤ w` and `s σ(u) ≥ x ≥ 0`: the ratio
+of the prior density to `s σ - x` decreases. -/
+theorem exp_lppLogPrior_mul_le {lam s x u w : ℝ} (hlam : 0 ≤ lam) (hx : 0 ≤ x) (huw : u ≤ w)
+    (hu : x ≤ s * lppSig u) :
+    Real.exp (lppLogPrior lam w) * (s * lppSig u - x) ≤
+      Real.exp (lppLogPrior lam u) * (s * lppSig w - x) := by
+  rw [exp_lppLogPrior, exp_lppLogPrior]
+  have hσ : lppSig u ≤ lppSig w := strictMono_lppSig.monotone huw
+  have hσu := lppSig_pos u
+  have hσw := lppSig_pos w
+  have hY : (1 - lppSig w) ^ (2 * lam) ≤ (1 - lppSig u) ^ (2 * lam) :=
+    Real.rpow_le_rpow (one_sub_lppSig_pos w).le (by linarith) (by linarith)
+  have hYw : 0 ≤ (1 - lppSig w) ^ (2 * lam) := Real.rpow_nonneg (one_sub_lppSig_pos w).le _
+  have hs : 0 ≤ s * lppSig u - x := by linarith
+  have k1 : 0 ≤ lppSig u * (s * lppSig w - x) - lppSig w * (s * lppSig u - x) := by nlinarith
+  nlinarith [mul_nonneg (hYw.trans hY) k1, mul_nonneg (sub_nonneg.2 hY) (mul_nonneg hσw.le hs)]
+
+/-- **`c Φ(x, c)` increases with `c`** (for `0 ≤ x < s`): in the original coordinates,
+`c (3/2)^{cs} h(c x)` at the total `c s` increases with `c`. Proof: with
+`θ(u) = c' e^{c' G(u)} - c e^{c G(u)}`, which is `≥ 0` exactly where `G ≥ γ` for a constant
+`γ < 0`, and `u₁` the point where the concave `G` falls to `γ`,
+`θ(u) (e^{P(u)} (s σ(u₁) - x) - e^{P(u₁)} (s σ(u) - x)) ≥ 0` for all `u > 0`, while
+`∫_0^∞ θ (s σ - x) = 0` (an exact derivative). -/
+theorem mul_lppInt_le_mul_lppInt {lam s x c c' : ℝ} (hlam : 0 < lam) (hx : 0 ≤ x) (hxs : x < s)
+    (hc : 0 < c) (hcc : c ≤ c') : c * lppInt lam s x c ≤ c' * lppInt lam s x c' := by
+  rcases hcc.eq_or_lt with rfl | hcc
+  · exact le_rfl
+  have hc' : 0 < c' := hc.trans hcc
+  have hs : 0 ≤ s := by linarith
+  set G := lppLogLik s x with hGdef
+  set G' : ℝ → ℝ := fun u => x - s * lppSig u with hG'def
+  have hG : ∀ u, HasDerivAt G (G' u) u := hasDerivAt_lppLogLik s x
+  have hGc : Continuous G := continuous_lppLogLik s x
+  have hG'anti : Antitone G' := fun u w huw => by
+    simp only [hG'def]
+    nlinarith [strictMono_lppSig.monotone huw]
+  have hG0 : G 0 = 0 := lppLogLik_zero s x
+  -- the level `γ` where `θ` changes sign
+  set γ := (Real.log c - Real.log c') / (c' - c) with hγdef
+  have hlog : Real.log c < Real.log c' := Real.log_lt_log hc hcc
+  have hγ : γ < 0 := div_neg_of_neg_of_pos (by linarith) (by linarith)
+  have hθpos : ∀ u, γ ≤ G u → c * Real.exp (c * G u) ≤ c' * Real.exp (c' * G u) := by
+    intro u hu
+    rw [← Real.exp_log hc, ← Real.exp_log hc', ← Real.exp_add, ← Real.exp_add, Real.exp_log hc,
+      Real.exp_log hc']
+    refine Real.exp_le_exp.2 ?_
+    have : (c' - c) * γ ≤ (c' - c) * G u := mul_le_mul_of_nonneg_left hu (by linarith)
+    rw [hγdef, mul_div_cancel₀ _ (by linarith : c' - c ≠ 0)] at this
+    linarith
+  have hθneg : ∀ u, G u ≤ γ → c' * Real.exp (c' * G u) ≤ c * Real.exp (c * G u) := by
+    intro u hu
+    rw [← Real.exp_log hc, ← Real.exp_log hc', ← Real.exp_add, ← Real.exp_add, Real.exp_log hc,
+      Real.exp_log hc']
+    refine Real.exp_le_exp.2 ?_
+    have : (c' - c) * G u ≤ (c' - c) * γ := mul_le_mul_of_nonneg_left hu (by linarith)
+    rw [hγdef, mul_div_cancel₀ _ (by linarith : c' - c ≠ 0)] at this
+    linarith
+  -- the point `u₁ > 0` with `G u₁ = γ`
+  have hspos : 0 < s := by linarith
+  set U := (s * Real.log 3 - γ + 1) / (s - x) with hU
+  have hlog3 : 0 < Real.log 3 := Real.log_pos (by norm_num)
+  have hUpos : 0 < U := div_pos (by nlinarith) (by linarith)
+  have hGU : G U < γ := by
+    have h1 := lppLogLik_le (x := x) hs U
+    have h2 : (x - s) * U = -(s * Real.log 3 - γ + 1) := by
+      rw [hU]; field_simp; ring
+    linarith
+  obtain ⟨u₁, ⟨hu₁0, -⟩, hGu₁⟩ := intermediate_value_Icc' hUpos.le hGc.continuousOn
+    ⟨hGU.le, by rw [hG0]; exact hγ.le⟩
+  have hu₁ : 0 < u₁ := lt_of_le_of_ne hu₁0 fun h => by rw [← h, hG0] at hGu₁; linarith
+  -- `G' u₁ < 0`
+  have hG'u₁ : G' u₁ < 0 := by
+    obtain ⟨ξ, hξ, hξeq⟩ := exists_hasDerivAt_eq_slope G G' hu₁ hGc.continuousOn
+      fun u _ => hG u
+    rw [hGu₁, hG0, sub_zero, sub_zero] at hξeq
+    have : G' ξ < 0 := by rw [hξeq]; exact div_neg_of_neg_of_pos hγ hu₁
+    exact (hG'anti hξ.2.le).trans_lt this
+  -- `G ≥ γ` on `[0, u₁]` and `G ≤ γ` on `[u₁, ∞)`
+  have hGleft : ∀ u, 0 ≤ u → u ≤ u₁ → γ ≤ G u := by
+    intro u hu0 hu1
+    by_contra hlt
+    rw [not_le] at hlt
+    have hu0' : 0 < u := lt_of_le_of_ne hu0 fun h => by rw [← h, hG0] at hlt; linarith
+    have hu1' : u < u₁ := lt_of_le_of_ne hu1 fun h => by rw [h, hGu₁] at hlt; exact lt_irrefl _ hlt
+    obtain ⟨ξ₁, hξ₁, hξ₁eq⟩ := exists_hasDerivAt_eq_slope G G' hu0' hGc.continuousOn
+      fun u _ => hG u
+    obtain ⟨ξ₂, hξ₂, hξ₂eq⟩ := exists_hasDerivAt_eq_slope G G' hu1' hGc.continuousOn
+      fun u _ => hG u
+    rw [hG0, sub_zero, sub_zero] at hξ₁eq
+    have h1 : G' ξ₁ < 0 := by rw [hξ₁eq]; exact div_neg_of_neg_of_pos (by linarith) hu0'
+    have h2 : 0 < G' ξ₂ := by rw [hξ₂eq, hGu₁]; exact div_pos (by linarith) (by linarith)
+    have := hG'anti (hξ₁.2.trans hξ₂.1).le
+    linarith
+  have hGright : ∀ u, u₁ ≤ u → G u ≤ γ := by
+    intro u hu
+    rcases hu.eq_or_lt with rfl | hu
+    · exact hGu₁.le
+    obtain ⟨ξ, hξ, hξeq⟩ := exists_hasDerivAt_eq_slope G G' hu hGc.continuousOn fun u _ => hG u
+    have h1 : G' ξ < 0 := (hG'anti hξ.1.le).trans_lt hG'u₁
+    rw [hGu₁] at hξeq
+    have : (G u - γ) / (u - u₁) < 0 := hξeq ▸ h1
+    have := (div_neg_iff.1 this).resolve_left (fun h => by linarith [h.2])
+    linarith [this.1]
+  -- the pointwise inequality
+  set θ : ℝ → ℝ := fun u => c' * Real.exp (c' * G u) - c * Real.exp (c * G u) with hθdef
+  set P := lppLogPrior lam with hPdef
+  set K := -G' u₁ with hK
+  have hKpos : 0 < K := by rw [hK]; linarith
+  have hx1 : x < s * lppSig u₁ := by linarith [show G' u₁ = x - s * lppSig u₁ from rfl]
+  have hpt : ∀ u, 0 < u → 0 ≤ θ u * (Real.exp (P u) * K - Real.exp (P u₁) * (-G' u)) := by
+    intro u hu
+    simp only [hK, hG'def, neg_sub]
+    rcases le_total u u₁ with h | h
+    · refine mul_nonneg (sub_nonneg.2 (hθpos u (hGleft u hu.le h))) ?_
+      by_cases hxu : x ≤ s * lppSig u
+      · exact sub_nonneg.2 (exp_lppLogPrior_mul_le hlam.le hx h hxu)
+      · rw [not_le] at hxu
+        have : 0 ≤ s * lppSig u₁ - x := by linarith
+        nlinarith [Real.exp_pos (P u), Real.exp_pos (P u₁)]
+    · refine mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 (hθneg u (hGright u h))) ?_
+      exact sub_nonpos.2 (exp_lppLogPrior_mul_le hlam.le hx h hx1.le)
+  -- integrability
+  have hI : ∀ d, 0 < d → IntegrableOn (fun u => Real.exp (d * G u)) (Set.Ioi 0) :=
+    fun d hd => integrableOn_exp_lppLogLik hxs hs hd
+  have hIP : ∀ d, 0 < d → IntegrableOn (fun u => Real.exp (d * G u + P u)) (Set.Ioi 0) :=
+    fun d hd => integrableOn_lppInt hlam hd.le hx hxs.le
+  have hθint : IntegrableOn θ (Set.Ioi 0) := ((hI c' hc').const_mul c').sub ((hI c hc).const_mul c)
+  have hθG'int : IntegrableOn (fun u => θ u * (-G' u)) (Set.Ioi 0) := by
+    refine hθint.mul_bdd (c := s + x) ((Continuous.aestronglyMeasurable
+      (continuous_const.sub (continuous_const.mul continuous_lppSig))).neg)
+      (ae_of_all _ fun u => ?_)
+    simp only [hG'def, neg_sub, Real.norm_eq_abs]
+    have h1 := lppSig_pos u
+    have h2 := lppSig_lt_one u
+    rw [abs_le]
+    constructor <;> nlinarith
+  have hθPint : IntegrableOn (fun u => θ u * Real.exp (P u)) (Set.Ioi 0) := by
+    have := ((hIP c' hc').const_mul c').sub ((hIP c hc).const_mul c)
+    refine IntegrableOn.congr_fun this (fun u _ => ?_) measurableSet_Ioi
+    simp only [hθdef, Real.exp_add, Pi.sub_apply]
+    ring
+  -- `∫ θ (-G') = 0`
+  have hFTC : ∫ u in Set.Ioi 0, θ u * (-G' u) = 0 := by
+    have hF : ∀ u ∈ Set.Ici (0 : ℝ), HasDerivAt
+        (fun u => Real.exp (c * G u) - Real.exp (c' * G u)) (θ u * (-G' u)) u := by
+      intro u _
+      have := (((hG u).const_mul c).exp).sub (((hG u).const_mul c').exp)
+      refine this.congr_deriv ?_
+      simp only [hθdef]
+      ring
+    have hlim : Filter.Tendsto (fun u => Real.exp (c * G u) - Real.exp (c' * G u))
+        Filter.atTop (nhds 0) := by
+      have := (tendsto_exp_lppLogLik hxs hs hc).sub (tendsto_exp_lppLogLik hxs hs hc')
+      rwa [sub_zero] at this
+    rw [integral_Ioi_of_hasDerivAt_of_tendsto' hF hθG'int hlim, hG0]
+    simp
+  -- conclusion
+  have hmain : 0 ≤ ∫ u in Set.Ioi 0, θ u * (Real.exp (P u) * K - Real.exp (P u₁) * (-G' u)) :=
+    setIntegral_nonneg measurableSet_Ioi fun u hu => hpt u hu
+  have hsplit : ∫ u in Set.Ioi 0, θ u * (Real.exp (P u) * K - Real.exp (P u₁) * (-G' u)) =
+      K * (∫ u in Set.Ioi 0, θ u * Real.exp (P u)) -
+        Real.exp (P u₁) * ∫ u in Set.Ioi 0, θ u * (-G' u) := by
+    rw [← integral_const_mul, ← integral_const_mul, ← integral_sub (hθPint.const_mul K)
+      (hθG'int.const_mul _)]
+    refine setIntegral_congr_fun measurableSet_Ioi fun u _ => ?_
+    ring
+  rw [hsplit, hFTC, mul_zero, sub_zero] at hmain
+  have hθP : 0 ≤ ∫ u in Set.Ioi 0, θ u * Real.exp (P u) := nonneg_of_mul_nonneg_right
+    (by linarith) hKpos
+  have hdiff : ∫ u in Set.Ioi 0, θ u * Real.exp (P u) =
+      c' * lppInt lam s x c' - c * lppInt lam s x c := by
+    rw [lppInt, lppInt, ← integral_const_mul, ← integral_const_mul,
+      ← integral_sub ((hIP c' hc').const_mul c') ((hIP c hc).const_mul c)]
+    refine setIntegral_congr_fun measurableSet_Ioi fun u _ => ?_
+    simp only [hθdef, Real.exp_add]
+    ring
+  linarith
+
 end Wastral
