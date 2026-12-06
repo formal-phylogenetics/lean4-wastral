@@ -1,7 +1,7 @@
 module
 
 public import Wastral.Length.Model
-public import Wastral.Length.Symmetry
+public import Wastral.Length.Densities
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.IdentDistrib
 
@@ -63,6 +63,265 @@ def densityZGivenX (f y₀ x z : ℝ) : ℝ :=
   if z < 0 then 0 else if x ≤ f + y₀ then exp (-z)
   else if x - f - y₀ ≤ z then exp (-z + x - f - y₀) else 0
 
+section DensityProofs
+
+variable {h : ℝ → ℝ → ℝ} (hm : Measurable (Function.uncurry h)) {M : ℝ}
+  (hM : ∀ x z, |h x z| ≤ M)
+
+include hm in
+theorem measurable_comp₂ {V : Type*} [MeasurableSpace V] {F G : V → ℝ} (hF : Measurable F)
+    (hG : Measurable G) : Measurable fun v => h (F v) (G v) :=
+  hm.comp (hF.prodMk hG)
+
+include hm in
+theorem measurable_catFX (f y₀ : ℝ) (i j : Fin 3) (k : Fin 6) :
+    Measurable fun v : Fin 6 → ℝ => catFX h f y₀ (v 0) (v 1) (v 2) (v 3) (v 4) (v 5) i j k := by
+  have m : ∀ n : Fin 6, Measurable fun v : Fin 6 → ℝ => v n := fun n => measurable_pi_apply n
+  have lt : ∀ {F : (Fin 6 → ℝ) → ℝ}, Measurable F → ∀ t : ℝ, MeasurableSet {v | F v < t} :=
+    fun hF t => measurableSet_lt hF measurable_const
+  unfold catFX
+  refine Measurable.ite (lt (m 0) f) (Measurable.ite (lt (m 1) y₀)
+    (measurable_comp₂ hm (m 0) (m 3)) (Measurable.ite (MeasurableSet.const _)
+      (measurable_comp₂ hm (m 0) (m 4)) (measurable_comp₂ hm (m 0) ((m 4).add (m 3)))))
+    (Measurable.ite (lt (m 2) y₀) (Measurable.ite (MeasurableSet.const _)
+      (Measurable.ite (lt ((m 2).add (m 1)) y₀)
+        (measurable_comp₂ hm (measurable_const.add (m 2)) (m 3))
+        (Measurable.ite (MeasurableSet.const _)
+          (measurable_comp₂ hm (measurable_const.add (m 2)) (m 4))
+          (measurable_comp₂ hm (measurable_const.add (m 2)) ((m 4).add (m 3)))))
+      measurable_const)
+      (Measurable.ite (MeasurableSet.const _) (Measurable.ite (MeasurableSet.const _)
+        (measurable_comp₂ hm (measurable_const.add (m 5)) ((m 5).add (m 4)))
+        (measurable_comp₂ hm (measurable_const.add (m 5)) (((m 5).add (m 4)).add (m 3))))
+        measurable_const))
+
+include hM in
+theorem abs_catFX_le (f y₀ a b c d e g : ℝ) (i j : Fin 3) (k : Fin 6) :
+    |catFX h f y₀ a b c d e g i j k| ≤ M := by
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0 0)
+  unfold catFX
+  split_ifs <;> first | exact hM _ _ | simpa using hM0
+
+/-- The conditional density of `z` integrated against `h(x, ·)`, for the caterpillar. -/
+theorem integral_densityZGivenX {f y₀ : ℝ} (x : ℝ) :
+    ∫ z in Set.Ioi 0, h x z * densityX f y₀ x * densityZGivenX f y₀ x z =
+      densityX f y₀ x * (if x ≤ f + y₀ then expAvg h x
+        else expAvg (fun x u => h x (x - (f + y₀) + u)) x) := by
+  have hc : ∀ z, h x z * densityX f y₀ x * densityZGivenX f y₀ x z =
+      densityX f y₀ x * (h x z * densityZGivenX f y₀ x z) := fun z => by ring
+  simp_rw [hc]
+  rw [integral_const_mul]
+  congr 1
+  by_cases hxr : x ≤ f + y₀
+  · rw [ite_eq_left hxr, expAvg, integral_expMeasure one_pos]
+    refine setIntegral_congr_fun measurableSet_Ioi fun z hz => ?_
+    simp only [densityZGivenX, not_lt.2 (le_of_lt hz), hxr, ite_false, ite_true]
+    ring_nf
+  · rw [ite_eq_right hxr, expAvg, integral_expMeasure one_pos]
+    have hxr' : 0 ≤ x - (f + y₀) := by linarith [not_le.1 hxr]
+    have hmem := integral_expMeasure_ite_le one_pos hxr' (h x)
+    rw [integral_expMeasure one_pos, integral_expMeasure one_pos] at hmem
+    have : ∫ z in Set.Ioi 0, h x z * densityZGivenX f y₀ x z =
+        exp (x - (f + y₀)) * ∫ z in Set.Ioi 0, 1 * exp (-(1 * z)) *
+          (if x - (f + y₀) ≤ z then h x z else 0) := by
+      rw [← integral_const_mul]
+      refine setIntegral_congr_fun measurableSet_Ioi fun z hz => ?_
+      simp only [densityZGivenX, not_lt.2 (le_of_lt hz), hxr, ite_false]
+      by_cases hzx : x - (f + y₀) ≤ z
+      · have : x - f - y₀ ≤ z := by linarith
+        simp only [this, hzx, ite_true]
+        rw [show -z + x - f - y₀ = (x - (f + y₀)) + -(1 * z) by ring, exp_add]
+        ring
+      · have : ¬ x - f - y₀ ≤ z := by intro h'; exact hzx (by linarith)
+        simp [this, hzx]
+    rw [this, hmem, ← mul_assoc, ← exp_add]
+    simp only [one_mul, add_neg_cancel, exp_zero]
+
+include hm hM in
+/-- The left side of the densities of the unbalanced case, in a normal form. -/
+theorem integral_catAvg_eq_normal {f y₀ : ℝ} (hf : 0 ≤ f) (hy : 0 ≤ y₀) :
+    ∫ a, (if a < f then expAvg h a else ∫ c, (if c < y₀ then 1 / 3 * expAvg h (f + c)
+        else 1 / 6 * ∫ g, expAvg (shiftedH h (f + y₀)) g ∂expMeasure 6) ∂expMeasure 3)
+        ∂expMeasure 1 =
+      ∫ a, (if a < f then expAvg h a else 0) ∂expMeasure 1 +
+        exp (-f) * (1 / 3 * ∫ c, (if c < y₀ then expAvg h (f + c) else 0) ∂expMeasure 3) +
+        exp (-f) * exp (-(3 * y₀)) * (1 / 6 * ∫ g, expAvg (shiftedH h (f + y₀)) g ∂expMeasure 6)
+    := by
+  have := isProbabilityMeasure_expMeasure (r := 1) one_pos
+  have := isProbabilityMeasure_expMeasure (r := 3) (by norm_num)
+  have := isProbabilityMeasure_expMeasure (r := 6) (by norm_num)
+  set E6 := ∫ g, expAvg (shiftedH h (f + y₀)) g ∂expMeasure 6
+  have hE : ∀ x, |expAvg h x| ≤ M := abs_expAvg_le hM
+  have hmE := measurable_expAvg hm
+  -- split the outer integral at `f`
+  have h1 : ∀ a, (if a < f then expAvg h a else ∫ c, (if c < y₀ then 1 / 3 * expAvg h (f + c)
+      else 1 / 6 * E6) ∂expMeasure 3) = (if a < f then expAvg h a else 0) +
+      (if f ≤ a then ∫ c, (if c < y₀ then 1 / 3 * expAvg h (f + c) else 1 / 6 * E6)
+        ∂expMeasure 3 else 0) := by
+    intro a
+    by_cases ha : a < f
+    · simp [ha, not_le.2 ha]
+    · simp [ha, not_lt.1 ha]
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hE 0)
+  set J := ∫ c, (if c < y₀ then 1 / 3 * expAvg h (f + c) else 1 / 6 * E6) ∂expMeasure 3
+  have i1 : Integrable (fun a => if a < f then expAvg h a else 0) (expMeasure 1) :=
+    integrable_of_measurable_of_abs_le (Measurable.ite measurableSet_Iio hmE measurable_const)
+      (C := M) (fun a => by split_ifs; exacts [hE a, by simpa using hM0])
+  have i2 : Integrable (fun a : ℝ => if f ≤ a then J else 0) (expMeasure 1) :=
+    integrable_of_measurable_of_abs_le (Measurable.ite measurableSet_Ici measurable_const
+      measurable_const) (C := |J|) (fun a => by split_ifs <;> simp)
+  simp_rw [h1]
+  rw [integral_add i1 i2, integral_expMeasure_ite_le one_pos hf (fun _ => J)]
+  simp only [integral_const, probReal_univ, one_smul, one_mul]
+  -- split the integral over `c` at `y₀`
+  have h2 : ∀ c, (if c < y₀ then 1 / 3 * expAvg h (f + c) else 1 / 6 * E6) =
+      1 / 3 * (if c < y₀ then expAvg h (f + c) else 0) + (if y₀ ≤ c then 1 / 6 * E6 else 0) := by
+    intro c
+    by_cases hc : c < y₀
+    · simp [hc, not_le.2 hc]
+    · simp [hc, not_lt.1 hc]
+  have i3 : Integrable (fun c => 1 / 3 * (if c < y₀ then expAvg h (f + c) else 0))
+      (expMeasure 3) :=
+    (integrable_of_measurable_of_abs_le (Measurable.ite measurableSet_Iio
+      (hmE.comp (measurable_const.add measurable_id)) measurable_const) (C := M)
+      (fun c => by split_ifs; exacts [hE _, by simpa using hM0])).const_mul _
+  have i4 : Integrable (fun c : ℝ => if y₀ ≤ c then 1 / 6 * E6 else 0) (expMeasure 3) :=
+    integrable_of_measurable_of_abs_le (Measurable.ite measurableSet_Ici measurable_const
+      measurable_const) (C := |1 / 6 * E6|) (fun c => by split_ifs <;> simp)
+  simp only [J]
+  simp_rw [h2]
+  rw [integral_add i3 i4, integral_const_mul,
+    integral_expMeasure_ite_le (by norm_num) hy (fun _ => 1 / 6 * E6)]
+  simp only [integral_const, probReal_univ, one_smul]
+  ring
+
+include hm hM in
+/-- The right side of the densities of the unbalanced case, in the normal form of the left
+side. -/
+theorem integral_density_caterpillar_eq_normal {f y₀ : ℝ} (hf : 0 ≤ f) (hy : 0 ≤ y₀) :
+    ∫ x in Set.Ioi 0, ∫ z in Set.Ioi 0, h x z * densityX f y₀ x * densityZGivenX f y₀ x z =
+      ∫ a, (if a < f then expAvg h a else 0) ∂expMeasure 1 +
+        exp (-f) * (1 / 3 * ∫ c, (if c < y₀ then expAvg h (f + c) else 0) ∂expMeasure 3) +
+        exp (-f) * exp (-(3 * y₀)) * (1 / 6 * ∫ g, expAvg (shiftedH h (f + y₀)) g ∂expMeasure 6)
+    := by
+  have := isProbabilityMeasure_expMeasure (r := 1) one_pos
+  have := isProbabilityMeasure_expMeasure (r := 3) (by norm_num)
+  have := isProbabilityMeasure_expMeasure (r := 6) (by norm_num)
+  have hm' : Measurable (Function.uncurry fun x u => h x (x - (f + y₀) + u)) :=
+    hm.comp (measurable_fst.prodMk ((measurable_fst.sub_const _).add measurable_snd))
+  set Ψ : ℝ → ℝ := fun x => if x ≤ f + y₀ then expAvg h x
+    else expAvg (fun x u => h x (x - (f + y₀) + u)) x with hΨ
+  have hΨm : Measurable Ψ := Measurable.ite measurableSet_Iic (measurable_expAvg hm)
+    (measurable_expAvg hm')
+  have hΨb : ∀ x, |Ψ x| ≤ M := fun x => by
+    simp only [hΨ]
+    split_ifs
+    · exact abs_expAvg_le hM x
+    · exact abs_expAvg_le (fun x u => hM _ _) x
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hΨb 0)
+  rw [setIntegral_congr_fun measurableSet_Ioi (fun x _ => integral_densityZGivenX x)]
+  -- the three pieces of the density of `x`
+  set F1 : ℝ → ℝ := fun x => if x ≤ f then Ψ x else 0
+  set F2 : ℝ → ℝ := fun x => if f < x then (if x ≤ f + y₀ then Ψ x else 0) else 0
+  set F3 : ℝ → ℝ := fun x => if f + y₀ < x then Ψ x else 0
+  have hF1 : Measurable F1 := Measurable.ite measurableSet_Iic hΨm measurable_const
+  have hF2 : Measurable F2 := Measurable.ite measurableSet_Ioi
+    (Measurable.ite measurableSet_Iic hΨm measurable_const) measurable_const
+  have hF3 : Measurable F3 := Measurable.ite measurableSet_Ioi hΨm measurable_const
+  have hdec : ∀ x ∈ Set.Ioi (0 : ℝ), densityX f y₀ x * Ψ x =
+      exp (-(1 * x) + 0) * F1 x + exp (-(3 * x) + 2 * f) * F2 x +
+        exp (-(6 * x) + (5 * f + 3 * y₀)) * F3 x := by
+    intro x hx
+    simp only [F1, F2, F3, densityX, not_lt.2 (le_of_lt (Set.mem_Ioi.1 hx)), ite_false]
+    by_cases h1 : x ≤ f
+    · have h1' : ¬ f < x := not_lt.2 h1
+      have h2' : x ≤ f + y₀ := by linarith
+      have h3' : ¬ f + y₀ < x := not_lt.2 h2'
+      simp only [h1, h1', h2', h3', Ψ, ite_true, ite_false, mul_zero, add_zero]
+      ring_nf
+    · by_cases h2 : x ≤ f + y₀
+      · have h1' : f < x := not_le.1 h1
+        have h3' : ¬ f + y₀ < x := not_lt.2 h2
+        simp only [h1, h1', h2, h3', Ψ, ite_true, ite_false, mul_zero, zero_add, add_zero]
+        ring_nf
+      · have h1' : f < x := not_le.1 h1
+        have h3' : f + y₀ < x := not_le.1 h2
+        simp only [h1, h1', h2, h3', Ψ, ite_true, ite_false, mul_zero, zero_add]
+        ring_nf
+  rw [setIntegral_congr_fun measurableSet_Ioi hdec]
+  have bF1 : ∀ x, |F1 x| ≤ M := fun x => by
+    simp only [F1]; split_ifs <;> simp [hΨb, hM0]
+  have bF2 : ∀ x, |F2 x| ≤ M := fun x => by
+    simp only [F2]; split_ifs <;> simp [hΨb, hM0]
+  have bF3 : ∀ x, |F3 x| ≤ M := fun x => by
+    simp only [F3]; split_ifs <;> simp [hΨb, hM0]
+  have i1 : IntegrableOn (fun x => exp (-(1 * x) + 0) * F1 x) (Set.Ioi 0) :=
+    integrableOn_Ioi_exp_mul_of_abs_le one_pos 0 hF1 bF1
+  have i2 : IntegrableOn (fun x => exp (-(3 * x) + 2 * f) * F2 x) (Set.Ioi 0) :=
+    integrableOn_Ioi_exp_mul_of_abs_le (by norm_num) _ hF2 bF2
+  have i3 : IntegrableOn (fun x => exp (-(6 * x) + (5 * f + 3 * y₀)) * F3 x) (Set.Ioi 0) :=
+    integrableOn_Ioi_exp_mul_of_abs_le (by norm_num) _ hF3 bF3
+  have i12 : IntegrableOn (fun x => exp (-(1 * x) + 0) * F1 x + exp (-(3 * x) + 2 * f) * F2 x)
+      (Set.Ioi 0) := i1.add i2
+  rw [integral_add i12 i3, integral_add i1 i2,
+    setIntegral_exp_mul_eq_integral_expMeasure one_pos,
+    setIntegral_exp_mul_eq_integral_expMeasure (by norm_num : (0 : ℝ) < 3),
+    setIntegral_exp_mul_eq_integral_expMeasure (by norm_num : (0 : ℝ) < 6)]
+  have e1 : ∫ x, F1 x ∂expMeasure 1 = ∫ a, (if a < f then expAvg h a else 0) ∂expMeasure 1 := by
+    refine integral_congr_ae ?_
+    filter_upwards [ae_ne_expMeasure 1 f] with x hx
+    simp only [F1, Ψ]
+    by_cases h1 : x < f
+    · have : x ≤ f + y₀ := by linarith
+      simp [h1.le, h1, this]
+    · have : ¬ x ≤ f := fun h' => h1 (lt_of_le_of_ne h' hx)
+      simp [h1, this]
+  have e2 : ∫ x, F2 x ∂expMeasure 3 =
+      exp (-(3 * f)) * ∫ c, (if c < y₀ then expAvg h (f + c) else 0) ∂expMeasure 3 := by
+    have : ∫ x, F2 x ∂expMeasure 3 = ∫ x, (if f ≤ x then (if x ≤ f + y₀ then Ψ x else 0) else 0)
+        ∂expMeasure 3 := by
+      refine integral_congr_ae ?_
+      filter_upwards [ae_ne_expMeasure 3 f] with x hx
+      simp only [F2]
+      by_cases h1 : f < x
+      · simp [h1, h1.le]
+      · have : ¬ f ≤ x := fun h' => h1 (lt_of_le_of_ne h' (Ne.symm hx))
+        simp [h1, this]
+    rw [this, integral_expMeasure_ite_le (by norm_num) hf]
+    congr 1
+    refine integral_congr_ae ?_
+    filter_upwards [ae_ne_expMeasure 3 y₀] with c hc
+    by_cases h1 : c < y₀
+    · have : f + c ≤ f + y₀ := by linarith
+      simp [h1, this, Ψ]
+    · have : ¬ f + c ≤ f + y₀ := fun h' => h1 (lt_of_le_of_ne (by linarith) hc)
+      simp [h1, this]
+  have e3 : ∫ x, F3 x ∂expMeasure 6 =
+      exp (-(6 * (f + y₀))) * ∫ g, expAvg (shiftedH h (f + y₀)) g ∂expMeasure 6 := by
+    have : ∫ x, F3 x ∂expMeasure 6 = ∫ x, (if f + y₀ ≤ x then Ψ x else 0) ∂expMeasure 6 := by
+      refine integral_congr_ae ?_
+      filter_upwards [ae_ne_expMeasure 6 (f + y₀)] with x hx
+      simp only [F3]
+      by_cases h1 : f + y₀ < x
+      · simp [h1, h1.le]
+      · have : ¬ f + y₀ ≤ x := fun h' => h1 (lt_of_le_of_ne h' (Ne.symm hx))
+        simp [h1, this]
+    rw [this, integral_expMeasure_ite_le (by norm_num) (by linarith)]
+    congr 1
+    refine integral_congr_ae ?_
+    filter_upwards [ae_pos_expMeasure 6] with g hg
+    have : ¬ f + y₀ + g ≤ f + y₀ := by linarith
+    simp only [Ψ, this, ite_false, expAvg, shiftedH, add_sub_cancel_left]
+  rw [e1, e2, e3]
+  have k1 : exp (2 * f) * exp (-(3 * f)) = exp (-f) := by rw [← exp_add]; ring_nf
+  have k2 : exp (5 * f + 3 * y₀) * exp (-(6 * (f + y₀))) = exp (-f) * exp (-(3 * y₀)) := by
+    rw [← exp_add, ← exp_add]; ring_nf
+  simp only [exp_zero, div_one, one_mul]
+  linear_combination (1 / 3 * ∫ c, (if c < y₀ then expAvg h (f + c) else 0) ∂expMeasure 3) * k1 +
+    (1 / 6 * ∫ g, expAvg (shiftedH h (f + y₀)) g ∂expMeasure 6) * k2
+
+end DensityProofs
+
 /-- **The densities of the unbalanced case** (`supp:fX`). For the caterpillar, the joint
 (sub)density of the height `x` of `p'` and the height `z` of `r'` above `r`, on the event that `a`
 and `b` coalesce first, is `f_X(x) f_{Z|X}(z; x)`: for every bounded measurable `h`,
@@ -73,7 +332,32 @@ theorem supp_fX_caterpillar {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
     ∫ ω, (if (S.geneTree ω).CoalescesFirst {0, 1} then h (S.heightAB ω) (S.heightCD ω) else 0)
         ∂sourcesLaw =
       ∫ x in Set.Ioi 0, ∫ z in Set.Ioi 0, h x z * densityX f y₀ x * densityZGivenX f y₀ x z := by
-  sorry
+  subst hcat
+  obtain ⟨M, hM⟩ := hb
+  have hS' := hS
+  obtain ⟨hf, hy, hla, hlb, hlc, hld⟩ := hS'
+  have hn : (caterpillar f y₀ la lb lc ld).nodeHeight {2, 3} = f + y₀ := by
+    simp +decide [nodeHeight]
+  -- the gene tree, read off the waiting times and the choices of pairs
+  have hL : ∫ ω, (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+      h ((caterpillar f y₀ la lb lc ld).heightAB ω) ((caterpillar f y₀ la lb lc ld).heightCD ω)
+      else 0) ∂sourcesLaw =
+      ∫ ω, catFX h f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0) (ω.clock 2 1)
+        (ω.clock 2 2) (ω.pick3 1) (ω.pick3 2) (ω.pick4 2) ∂sourcesLaw := by
+    refine integral_congr_ae (ae_posClocks.mono fun ω hω => ?_)
+    have e1 := coalescesFirst01_of_term (geneTree_caterpillar f y₀ la lb lc ld ω)
+      (catTerm_wellTimed hS hω) (catHTree_leafs ..)
+    have e2 := caterpillar_mrcaHeight hS hω (P := {0, 1}) (insert_nonempty _ _)
+    have e3 := caterpillar_mrcaHeight hS hω (P := {2, 3}) (insert_nonempty _ _)
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hω
+    simp only [heightAB, heightCD, hn, e2, e3]
+    rw [if_congr e1 rfl rfl]
+    exact cat_fX hf hy h1 h2 h3 h4 h5 h6 _ _ _ h
+  rw [hL, integral_sourcesLaw_coords' (fun a b c d e g i j k => catFX h f y₀ a b c d e g i j k)
+    (fun i j k => measurable_catFX hm f y₀ i j k) (abs_catFX_le hM f y₀)]
+  simp_rw [pickAvg_catFX]
+  rw [integral_catAvg hm hM, integral_catAvg_eq_normal hm hM hf hy,
+    integral_density_caterpillar_eq_normal hm hM hf hy]
 
 /-- **The densities of the balanced case, shallow scenarios** (`supp:fX`, the integrands of the
 balanced case of Proposition 2). For the balanced tree, on the scenarios `δ₁` and `δ₂` (`a`, `b`

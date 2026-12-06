@@ -20,6 +20,26 @@ public import Wastral.Basic.MeasureTheory.Integral.PiFinThree
 open MeasureTheory Real Set
 open scoped ENNReal
 
+namespace MeasureTheory
+
+/-- Translation of an integral over a half-line: `∫_{(a, ∞)} φ = ∫_{(0, ∞)} φ(a + ·)`. -/
+theorem setIntegral_Ioi_eq_add {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (a : ℝ)
+    (φ : ℝ → E) : ∫ x in Ioi a, φ x = ∫ z in Ioi 0, φ (a + z) := by
+  have h := (measurePreserving_add_left (volume : Measure ℝ) a).setIntegral_preimage_emb
+    (MeasurableEquiv.addLeft a).measurableEmbedding φ (Ioi a)
+  rw [Set.preimage_const_add_Ioi, sub_self] at h
+  exact h.symm
+
+/-- Translation of an integral over a closed half-line: `∫_{[a, ∞)} φ = ∫_{[0, ∞)} φ(a + ·)`. -/
+theorem setIntegral_Ici_eq_add {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (a : ℝ)
+    (φ : ℝ → E) : ∫ x in Ici a, φ x = ∫ z in Ici 0, φ (a + z) := by
+  have h := (measurePreserving_add_left (volume : Measure ℝ) a).setIntegral_preimage_emb
+    (MeasurableEquiv.addLeft a).measurableEmbedding φ (Ici a)
+  rw [Set.preimage_const_add_Ici, sub_self] at h
+  exact h.symm
+
+end MeasureTheory
+
 namespace ProbabilityTheory
 
 /-- Two independent exponential times are almost surely nonnegative. -/
@@ -144,5 +164,57 @@ theorem integral_expMeasure_one_eq_mix {φ : ℝ → ℝ} (hφ : Measurable φ) 
       hφ.aestronglyMeasurable,
     integral_prod_of_abs_le (F := fun p : ℝ × ℝ => φ (p.1 + p.2)) (hφ.comp hmeas) (fun p => hC _)]
   simp only [ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat, smul_eq_mul, add_comm]
+
+/-- **Memorylessness of the exponential law**: for `t ≥ 0`,
+`E[1{t ≤ E} φ(E)] = e^{-rt} E[φ(t + E)]`. -/
+theorem integral_expMeasure_ite_le {r : ℝ} (hr : 0 < r) {t : ℝ} (ht : 0 ≤ t) (φ : ℝ → ℝ) :
+    ∫ x, (if t ≤ x then φ x else 0) ∂expMeasure r =
+      exp (-(r * t)) * ∫ z, φ (t + z) ∂expMeasure r := by
+  rw [integral_expMeasure hr, integral_expMeasure hr, ← integral_const_mul]
+  have h1 : ∫ x in Ioi 0, r * exp (-(r * x)) * (if t ≤ x then φ x else 0) =
+      ∫ x in Ici t, r * exp (-(r * x)) * φ x := by
+    have : (fun x => r * exp (-(r * x)) * (if t ≤ x then φ x else 0)) =
+        (Ici t).indicator (fun x => r * exp (-(r * x)) * φ x) := by
+      funext x
+      by_cases hx : t ≤ x <;> simp [hx, Set.indicator]
+    rw [this, setIntegral_indicator measurableSet_Ici]
+    refine setIntegral_congr_set ?_
+    rcases ht.lt_or_eq with ht | ht
+    · rw [Set.inter_eq_right.2 (Set.Ici_subset_Ioi.2 ht)]
+    · subst ht
+      rw [Set.inter_eq_left.2 Set.Ioi_subset_Ici_self]
+      exact Ioi_ae_eq_Ici
+  rw [h1, setIntegral_Ici_eq_add, setIntegral_congr_set Ioi_ae_eq_Ici.symm]
+  refine setIntegral_congr_fun measurableSet_Ioi fun z _ => ?_
+  rw [show -(r * (t + z)) = -(r * t) + -(r * z) by ring, exp_add]
+  ring
+
+/-- The exponential law has no atoms. -/
+theorem ae_ne_expMeasure (r t : ℝ) : ∀ᵐ x ∂expMeasure r, x ≠ t := by
+  rw [expMeasure_eq_withDensity]
+  exact (withDensity_absolutelyContinuous _ _).ae_le
+    (compl_mem_ae_iff.2 (Real.volume_singleton (a := t)))
+
+/-- `x ↦ e^{-cx + k} F(x)` is integrable on `(0, ∞)` for `c > 0` and a bounded measurable `F`. -/
+theorem integrableOn_Ioi_exp_mul_of_abs_le {c : ℝ} (hc : 0 < c) (k : ℝ) {F : ℝ → ℝ}
+    (hF : Measurable F) {M : ℝ} (hM : ∀ x, |F x| ≤ M) :
+    IntegrableOn (fun x => exp (-(c * x) + k) * F x) (Ioi 0) := by
+  have h : IntegrableOn (fun x => exp k * exp (-c * x)) (Ioi 0) :=
+    (exp_neg_integrableOn_Ioi 0 hc).const_mul _
+  have h' : IntegrableOn (fun x => exp (-(c * x) + k)) (Ioi 0) := by
+    refine h.congr_fun (fun x _ => ?_) measurableSet_Ioi
+    simp only
+    rw [← exp_add]
+    ring_nf
+  exact h'.mul_bdd hF.aestronglyMeasurable (Filter.Eventually.of_forall fun x => by
+    rw [Real.norm_eq_abs]; exact hM x)
+
+/-- `∫₀^∞ e^{-cx + k} F(x) dx = (e^k / c) E[F(E)]` for `E` exponential of rate `c > 0`. -/
+theorem setIntegral_exp_mul_eq_integral_expMeasure {c : ℝ} (hc : 0 < c) (k : ℝ) (F : ℝ → ℝ) :
+    ∫ x in Ioi 0, exp (-(c * x) + k) * F x = exp k / c * ∫ x, F x ∂expMeasure c := by
+  rw [integral_expMeasure hc, ← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_Ioi fun x _ => ?_
+  rw [exp_add]
+  field_simp
 
 end ProbabilityTheory
