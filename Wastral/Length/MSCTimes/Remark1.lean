@@ -1,6 +1,7 @@
 module
 
 public import Wastral.Length.MSCTimes.Naive
+public import Wastral.Length.MSCTimes.VariableLaw
 
 /-!
 # Remarks 1 and 2 for weighting by length, on `n` taxa
@@ -13,13 +14,15 @@ estimator of the species tree", and Remark 2, the same for Algorithm S3, on a bi
 positive lengths, with unrooted tree `unroot σ.clusters`.
 
 The genes are independent: the sources of gene `g` are the `g`-th coordinate of a point of
-`ℕ → MSCSources X` under the product of copies of `mscSourcesLaw X`. The algorithms weight by
+`ℕ → MSCSources X` under the product of copies of `mscSourcesLaw X` (and, for the variable-rate
+model, of the law `ν` of the rate field). The algorithms weight by
 length through the hybrid weights of the gene trees with all supports set to `1`
 (`GeneTreeData.withSupportOne`, `hybrid:special`).
 
 The proof is the paper's: for every quartet tree displayed by `S*` and each of its alternatives,
 the expected length weight of the displayed one is larger (per-quartet consistency, from the
-four-taxon results through the marginalization of the coalescent, `integral_mscNaiveWeight_lt`),
+four-taxon results through the marginalization of the coalescent, `integral_mscNaiveWeight_lt`,
+`integral_mscVariableWeight_lt`),
 so condition (6) holds with probability tending to `1` (`consistent_of_gap`, which takes the
 union over the finitely many quartets), and Theorems 4 and 6 conclude
 (`naivePlacement_consistent`, `twoStepPlacement_consistent`).
@@ -162,5 +165,78 @@ theorem remark2_mscNaive {lam : ℝ} (hlam : 0 ≤ lam) (σ : SpeciesTree X) (h�
     GeneTreeData.weightLength GeneTreeData.withSupportOne
     (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩) (SpeciesTree.isBinaryTree_unroot hσ)
     (tendsto_geneCondition6_mscNaive hlam σ hσ)
+
+/-! ### The variable-rate model -/
+
+section Variable
+
+variable {Ω' : Type*} [MeasurableSpace Ω'] {ν : Measure Ω'} [IsProbabilityMeasure ν]
+  {ρ : Ω' → MSCRateField X} {lam ε : ℝ}
+
+/-- Under the variable-rate model on a binary species tree `σ` with rate fields of mean `λ ≥ 0`,
+condition (6) for the unrooted species tree holds with probability tending to `1`. -/
+theorem tendsto_geneCondition6_mscVariable (hlam : 0 ≤ lam) (σ : SpeciesTree X)
+    (hσ : σ.IsBinary) (hρ : IsMSCRateLaw ν ρ lam ε) :
+    Tendsto (fun k => (Measure.infinitePi fun _ : ℕ => (mscSourcesLaw X).prod ν)
+        {ω | GeneCondition6 GeneTreeData.weightLength
+          (fun g : Fin k => mscVariableGeneTree σ ρ (ω g)) (unroot σ.clusters)})
+      atTop (𝓝 1) :=
+  tendsto_geneCondition6_weightLength_of_gap ((mscSourcesLaw X).prod ν)
+    (mscVariableGeneTree σ ρ) (fun q => measurable_mscVariableWeight σ q hρ.measurable)
+    (fun q => (ae_mscVariableWeight_mem_unit σ hρ.nonneg q).mono fun _ h => h.2)
+    (SpeciesTree.isBinaryTree_unroot hσ)
+    fun _ hs _ hr => integral_mscVariableWeight_lt hlam σ hσ hρ hs hr
+
+omit [MeasurableSpace Ω'] [IsProbabilityMeasure ν] in
+/-- The gene trees of the variable-rate model have every taxon at one leaf. -/
+theorem mscVariableGeneTree_nodup (σ : SpeciesTree X) (p : MSCSources X × Ω') :
+    (mscVariableGeneTree σ ρ p).tree.leaves.Nodup :=
+  (mscGeneTree_leaves σ p.1).1
+
+/-- **Remark 1 for wASTRAL-bl under the variable-rate model, on `n` taxa** (`rem:1`). Let `σ` be a
+binary species tree on at least four taxa, and the genes independent, each with its own
+coalescent sources and its own rate field drawn from a law `ν` with mean `λ ≥ 0` and variances at
+most `ε²` (the segment model of the paper is an instance, `IsMSCSegmentLaw.isMSCRateLaw`). As the
+number of genes grows, condition (6) for the unrooted species tree holds with probability tending
+to `1`, and Algorithm S2, weighting by length, returns the unrooted species tree with probability
+tending to `1`. The paper assumes the hypotheses of Theorem 2, which bound `ε` (Proposition 3);
+consistency needs only the positive expected gaps, which hold for every `ε` (`prop3_mean_ge`). -/
+theorem remark1_mscVariable (hlam : 0 ≤ lam) (σ : SpeciesTree X) (hσ : σ.IsBinary)
+    (hX : 4 ≤ Fintype.card X) (hρ : IsMSCRateLaw ν ρ lam ε) :
+    Tendsto (fun k => (Measure.infinitePi fun _ : ℕ => (mscSourcesLaw X).prod ν)
+        {ω | GeneCondition6 GeneTreeData.weightLength
+          (fun g : Fin k => mscVariableGeneTree σ ρ (ω g)) (unroot σ.clusters)})
+        atTop (𝓝 1) ∧
+      Tendsto (fun k => (Measure.infinitePi fun _ : ℕ => (mscSourcesLaw X).prod ν)
+        {ω | ∀ r, 0 < r → ∀ π : Fin r → List X,
+          (∀ i, (π i).Nodup ∧ (π i).toFinset = univ) →
+            unroot (naivePlacement
+              (fun g : Fin k => (mscVariableGeneTree σ ρ (ω g)).withSupportOne) univ r π).1 =
+              unroot σ.clusters}) atTop (𝓝 1) := by
+  have h6 := tendsto_geneCondition6_mscVariable hlam σ hσ hρ
+  exact ⟨h6, naivePlacement_consistent (Measure.infinitePi fun _ : ℕ => (mscSourcesLaw X).prod ν)
+    (fun ω g => mscVariableGeneTree σ ρ (ω g)) (fun ω g => mscVariableGeneTree_nodup σ (ω g))
+    GeneTreeData.weightLength GeneTreeData.withSupportOne
+    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩) (SpeciesTree.isBinaryTree_unroot hσ) hX h6⟩
+
+/-- **Remark 2 for wASTRAL-bl under the variable-rate model, on `n` taxa** (`rem:2`). Under the
+hypotheses of `remark1_mscVariable` (without the bound on the number of taxa), the probability
+that Algorithm S3, weighting by length, returns the unrooted species tree for every number of
+rounds, all subsamples with at least four species and all shuffles, tends to `1`. -/
+theorem remark2_mscVariable (hlam : 0 ≤ lam) (σ : SpeciesTree X) (hσ : σ.IsBinary)
+    (hρ : IsMSCRateLaw ν ρ lam ε) :
+    Tendsto (fun k => (Measure.infinitePi fun _ : ℕ => (mscSourcesLaw X).prod ν)
+        {ω | ∀ r, 0 < r → ∀ Ti : Fin r → Finset X, (∀ i, 4 ≤ (Ti i).card) →
+          ∀ π : Fin r → ℕ → List X, (∀ i j, (π i j).Nodup ∧ (π i j).toFinset = Ti i) →
+            unroot (twoStepPlacement
+              (fun g : Fin k => (mscVariableGeneTree σ ρ (ω g)).withSupportOne) univ r Ti π).1 =
+              unroot σ.clusters}) atTop (𝓝 1) :=
+  twoStepPlacement_consistent (Measure.infinitePi fun _ : ℕ => (mscSourcesLaw X).prod ν)
+    (fun ω g => mscVariableGeneTree σ ρ (ω g)) (fun ω g => mscVariableGeneTree_nodup σ (ω g))
+    GeneTreeData.weightLength GeneTreeData.withSupportOne
+    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩) (SpeciesTree.isBinaryTree_unroot hσ)
+    (tendsto_geneCondition6_mscVariable hlam σ hσ hρ)
+
+end Variable
 
 end Wastral
