@@ -51,7 +51,7 @@ macro "case_close" : tactic => `(tactic|
   | (intro _ _; linarith)
   | (exfalso; linarith)
   | (rintro (_ | _) <;> exfalso <;> linarith)
-  | (constructor <;> linarith)
+  | (refine ⟨?_, ?_⟩ <;> linarith)
   | (rintro ⟨_, _⟩ <;> exfalso <;> linarith)
   | (left; linarith)
   | (right; linarith)
