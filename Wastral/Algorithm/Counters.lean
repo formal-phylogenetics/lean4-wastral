@@ -1747,8 +1747,8 @@ theorem lineStep_three (hG : G.tree.leaves.Nodup) (hn : (l, r) ∈ G.tree.intern
   by_cases h1 : a = x + 1 ∧ b = x + 2 ∧ d = x
   · obtain ⟨rfl, rfl, rfl⟩ := h1
     rw [ite_eq_left ⟨rfl, rfl, rfl⟩, ite_eq_left (Or.inl ⟨rfl, rfl, rfl⟩),
-      counterThree_node_ne _ hG hn he (Color.add_one_ne_add_two d), hu.three_succ, hv.three_succ, hu.plus_add, hv.plus_add,
-      hu.minus_add, hv.minus_add, hu.one, hv.one]
+      counterThree_node_ne _ hG hn he (Color.add_one_ne_add_two d), hu.three_succ, hv.three_succ,
+      hu.plus_add, hv.plus_add, hu.minus_add, hv.minus_add, hu.one, hv.one]
   · by_cases h2 : a = x ∧ b = x ∧ d = x + 1
     · obtain ⟨rfl, rfl, rfl⟩ := h2
       rw [ite_eq_right h1, ite_eq_left ⟨rfl, rfl, rfl⟩,
