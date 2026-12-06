@@ -154,6 +154,7 @@ def DynamicProgram (X : Type*) [Fintype X] [DecidableEq X] : Prop :=
 
 /-! ### Trees over allowed nodes -/
 
+/-- The nodes of a tree are its clusters with one of their children. -/
 theorem mem_rootedNodes {R : Finset (Finset X)} {U A : Finset X} :
     (U, A) ∈ rootedNodes R ↔ U ∈ R ∧ A ∈ childClusters R U := by
   unfold rootedNodes
@@ -233,10 +234,12 @@ theorem IsBinaryClusterTree.isNodeTree_rootedNodes {𝒞 : Finset (Finset X)} {C
         (ihB hsubB hlam hne)
   exact key Subset.rfl h.laminar h.nonempty
 
+/-- The value of a singleton is `0`. -/
 theorem nodeValue_of_card_eq_one (w : QuartetTree X → ℝ) (𝒩 : Finset (Finset X × Finset X))
     {C : Finset X} (h : C.card = 1) : nodeValue w 𝒩 C = 0 := by
   rw [nodeValue, ite_eq_left h]
 
+/-- The value of `C` with `|C| ≠ 1`, as a supremum over the allowed splits. -/
 theorem nodeValue_of_card_ne_one (w : QuartetTree X → ℝ) (𝒩 : Finset (Finset X × Finset X))
     {C : Finset X} (h : C.card ≠ 1) :
     nodeValue w 𝒩 C = (nodeSplits 𝒩 C).sup fun A =>
@@ -337,6 +340,7 @@ theorem nodeTrace_spec_of_ne_bot (w : QuartetTree X → ℝ) (𝒩 : Finset (Fin
 def placeTable (R : Finset (Finset X)) (C : Finset X) (i : X) : Table X :=
   fun t => if t ∈ placeEntries R C {i} then some 0 else none
 
+/-- The entries of `placeTable` are those of `placeEntries`. -/
 theorem placeTable_isSome_iff (R : Finset (Finset X)) (C : Finset X) (i : X) (t : Tripartition X) :
     (placeTable R C i t).isSome ↔ t ∈ placeEntries R C {i} := by
   unfold placeTable
@@ -411,14 +415,14 @@ theorem childClusters_rootedAt_univ {T : Finset (Finset X)} (hT : IsSplitFamily 
     (mem_rootedAt.2 (Or.inr (Or.inr ⟨hT.compl_mem _ (hT.singleton_mem x₀), by simp⟩)))
     disjoint_compl_right (union_compl _)
 
-/-- The vertices of the unrooted tree of a binary cluster tree on all the taxa whose root has the
-children `{x₀}` and `{x₀}ᶜ`: each is the partition `Uᶜ | A | A'` at a cluster `U ∌ x₀` with
-children `A`, `A'`. -/
+/-- When the root has the children `{x₀}` and `{x₀}ᶜ`, each vertex of the unrooted tree is
+`Uᶜ | A | A'` for a cluster `U ∌ x₀` with children `A`, `A'`. -/
 theorem eq_insert_childClusters_of_isVertexPartition {R : Finset (Finset X)} {x₀ : X}
     (hR : IsBinaryClusterTree univ univ R) (hroot : childClusters R univ = {{x₀}, {x₀}ᶜ})
     {P : Finset (Finset X)} (hP : IsVertexPartition (unroot R) P) :
     ∃ U ∈ R, U ≠ univ ∧ 2 ≤ U.card ∧ x₀ ∉ U ∧ P = insert Uᶜ (childClusters R U) := by
-  have hx₀R : {x₀} ∈ R := (mem_childClusters.1 (by rw [hroot]; simp : {x₀} ∈ childClusters R univ)).1
+  have hx₀R : {x₀} ∈ R :=
+    (mem_childClusters.1 (by rw [hroot]; simp : {x₀} ∈ childClusters R univ)).1
   have hx₀cR : {x₀}ᶜ ∈ R :=
     (mem_childClusters.1 (by rw [hroot]; simp : {x₀}ᶜ ∈ childClusters R univ)).1
   -- the clusters containing `x₀` are `univ` and `{x₀}`

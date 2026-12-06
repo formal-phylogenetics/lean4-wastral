@@ -255,11 +255,13 @@ theorem IsTableTree.isBinaryClusterTree {W : Table X} {L P : Finset X} {R : Fins
     rwa [union_sdiff_of_subset hAP.subset] at this
 
 omit [Fintype X] in
+/-- `DPScore` of a singleton is `0` (line 14). -/
 theorem dpScore_of_card_eq_one (W : Table X) (L : Finset X) {P : Finset X} (h : P.card = 1) :
     dpScore W L P = 0 := by
   rw [dpScore, ite_eq_left h]
 
 omit [Fintype X] in
+/-- `DPScore(P)` for `|P| ≠ 1`, as a supremum over the splits of line 18. -/
 theorem dpScore_of_card_ne_one (W : Table X) (L : Finset X) {P : Finset X} (h : P.card ≠ 1) :
     dpScore W L P = (dpSplits W L P).sup fun A =>
       dpScore W L A + dpScore W L (P \ A) + (((W (A, P \ A, L \ P)).getD 0 : ℝ) : WithBot ℝ) := by
@@ -461,7 +463,8 @@ theorem IsAnchoredAt.exists_mem_left {A B C : Finset X} {s : QuartetTree X}
 
 /-- For the weights restricted to the quartet trees on `L`, the weight of a tripartition depends
 only on the parts' taxa in `L`. -/
-theorem tripartitionWeight_restrictWeight_congr (w : QuartetTree X → ℝ) {L A B C A' B' C' : Finset X}
+theorem tripartitionWeight_restrictWeight_congr (w : QuartetTree X → ℝ)
+    {L A B C A' B' C' : Finset X}
     (hA : ∀ x ∈ L, x ∈ A ↔ x ∈ A') (hB : ∀ x ∈ L, x ∈ B ↔ x ∈ B')
     (hC : ∀ x ∈ L, x ∈ C ↔ x ∈ C') :
     tripartitionWeight (restrictWeight L w) A B C =
@@ -500,9 +503,8 @@ theorem quartetSupport_unroot (w : QuartetTree X → ℝ) (H : Finset (Finset X)
   unfold quartetSupport
   simp only [displays_unroot_iff]
 
-/-- **The anchor identity on a set of taxa.** For a rooted binary tree `R` on `L` and the weights
-restricted to the quartet trees on `L`, twice the quartet score of `R` is the sum of the weights of
-its nodes. -/
+/-- The anchor identity for a rooted binary tree on `L` and the weights restricted to `L`: twice
+the quartet score is the sum of the weights of the nodes. -/
 theorem two_mul_quartetSupport_restrictWeight (w : QuartetTree X → ℝ) {L : Finset X}
     {R : Finset (Finset X)} (hR : IsBinaryClusterTree univ L R) :
     2 * quartetSupport (restrictWeight L w) R = treeWeight (restrictWeight L w) R := by

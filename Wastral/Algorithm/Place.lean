@@ -204,6 +204,7 @@ section Structure
 
 variable {R : Finset (Finset X)} {LS : Finset X}
 
+/-- `childPair` picks the larger and the smaller child of a node with two children. -/
 theorem childPair_spec {w : Finset X} (h : HasChildPair R w) :
     IsChildPair R w (childPair R w).1 (childPair R w).2 := by
   rw [childPair, dite_eq_left h]
@@ -299,6 +300,7 @@ section Placements
 variable {R : Finset (Finset X)} {LS : Finset X} {i : X}
 
 omit [Fintype X] in
+/-- The clusters of the tree with `i` placed above `U`. -/
 theorem mem_place {U E : Finset X} :
     E ∈ place R U i ↔ E = {i} ∨ E = U ∨ ∃ V ∈ R, (if U ⊆ V then insert i V else V) = E := by
   simp [place]
@@ -479,6 +481,7 @@ section SearchSpace
 variable {R : Finset (Finset X)} {LS : Finset X} {i : X}
 
 omit [Fintype X] in
+/-- The third part `L - (w ∪ {i})` of a tripartition of `Place`. -/
 theorem union_singleton_sdiff_insert (hi : i ∉ LS) (w : Finset X) :
     (LS ∪ {i}) \ insert i w = LS \ w := by
   ext x
@@ -494,6 +497,7 @@ theorem union_singleton_sdiff_insert (hi : i ∉ LS) (w : Finset X) :
     · exact h2 h
 
 omit [Fintype X] in
+/-- The third part `L - w` of a tripartition of `Place`, for `i ∉ w`. -/
 theorem union_singleton_sdiff_of_notMem {w : Finset X} (hiw : i ∉ w) :
     (LS ∪ {i}) \ w = {i} ∪ (LS \ w) := by
   ext x
@@ -507,6 +511,7 @@ theorem union_singleton_sdiff_of_notMem {w : Finset X} (hiw : i ∉ w) :
     · exact ⟨Or.inl h1, h2⟩
 
 omit [Fintype X] in
+/-- `w ∪ {i}` is `insert i w`. -/
 theorem union_singleton_eq_insert (w : Finset X) : w ∪ {i} = insert i w := by
   rw [insert_eq, union_comm]
 
@@ -754,6 +759,7 @@ def ColoredAs (𝒢 : Fin k → GeneTreeData X) (σ : State X k) (κ : X → Opt
 not colored. -/
 def startColor (LS I : Finset X) : X → Option Color := recolor (recolor (fun _ => none) LS 2) I 1
 
+/-- The calls of `ColorNode` at an internal node: lines 20, 21, 22 and 24. -/
 theorem nodeCalls_of_hasChildPair {I w : Finset X} (h : HasChildPair R w) :
     nodeCalls R LS I w =
       {((childPair R w).2, ((childPair R w).1, I ∪ (childPair R w).2, LS \ w)),
@@ -762,6 +768,7 @@ theorem nodeCalls_of_hasChildPair {I w : Finset X} (h : HasChildPair R w) :
         ((childPair R w).2, (w, I, LS \ w))} := by
   rw [nodeCalls, ite_eq_left h]
 
+/-- The call of `ColorNode` at a leaf: line 14. -/
 theorem nodeCalls_of_not_hasChildPair {I w : Finset X} (h : ¬ HasChildPair R w) :
     nodeCalls R LS I w = {(w, (w, I, LS \ w))} := by
   rw [nodeCalls, ite_eq_right h]
@@ -809,10 +816,8 @@ theorem nodeCalls_subset (hR : IsBinaryClusterTree univ LS R) {w : Finset X} (hw
     subst hc
     exact ⟨hwne, hS hwL, union_subset (union_subset (hS hwL) hI) (hS sdiff_subset)⟩
 
-/-- One call `ColorLeafSet(L*, X, T)` from a state satisfying the invariant, with the coloring
-`κ`: the invariant holds after it, `L*` is colored `X`, and when the call's precondition holds, the
-table is assigned `W[T] = W(T, 𝒢)` (Proposition 5) if `L*` meets some gene tree and is unchanged
-otherwise. -/
+/-- One call `ColorLeafSet(L*, X, T)` under its precondition keeps the invariant, colors `L*` with
+`X`, and assigns `W[T] = W(T, 𝒢)` exactly when `L*` meets some gene tree (Proposition 5). -/
 theorem colorLeafSet_step (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) {σ : State X k} (hσ : Inv 𝒢 σ)
     {κ : X → Option Color} (hκ : ColoredAs 𝒢 σ κ) (L : Finset X) (x : Color)
     (T : Option (Tripartition X))
@@ -1011,11 +1016,8 @@ theorem isRecorded_iff_of_not_hasChildPair (hR : IsBinaryClusterTree univ LS R) 
   rw [nodeCalls_of_not_hasChildPair hch]
   simp
 
-/-- **`ColorNode` and its table** (the proof of Proposition 6, with the precondition of each call
-that the proof of Proposition 5 verifies). From a state satisfying the invariant, with `I = {i}`
-colored `B` and `L_S` colored `C`, `ColorNode(w)` keeps the invariant, ends with the species under
-`w` colored `A` and the others as on start, and assigns the table exactly at the recorded
-tripartitions, with their true scores. -/
+/-- `ColorNode(w)` from the coloring on start keeps the invariant, colors the species under `w`
+with `A`, and assigns the table exactly at the recorded tripartitions, with their true scores. -/
 theorem colorNode_spec (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hR : IsBinaryClusterTree univ LS R)
     (hi : i ∉ LS) : ∀ n, ∀ w ∈ R, w.card = n → ∀ σ : State X k, Inv 𝒢 σ →
       ColoredAs 𝒢 σ (startColor LS {i}) →
