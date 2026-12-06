@@ -46,7 +46,7 @@ theorem naivePlacement_consistent {Ω : Type*} [MeasurableSpace Ω] (μ : Measur
     (φ : GeneTreeData X → GeneTreeData X)
     (hφ : ∀ G, (φ G).weightHybrid = w G ∧ (φ G).tree = G.tree) {Sstar : Finset (Finset X)}
     (hS : IsBinaryTree Sstar) (hX : 4 ≤ Fintype.card X)
-    (h6 : Tendsto (fun k => μ {ω | Condition6 w (fun g : Fin k => 𝒢 ω g) Sstar}) atTop (𝓝 1)) :
+    (h6 : Tendsto (fun k => μ {ω | GeneCondition6 w (fun g : Fin k => 𝒢 ω g) Sstar}) atTop (𝓝 1)) :
     Tendsto (fun k => μ {ω | ∀ r, 0 < r → ∀ π : Fin r → List X,
       (∀ i, (π i).Nodup ∧ (π i).toFinset = univ) →
         unroot (naivePlacement (fun g : Fin k => φ (𝒢 ω g)) univ r π).1 = Sstar}) atTop (𝓝 1) := by
@@ -63,7 +63,7 @@ theorem twoStepPlacement_consistent {Ω : Type*} [MeasurableSpace Ω] (μ : Meas
     (φ : GeneTreeData X → GeneTreeData X)
     (hφ : ∀ G, (φ G).weightHybrid = w G ∧ (φ G).tree = G.tree) {Sstar : Finset (Finset X)}
     (hS : IsBinaryTree Sstar)
-    (h6 : Tendsto (fun k => μ {ω | Condition6 w (fun g : Fin k => 𝒢 ω g) Sstar}) atTop (𝓝 1)) :
+    (h6 : Tendsto (fun k => μ {ω | GeneCondition6 w (fun g : Fin k => 𝒢 ω g) Sstar}) atTop (𝓝 1)) :
     Tendsto (fun k => μ {ω | ∀ r, 0 < r → ∀ Ti : Fin r → Finset X, (∀ i, 4 ≤ (Ti i).card) →
       ∀ π : Fin r → ℕ → List X, (∀ i j, (π i j).Nodup ∧ (π i j).toFinset = Ti i) →
         unroot (twoStepPlacement (fun g : Fin k => φ (𝒢 ω g)) univ r Ti π).1 = Sstar})

@@ -1,6 +1,7 @@
 module
 
 public import Wastral.Algorithm.Place
+public import Wastral.Score.Condition6
 
 /-!
 # The base algorithm `NaivePlacement` (Algorithm S2; Corollary 1, Theorem 4)
@@ -20,7 +21,7 @@ the algorithm needs `|T| ≥ 4`.
 
 ## Condition (6) and the claims
 
-`Condition6 w 𝒢 S*`: for every quartet tree `ab|cd` of `S*`,
+`GeneCondition6 w 𝒢 S*`: for every quartet tree `ab|cd` of `S*`,
 `Σ_G w_G(ab|cd) > max(Σ_G w_G(ac|bd), Σ_G w_G(ad|bc))`. `Agrees R C T`: the rooted tree `R` and the
 unrooted tree `T` display the same quartet trees on the species `C`, that is (for binary trees), `T`
 restricted to `C` is the unrooted tree of `R`: the paper's "`S` is compatible with `S*`".
@@ -31,7 +32,7 @@ restricted to `C` is the unrooted tree of `R`: the paper's "`S` is compatible wi
   shuffles, `NaivePlacement` outputs `S*`, restricted to `T`.
 * Under (6), `S*` is the unique maximizer of the score among the binary trees
   (`score_lt_of_condition6`), and every species is a leaf of some gene tree
-  (`Condition6.exists_mem_leafSet`, when there are at least four species).
+  (`GeneCondition6.exists_mem_leafSet`, when there are at least four species).
 -/
 
 @[expose] public noncomputable section
@@ -48,9 +49,9 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 /-- **Condition (6)** of Theorem 4 for the weighting `w` (one of `weightUnweighted`,
 `weightSupport`, `weightLength`, `weightHybrid`): for every quartet tree `ab|cd` of `S*`,
 `Σ_{G ∈ 𝒢} w(ab|cd) > max(Σ_{G ∈ 𝒢} w(ac|bd), Σ_{G ∈ 𝒢} w(ad|bc))`. -/
-def Condition6 (w : GeneTreeData X → QuartetTree X → ℝ) {k : ℕ} (𝒢 : Fin k → GeneTreeData X)
+def GeneCondition6 (w : GeneTreeData X → QuartetTree X → ℝ) {k : ℕ} (𝒢 : Fin k → GeneTreeData X)
     (Sstar : Finset (Finset X)) : Prop :=
-  ∀ s, Displays Sstar s → ∀ s' ∈ s.alternatives, ∑ g, w (𝒢 g) s' < ∑ g, w (𝒢 g) s
+  Condition6 (fun s => ∑ g, w (𝒢 g) s) Sstar
 
 /-- The rooted tree `R` and the unrooted tree `T` display the same quartet trees on the species
 `C`: for binary trees, `T` restricted to `C` is the unrooted tree of `R`. -/
@@ -62,15 +63,15 @@ deduct that `S*` is the species tree topology that maximizes the weighted quarte
 (6), every other binary tree has a smaller score. -/
 theorem score_lt_of_condition6 (w : GeneTreeData X → QuartetTree X → ℝ) {k : ℕ}
     {𝒢 : Fin k → GeneTreeData X} {Sstar : Finset (Finset X)} (hS : IsBinaryTree Sstar)
-    (h6 : Condition6 w 𝒢 Sstar) {T : Finset (Finset X)} (hT : IsBinaryTree T) (hne : T ≠ Sstar) :
+    (h6 : GeneCondition6 w 𝒢 Sstar) {T : Finset (Finset X)} (hT : IsBinaryTree T) (hne : T ≠ Sstar) :
     score w 𝒢 T < score w 𝒢 Sstar := by
   sorry
 
 /-- Under (6), with at least four species, every species is a leaf of some gene tree: a quartet tree
 of `S*` containing a species in no gene tree would have weight `0`, as its alternatives. -/
-theorem Condition6.exists_mem_leafSet {k : ℕ} {𝒢 : Fin k → GeneTreeData X}
+theorem GeneCondition6.exists_mem_leafSet {k : ℕ} {𝒢 : Fin k → GeneTreeData X}
     {Sstar : Finset (Finset X)} (hS : IsBinaryTree Sstar)
-    (h6 : Condition6 GeneTreeData.weightHybrid 𝒢 Sstar) (hX : 4 ≤ Fintype.card X) (j : X) :
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) (hX : 4 ≤ Fintype.card X) (j : X) :
     ∃ g, j ∈ (𝒢 g).leafSet := by
   sorry
 
@@ -81,10 +82,10 @@ hybrid weights of gene trees with distinct leaf labels. If the rooted binary tre
 compatible with `S*`, then the output `S'` of `Place(i, S, 𝒢)` is a placement of `i` onto `S`
 compatible with `S*`. Every species of `L_S ∪ {i}` is assumed to be a leaf of some gene tree (as for
 Theorem 3); (6) implies it when there are at least four species
-(`Condition6.exists_mem_leafSet`). -/
+(`GeneCondition6.exists_mem_leafSet`). -/
 theorem placeSpecies_agrees {k : ℕ} {𝒢 : Fin k → GeneTreeData X}
     (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) {Sstar : Finset (Finset X)} (hS : IsBinaryTree Sstar)
-    (h6 : Condition6 GeneTreeData.weightHybrid 𝒢 Sstar) {R : Finset (Finset X)} {LS : Finset X}
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) {R : Finset (Finset X)} {LS : Finset X}
     {i : X} (hR : IsBinaryClusterTree univ LS R) (hi : i ∉ LS)
     (hcov : ∀ j ∈ LS ∪ {i}, ∃ g, j ∈ (𝒢 g).leafSet) (hRS : Agrees R LS Sstar) :
     (placeSpecies 𝒢 R LS i).tree ∈ placements R i ∧
@@ -147,7 +148,7 @@ the species. On fewer than four species the dynamic program of line 9 has an emp
 no tree. -/
 theorem naivePlacement_agrees {k : ℕ} {𝒢 : Fin k → GeneTreeData X}
     (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) {Sstar : Finset (Finset X)} (hS : IsBinaryTree Sstar)
-    (h6 : Condition6 GeneTreeData.weightHybrid 𝒢 Sstar) {T : Finset X} (hT : 4 ≤ T.card) {r : ℕ}
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) {T : Finset X} (hT : 4 ≤ T.card) {r : ℕ}
     (hr : 0 < r) (π : Fin r → List X) (hπ : ∀ i, (π i).Nodup ∧ (π i).toFinset = T) :
     IsBinaryClusterTree univ T (naivePlacement 𝒢 T r π).1 ∧
       Agrees (naivePlacement 𝒢 T r π).1 T Sstar := by
@@ -158,7 +159,7 @@ weights of gene trees with distinct leaf labels, and there are at least four spe
 `r ≥ 1` and all shuffles the output of `NaivePlacement(L_S, 𝒢, r)` is `S*`. -/
 theorem naivePlacement_eq {k : ℕ} {𝒢 : Fin k → GeneTreeData X}
     (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) {Sstar : Finset (Finset X)} (hS : IsBinaryTree Sstar)
-    (h6 : Condition6 GeneTreeData.weightHybrid 𝒢 Sstar) (hX : 4 ≤ Fintype.card X) {r : ℕ}
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) (hX : 4 ≤ Fintype.card X) {r : ℕ}
     (hr : 0 < r) (π : Fin r → List X) (hπ : ∀ i, (π i).Nodup ∧ (π i).toFinset = univ) :
     unroot (naivePlacement 𝒢 univ r π).1 = Sstar := by
   sorry
@@ -171,7 +172,7 @@ both for (2)). If `S*` satisfies (6) for `w`, `NaivePlacement` on the gene trees
 theorem naivePlacement_eq_of_weighting (w : GeneTreeData X → QuartetTree X → ℝ)
     (φ : GeneTreeData X → GeneTreeData X) (hφ : ∀ G, (φ G).weightHybrid = w G ∧ (φ G).tree = G.tree)
     {k : ℕ} {𝒢 : Fin k → GeneTreeData X} (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
-    {Sstar : Finset (Finset X)} (hS : IsBinaryTree Sstar) (h6 : Condition6 w 𝒢 Sstar)
+    {Sstar : Finset (Finset X)} (hS : IsBinaryTree Sstar) (h6 : GeneCondition6 w 𝒢 Sstar)
     (hX : 4 ≤ Fintype.card X) {r : ℕ} (hr : 0 < r) (π : Fin r → List X)
     (hπ : ∀ i, (π i).Nodup ∧ (π i).toFinset = univ) :
     unroot (naivePlacement (fun g => φ (𝒢 g)) univ r π).1 = Sstar := by

@@ -258,7 +258,7 @@ variable {k : ℕ} {𝒢 : Fin k → GeneTreeData X} {Sstar : Finset (Finset X)}
 (6), in a round whose subsample has at least four species, every species placed on an edge `e` of
 `S_i` lands on `e` or on an edge derived from `e` in `S_e`. -/
 theorem dacRound_orphans_eq_nil (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinaryTree Sstar)
-    (h6 : Condition6 GeneTreeData.weightHybrid 𝒢 Sstar) {Ti : Finset X} (hTi : 4 ≤ Ti.card)
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) {Ti : Finset X} (hTi : 4 ≤ Ti.card)
     {r' : ℕ} (hr' : 0 < r') (π : Fin r' → List X) (hπ : ∀ j, (π j).Nodup ∧ (π j).toFinset = Ti) :
     (dacRound 𝒢 univ Ti r' π).orphans = [] := by
   sorry
@@ -268,7 +268,7 @@ for some nodes `u, v` of `S*`"): under (6), in a round whose subsample has at le
 for every rooting `H` of `S*`, the species placed on each edge `e` of `S_i` are those hanging from
 the path of `S*` between two nodes. -/
 theorem dacRound_groups_eq_pathSpecies (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
-    (hS : IsBinaryTree Sstar) (h6 : Condition6 GeneTreeData.weightHybrid 𝒢 Sstar) {Ti : Finset X}
+    (hS : IsBinaryTree Sstar) (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) {Ti : Finset X}
     (hTi : 4 ≤ Ti.card) {r' : ℕ} (hr' : 0 < r') (π : Fin r' → List X)
     (hπ : ∀ j, (π j).Nodup ∧ (π j).toFinset = Ti) {H : Finset (Finset X)} (hH : IsHierarchy H)
     (hbin : ∀ A ∈ H, 2 ≤ A.card → (childClusters H A).card = 2) (hHS : unroot H = Sstar) :
@@ -282,7 +282,7 @@ output of Algorithm S3 is `S*`, when every subsample `T_i` has at least four spe
 statement has no condition on the `T_i`; on a `T_i` of fewer than four species `NaivePlacement`
 returns no tree, which happens with positive probability (`subsampleProb_card_lt_four_pos`). -/
 theorem twoStepPlacement_eq (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinaryTree Sstar)
-    (h6 : Condition6 GeneTreeData.weightHybrid 𝒢 Sstar) {r : ℕ} (hr : 0 < r)
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) {r : ℕ} (hr : 0 < r)
     (Ti : Fin r → Finset X) (hTi : ∀ i, 4 ≤ (Ti i).card) (π : Fin r → ℕ → List X)
     (hπ : ∀ i j, (π i j).Nodup ∧ (π i j).toFinset = Ti i) :
     unroot (twoStepPlacement 𝒢 univ r Ti π).1 = Sstar := by
@@ -323,7 +323,7 @@ shuffles. -/
 theorem pathSpecies_prob_tendsto (g : ℕ → ℝ) (hg : Tendsto g atTop atTop) {ε : ℝ} (hε : 0 < ε) :
     ∃ N : ℕ, ∀ n ≥ N, ∀ (k : ℕ) (𝒢 : Fin k → GeneTreeData (Fin n))
       (Sstar : Finset (Finset (Fin n))), (∀ g, (𝒢 g).tree.leaves.Nodup) → IsBinaryTree Sstar →
-        Condition6 GeneTreeData.weightHybrid 𝒢 Sstar →
+        GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar →
         subsampleProb n (fun Ti => ∃ π : Fin (dacRounds n) → List (Fin n),
           (∀ j, (π j).Nodup ∧ (π j).toFinset = Ti) ∧
           ∃ e ∈ edgesOf (dacRound 𝒢 univ Ti (dacRounds n) π).backbone Ti,
@@ -341,7 +341,7 @@ binary), with probability at least `1 - δ` over the subsamples, the running tim
 theorem twoStepPlacement_cost {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) (r : ℕ) :
     ∃ C : ℝ, ∃ N : ℕ, ∀ n ≥ N, ∀ (k : ℕ) (𝒢 : Fin k → GeneTreeData (Fin n))
       (Sstar : Finset (Finset (Fin n))), (∀ g, (𝒢 g).tree.leaves.Nodup) → IsBinaryTree Sstar →
-        Condition6 GeneTreeData.weightHybrid 𝒢 Sstar →
+        GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar →
         1 - δ ≤ roundsProb n r (fun Ti => ∀ π : Fin r → ℕ → List (Fin n),
           (∀ i j, (π i j).Nodup ∧ (π i j).toFinset = Ti i) →
           ((twoStepPlacement 𝒢 univ r Ti π).2 : ℝ) ≤
@@ -353,7 +353,7 @@ running time to `O(n^{2.5+ϵ}k)` under some assumptions"): Theorem 5 with `H_G <
 theorem twoStepPlacement_cost_rpow {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) (r : ℕ) :
     ∃ C : ℝ, ∃ N : ℕ, ∀ n ≥ N, ∀ (k : ℕ) (𝒢 : Fin k → GeneTreeData (Fin n))
       (Sstar : Finset (Finset (Fin n))), (∀ g, (𝒢 g).tree.leaves.Nodup) → IsBinaryTree Sstar →
-        Condition6 GeneTreeData.weightHybrid 𝒢 Sstar →
+        GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar →
         1 - δ ≤ roundsProb n r (fun Ti => ∀ π : Fin r → ℕ → List (Fin n),
           (∀ i j, (π i j).Nodup ∧ (π i j).toFinset = Ti i) →
           ((twoStepPlacement 𝒢 univ r Ti π).2 : ℝ) ≤ C * r * (n : ℝ) ^ ((5 : ℝ) / 2 + ε) * k) := by
