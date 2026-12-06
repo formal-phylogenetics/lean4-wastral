@@ -27,48 +27,16 @@ def PosClocks (ω : Sources) : Prop :=
   0 < ω.clock 0 0 ∧ 0 < ω.clock 1 0 ∧ 0 < ω.clock 1 1 ∧ 0 < ω.clock 2 0 ∧ 0 < ω.clock 2 1 ∧
     0 < ω.clock 2 2
 
-theorem expMeasure_Iic_zero {r : ℝ} : expMeasure r (Set.Iic 0) = 0 := by
-  rw [expMeasure, gammaMeasure, withDensity_apply _ measurableSet_Iic]
-  refine (setLIntegral_congr_fun_ae measurableSet_Iic ?_).trans (lintegral_zero)
-  have h0 : (volume : Measure ℝ) {0} = 0 := Real.volume_singleton
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with x hx hxle
-  rw [gammaPDF, gammaPDFReal, ite_eq_right]
-  · simp
-  · intro h
-    exact hx (le_antisymm hxle h)
-
-theorem sourcesLaw_map_sixClocks : sourcesLaw.map (fun ω => sixClocks ω.1) = sixClockLaw := by
-  rw [← clockLaw_map_sixClocks, sourcesLaw_eq_prod,
-    show (fun ω : Sources => sixClocks ω.1) = sixClocks ∘ Prod.fst from rfl,
-    ← Measure.map_map measurable_sixClocks measurable_fst, Measure.map_fst_prod, measure_univ,
-    one_smul]
+theorem ae_clock_pos (P k : Fin 3) : ∀ᵐ ω ∂sourcesLaw, 0 < ω.clock P k := by
+  have h := ae_pos_expMeasure (coalescenceRate ((k : ℕ) + 2))
+  rw [← sourcesLaw_clock P k] at h
+  exact ae_of_ae_map (measurable_clock P k).aemeasurable h
 
 /-- **Almost surely the waiting times are positive.** -/
 theorem ae_posClocks : ∀ᵐ ω ∂sourcesLaw, PosClocks ω := by
-  have h : ∀ᵐ v ∂sixClockLaw, ∀ i, 0 < v i := by
-    rw [ae_all_iff]
-    intro i
-    rw [ae_iff, sixClockLaw]
-    have : {v : Fin 6 → ℝ | ¬ 0 < v i} = Set.univ.pi (Function.update (fun _ => Set.univ) i
-        (Set.Iic 0)) := by
-      ext v
-      simp only [Set.mem_ofPred_eq, not_lt, Set.mem_univ_pi]
-      constructor
-      · intro hv j
-        by_cases hj : j = i
-        · subst hj
-          simpa using hv
-        · simp [Function.update_of_ne hj]
-      · intro hv
-        simpa using hv i
-    rw [this, Measure.pi_pi]
-    refine Finset.prod_eq_zero (mem_univ i) ?_
-    rw [Function.update_self]
-    fin_cases i <;> exact expMeasure_Iic_zero
-  rw [← sourcesLaw_map_sixClocks] at h
-  filter_upwards [ae_of_ae_map (measurable_sixClocks.comp measurable_fst).aemeasurable h]
-    with ω hω
-  exact ⟨hω 0, hω 1, hω 2, hω 3, hω 4, hω 5⟩
+  filter_upwards [ae_clock_pos 0 0, ae_clock_pos 1 0, ae_clock_pos 1 1, ae_clock_pos 2 0,
+    ae_clock_pos 2 1, ae_clock_pos 2 2] with ω h1 h2 h3 h4 h5 h6
+  exact ⟨h1, h2, h3, h4, h5, h6⟩
 
 /-! ### The quartet trees on the four taxa -/
 

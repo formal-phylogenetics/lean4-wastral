@@ -18,29 +18,11 @@ open scoped Classical
 
 namespace Wastral
 
-theorem coalescenceRate_two : coalescenceRate 2 = 1 := by norm_num [coalescenceRate]
-
-theorem coalescenceRate_three : coalescenceRate 3 = 3 := by
-  norm_num [coalescenceRate, Nat.choose]
-
 theorem coalescenceRate_four : coalescenceRate 4 = 6 := by
   norm_num [coalescenceRate, Nat.choose]
 
-instance (r : ℝ) [Fact (0 < r)] : IsProbabilityMeasure (expMeasure r) :=
-  isProbabilityMeasure_expMeasure Fact.out
-
 /-- The waiting times of the sources, by population and number of lineages. -/
 abbrev Clocks : Type := Fin 3 → Fin 3 → ℝ
-
-/-- The law of the waiting times. -/
-def clockLaw : Measure Clocks :=
-  Measure.pi fun _ : Fin 3 => Measure.pi fun k : Fin 3 => expMeasure (coalescenceRate ((k : ℕ) + 2))
-
-instance : IsProbabilityMeasure clockLaw := by unfold clockLaw; infer_instance
-
-theorem sourcesLaw_eq_prod :
-    sourcesLaw = clockLaw.prod ((Measure.pi fun _ : Fin 3 => uniformOn (Set.univ : Set (Fin 3))).prod
-      (Measure.pi fun _ : Fin 3 => uniformOn (Set.univ : Set (Fin 6)))) := rfl
 
 /-- The expectation of a bounded measurable function of the sources, as an integral over the
 waiting times of an integral over the choices of pairs. -/
@@ -48,8 +30,8 @@ theorem integral_sourcesLaw_eq {F : Sources → ℝ} (hF : Measurable F) {C : �
     (hC : ∀ ω, |F ω| ≤ C) :
     ∫ ω, F ω ∂sourcesLaw =
       ∫ c, ∫ p3, ∫ p4, F (c, p3, p4) ∂(Measure.pi fun _ : Fin 3 => uniformOn (Set.univ : Set (Fin 6)))
-        ∂(Measure.pi fun _ : Fin 3 => uniformOn (Set.univ : Set (Fin 3))) ∂clockLaw := by
-  rw [sourcesLaw_eq_prod, integral_prod_of_abs_le hF hC]
+        ∂(Measure.pi fun _ : Fin 3 => uniformOn (Set.univ : Set (Fin 3))) ∂clocksLaw := by
+  rw [sourcesLaw_eq_prod, picksLaw, integral_prod_of_abs_le hF hC]
   refine integral_congr_ae (Filter.Eventually.of_forall fun c => ?_)
   exact integral_prod_of_abs_le (F := fun q => F (c, q)) (hF.comp measurable_prodMk_left)
     (fun _ => hC _)
@@ -57,10 +39,6 @@ theorem integral_sourcesLaw_eq {F : Sources → ℝ} (hF : Measurable F) {C : �
 end Wastral
 
 namespace Wastral
-
-instance : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
-
-instance : IsProbabilityMeasure (expMeasure 3) := isProbabilityMeasure_expMeasure (by norm_num)
 
 instance : IsProbabilityMeasure (expMeasure 6) := isProbabilityMeasure_expMeasure (by norm_num)
 
@@ -81,7 +59,7 @@ instance (i : Fin 6) : IsProbabilityMeasure
     (![expMeasure 1, expMeasure 1, expMeasure 3, expMeasure 1, expMeasure 3, expMeasure 6] i) := by
   fin_cases i <;> simp <;> infer_instance
 
-theorem clockLaw_map_sixClocks : clockLaw.map sixClocks = sixClockLaw := by
+theorem clocksLaw_map_sixClocks : clocksLaw.map sixClocks = sixClockLaw := by
   refine (Measure.pi_eq fun s hs => ?_).symm
   rw [Measure.map_apply measurable_sixClocks (MeasurableSet.univ_pi hs)]
   have : sixClocks ⁻¹' Set.univ.pi s = Set.univ.pi fun P : Fin 3 => Set.univ.pi
@@ -91,7 +69,7 @@ theorem clockLaw_map_sixClocks : clockLaw.map sixClocks = sixClockLaw := by
       IsEmpty.forall_iff]
     simp
     tauto
-  rw [this, clockLaw, Measure.pi_pi]
+  rw [this, clocksLaw, Measure.pi_pi]
   simp only [Measure.pi_pi, Fin.prod_univ_succ, Fin.prod_univ_zero]
   simp [coalescenceRate_two, coalescenceRate_three, coalescenceRate_four]
   ring
@@ -162,7 +140,7 @@ theorem integral_sourcesLaw_coords (G : ℝ → ℝ → ℝ → ℝ → ℝ → 
         _ = C * 6 := by simp; ring
   rw [integral_congr_ae (Filter.Eventually.of_forall hpick)]
   rw [← integral_map (f := fun v : Fin 6 → ℝ => pickAvg (G (v 0) (v 1) (v 2) (v 3) (v 4) (v 5)))
-    measurable_sixClocks.aemeasurable hH.aestronglyMeasurable, clockLaw_map_sixClocks, sixClockLaw,
+    measurable_sixClocks.aemeasurable hH.aestronglyMeasurable, clocksLaw_map_sixClocks, sixClockLaw,
     integral_pi_fin_six_of_abs_le hH hHC]
   simp
 
