@@ -322,8 +322,9 @@ theorem visitsBounded_colorNode (𝒢 : Fin k → GeneTreeData X) (R : Finset (F
     exact s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans (s7.trans s8))))))
   · exact visitsBounded_colorLeafSet _ _ _ _ _
 
-/-- The running time of `ColorNode` from the number of its calls to `UpdateCounters`, for a
-laminar family of nonempty clusters and at most one new species. -/
+/-- **Proposition 7** (`supp:prop7`, the running time), for any laminar family of nonempty clusters
+and at most one new species: the running time of `ColorNode` from the number of its calls to
+`UpdateCounters`. -/
 theorem colorNode_visits_le_of_laminar (𝒢 : Fin k → GeneTreeData X) {R : Finset (Finset X)}
     (hne : ∀ U ∈ R, U.Nonempty) (hlam : ∀ U ∈ R, ∀ V ∈ R, U ⊆ V ∨ V ⊆ U ∨ Disjoint U V)
     (LS : Finset X) {I : Finset X} (hI : I.card ≤ 1) (w : Finset X) (σ : State X k) :

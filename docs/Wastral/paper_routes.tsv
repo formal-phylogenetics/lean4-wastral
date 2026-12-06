@@ -70,7 +70,7 @@ dac:merge	claim	0
 supp:Ce	claim	0	thm:3
 thm:6	theorem	1	thm:4,supp:cor1
 supp:prop8	proposition	1	supp:Ce
-thm:5	theorem	1	supp:prop8,supp:Ce,supp:cor2,thm:4
+thm:5	theorem	1	supp:prop8,supp:Ce,supp:cor2,thm:4,prop:4
 opt:2.5	claim	0	thm:5
 rem:2	remark	1	thm:6,rem:1
 # the Discussion's "DAC is a heuristic addressing an NP-hard problem": MQSST, NP-hard in lean4-astral

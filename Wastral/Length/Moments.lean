@@ -1614,8 +1614,9 @@ theorem integral_scenario_mul_naiveW {S : QuartetSpeciesTree} (hS : S.IsValid) {
   rw [integral_add i12 i3, integral_add i1 i2, integral_const_mul, integral_const_mul,
     integral_const_mul]
 
-/-- **The mean of `X_G` under the naive model** (proof of Proposition 2, (11) and (13) with
-`supp:prop2:integrals`), for both shapes: `E[X_G] = e^{-λL}(1 - e^{-(1+2λ)f})/(1+2λ)²`. -/
+/-- **The mean of `X_G` under the naive model** (`prop:2`, the step of its proof that replaces the
+closed forms of `supp:prop2:integrals` in (11) and (13)), for both shapes:
+`E[X_G] = e^{-λL}(1 - e^{-(1+2λ)f})/(1+2λ)²`. -/
 theorem naive_mean (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ} (hlam : 0 ≤ lam) :
     ∫ ω, S.naiveX lam ω ∂sourcesLaw = naiveMean lam S.L S.f := by
   cases S with
@@ -1632,8 +1633,8 @@ theorem naive_mean (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ} (hlam :
       exp_add]
     ring
 
-/-- **The second moment of `X_G` under the naive model** (proof of Proposition 2, (12) and (14)
-with `supp:prop2:integrals`), for both shapes. -/
+/-- **The second moment of `X_G` under the naive model** (`prop:2`, the step of its proof that
+replaces the closed forms of `supp:prop2:integrals` in (12) and (14)), for both shapes. -/
 theorem naive_second_moment (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ} (hlam : 0 ≤ lam) :
     ∫ ω, S.naiveX lam ω ^ 2 ∂sourcesLaw = naiveSecondMoment lam S.L S.f := by
   have hv := variance_eq_sub (memLp_naiveX hS hlam)
