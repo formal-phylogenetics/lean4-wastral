@@ -5,10 +5,11 @@ public import Mathlib.Probability.Moments.Variance
 public import Wastral.Basic.Probability.ConcentratedIcc
 
 /-!
-# The mean and the variance of the beta distribution
+# The beta integral, and the mean and the variance of the beta distribution
 
-For shape parameters `a, b > 0`, the beta distribution `betaMeasure a b` lives on `[0, 1]`, has
-mean `a / (a + b)` and variance `a b / ((a + b)² (a + b + 1))`.
+For shape parameters `a, b > 0`, `B(a, b) = ∫_0^1 x^{a-1} (1 - x)^{b-1} dx`, and the beta
+distribution `betaMeasure a b` lives on `[0, 1]`, has mean `a / (a + b)` and variance
+`a b / ((a + b)² (a + b + 1))`.
 -/
 
 @[expose] public section
@@ -50,6 +51,26 @@ theorem integral_betaPDFReal {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     (measurable_betaPDFReal a b).aestronglyMeasurable]
   simp only [betaPDF] at h
   rw [h, ENNReal.toReal_one]
+
+/-- The beta function as an integral: `∫_0^1 x^{a-1} (1 - x)^{b-1} dx = B(a, b)` for `a, b > 0`. -/
+theorem intervalIntegral_rpow_mul_one_sub_rpow {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    ∫ x in (0 : ℝ)..1, x ^ (a - 1) * (1 - x) ^ (b - 1) = beta a b := by
+  have h := integral_betaPDFReal ha hb
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (f := betaPDFReal a b)
+    (s := Set.Ioo 0 1) fun x hx => by
+      unfold betaPDFReal
+      split_ifs with h'
+      · exact absurd h' hx
+      · rfl, setIntegral_congr_fun measurableSet_Ioo
+      (g := fun x => (beta a b)⁻¹ * (x ^ (a - 1) * (1 - x) ^ (b - 1))) fun x hx => by
+        unfold betaPDFReal
+        split_ifs with h'
+        · ring
+        · exact absurd hx h', integral_const_mul] at h
+  rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
+  have hB := (beta_pos ha hb).ne'
+  field_simp at h
+  exact h
 
 /-- `B(a + 1, b) = a / (a + b) · B(a, b)`. -/
 theorem beta_add_one_left {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
