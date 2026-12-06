@@ -14,9 +14,11 @@ condition of Theorem 4 with an arbitrarily high probability ... for wASTRAL-bl u
 assumptions of Theorem 2. ... Thus, by Theorem 4, Algorithm S2 is a statistically consistent
 estimator of the species tree", and Remark 2, the same for Algorithm S3. The assumptions of
 Theorem 2 are those of Propositions 2 and 3, the naive and the variable-rate models, which the
-paper defines on a quartet species tree; here they are taken on the four taxa `a, b, c, d` with
-the species tree `ab|cd` (`speciesTree4`). On more taxa they need the multispecies coalescent with
-coalescence times on `n` taxa, which the paper does not define.
+paper states on a quartet species tree; here they are taken on the four taxa `a, b, c, d` with
+the species tree `ab|cd` (`speciesTree4`). On any number of taxa the two remarks are
+`remark1_mscNaive`, `remark2_mscNaive`, `remark1_mscVariable` and `remark2_mscVariable`
+(`Wastral.Length.MSCTimes.Remark1`), which reach each quartet through the marginalization of the
+coalescent with coalescence times (`marginal_quartet`).
 
 The genes are independent: the sources of gene `g` are the `g`-th coordinate of a point of
 `ℕ → Sources` under the product of copies of `sourcesLaw` (and, for the variable-rate model, of
