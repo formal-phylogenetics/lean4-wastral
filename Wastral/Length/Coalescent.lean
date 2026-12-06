@@ -3,6 +3,9 @@ module
 public import Wastral.Score.Defs
 public import Wastral.Basic.Probability.Distributions.Exponential
 public import Wastral.Basic.MeasureTheory.Measure.Prod
+public import Wastral.Basic.Algebra.BigOperators.List
+public import Phylogenetics.Computation.Toolkit
+public import Phylogenetics.MSC.Small
 public import Phylogenetics.MSC.Defs
 public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Probability.UniformOn
@@ -79,6 +82,26 @@ branch lengths (the height of the parent of a node minus that of the node) as a
   coalescent of the collection (`Phylogenetics.SpeciesTree.rootedDist`).
 * `prob_displays_abcd`, `prob_displays_acbd`, `prob_displays_adbc`: its unrooted topology has the
   probabilities `1 - (2/3) e^{-f}` and `(1/3) e^{-f}` (`msc-quartet`, Degnan 2013).
+
+## Proofs
+
+* The rooted topology of the gene tree depends only on the numbers of coalescences in the
+  populations below the root and on the choices of pairs (`map_tree_coalesceIn`,
+  `geneTree_caterpillar_tree`, `geneTree_balanced_tree`, with `catTopology` and `balTopology`); for
+  each of these finitely many values, the displayed quartet tree and the rooted topology are
+  computed by `decide`.
+* The topology is decided by the population where the first coalescence happens, as in the
+  supplement: on the caterpillar, whether `a` and `b` coalesce in `p–q` and whether three lineages
+  coalesce in `q–r` (`catClocks`); on the balanced tree, whether `a, b` coalesce in `p–r` and `c, d`
+  in `q–r` (`balClocks`). The probability of an event decided by such waiting times and by the
+  choices of pairs is a sum over their values (`MeasureTheory.Measure.prod_real_setOf_finite`),
+  with the exponential tails of `ProbabilityTheory.expMeasure`.
+* The rooted topology on the caterpillar also needs the law of two successive coalescences in
+  `q–r` (`ProbabilityTheory.expMeasure_prod_real_lt_le_add`). The multispecies coalescent of the
+  collection is evaluated by its verified computation
+  (`Phylogenetics.Computation.rootedDist_eq_sum_targets`, the tables `catData`, `balData`).
+* Validity: along every run, heights grow towards the root (`LineagesAt`,
+  `coalesceIn_lineagesAt`) when the waiting times are nonnegative, which holds almost surely.
 -/
 
 @[expose] public noncomputable section
@@ -207,7 +230,8 @@ lineages. -/
 def numMerges (wait : ℕ → ℝ) (top : WithTop ℝ) : ℕ → ℝ → ℕ → ℕ
   | 0, _, _ => 0
   | s + 1, t, n =>
-    if 2 ≤ n ∧ ((t + wait n : ℝ) : WithTop ℝ) < top then numMerges wait top s (t + wait n) (n - 1) + 1
+    if 2 ≤ n ∧ ((t + wait n : ℝ) : WithTop ℝ) < top then
+      numMerges wait top s (t + wait n) (n - 1) + 1
     else 0
 
 /-- The pairs of `lineagePairs n` are pairs of positions `i < j < n`. -/
@@ -227,6 +251,7 @@ theorem pairOf_lt (pick : ℕ → ℕ) {n : ℕ} (hn : 2 ≤ n) :
     omega
   · exact mem_lineagePairs (List.mem_of_getElem? h)
 
+/-- Merging two trees does not lengthen the list. -/
 theorem length_mergeTrees_le (ls : List (GeneTree X)) (i j : ℕ) :
     (mergeTrees ls i j).length ≤ ls.length := by
   unfold mergeTrees
@@ -235,6 +260,7 @@ theorem length_mergeTrees_le (ls : List (GeneTree X)) (i j : ℕ) :
   simp only [List.length_append, List.length_singleton, List.length_eraseIdx]
   split_ifs <;> omega
 
+/-- Merging the trees at positions `i < j` shortens the list by one. -/
 theorem length_mergeTrees {ls : List (GeneTree X)} {i j : ℕ} (hij : i < j) (hj : j < ls.length) :
     (mergeTrees ls i j).length = ls.length - 1 := by
   unfold mergeTrees
@@ -265,6 +291,7 @@ theorem runMerges_congr {pick pick' : ℕ → ℕ} (m : ℕ) {ls : List (GeneTre
 
 variable [DecidableEq X]
 
+/-- The trees of the lineages after a coalescence are the merged trees. -/
 theorem map_tree_mergeLineages (ls : List (TimedTree X)) (i j : ℕ) (t : ℝ) :
     (mergeLineages ls i j t).map TimedTree.tree = mergeTrees (ls.map TimedTree.tree) i j := by
   unfold mergeLineages mergeTrees
@@ -325,7 +352,8 @@ theorem numMerges_three (wait : ℕ → ℝ) (top : WithTop ℝ) (t : ℝ) :
   by_cases h3 : ((t + wait 3 : ℝ) : WithTop ℝ) < top
   · rw [ite_eq_left ⟨by norm_num, h3⟩, ite_eq_left h3]
     by_cases h2 : ((t + wait 3 + wait 2 : ℝ) : WithTop ℝ) < top
-    · rw [ite_eq_left ⟨le_rfl, h2⟩, ite_eq_left h2, ite_eq_right (fun h' => absurd h'.1 (by norm_num))]
+    · rw [ite_eq_left ⟨le_rfl, h2⟩, ite_eq_left h2,
+        ite_eq_right (fun h' => absurd h'.1 (by norm_num))]
     · rw [ite_eq_right (fun h' => h2 h'.2), ite_eq_right h2]
   · rw [ite_eq_right (fun h' => h3 h'.2), ite_eq_right h3]
 
@@ -366,14 +394,18 @@ def Mono (T : TimedTree X) : Prop :=
 /-- The height of the root of `T`. -/
 def rootHeight (T : TimedTree X) : ℝ := T.height T.tree.leafSet
 
+/-- A single lineage has heights growing towards its root. -/
 theorem mono_leaf (x : X) (h : ℝ) : (leaf x h).Mono := fun _ _ _ _ _ => le_rfl
 
+/-- The root of a single lineage is at its sampling height. -/
 theorem rootHeight_leaf (x : X) (h : ℝ) : (leaf x h).rootHeight = h := rfl
 
+/-- In a tree whose heights grow towards the root, no node is higher than the root. -/
 theorem Mono.le_rootHeight {T : TimedTree X} (hT : T.Mono) {C : Finset X}
     (hC : C ∈ T.tree.clusters) : T.height C ≤ T.rootHeight :=
   hT C hC _ (T.tree.leafSet_mem_clusters) (GeneTree.subset_leafSet_of_mem_clusters hC)
 
+/-- Two lineages joined at `t` have their root at `t`. -/
 theorem rootHeight_join (u v : TimedTree X) (t : ℝ) : (u.join v t).rootHeight = t := by
   simp [rootHeight, join, GeneTree.leafSet_node]
 
@@ -471,10 +503,12 @@ is no higher than `t`, and their taxa are distinct. -/
 def LineagesAt (ls : List (TimedTree X)) (t : ℝ) : Prop :=
   (∀ T ∈ ls, T.Mono ∧ T.rootHeight ≤ t) ∧ (lineageTaxa ls).Nodup
 
+/-- Lineages present at `t` are present at any greater height. -/
 theorem LineagesAt.mono_time {ls : List (TimedTree X)} {t s : ℝ} (h : LineagesAt ls t)
     (hts : t ≤ s) : LineagesAt ls s :=
   ⟨fun T hT => ⟨(h.1 T hT).1, (h.1 T hT).2.trans hts⟩, h.2⟩
 
+/-- Adding a lineage of a new taxon, sampled no higher than `t`, keeps the lineages valid. -/
 theorem LineagesAt.append_leaf {ls : List (TimedTree X)} {t : ℝ} (h : LineagesAt ls t) {x : X}
     (hx : x ∉ lineageTaxa ls) {hx' : ℝ} (hxt : hx' ≤ t) : LineagesAt (ls ++ [leaf x hx']) t := by
   refine ⟨fun T hT => ?_, ?_⟩
@@ -493,6 +527,7 @@ theorem LineagesAt.append_leaf {ls : List (TimedTree X)} {t : ℝ} (h : Lineages
     rintro rfl
     exact hx ha
 
+/-- The lineages after the coalescence of the lineages at positions `i < j`. -/
 theorem mergeLineages_eq {ls : List (TimedTree X)} {i j : ℕ} (hij : i < j) (hj : j < ls.length)
     (t : ℝ) : mergeLineages ls i j t =
       (ls.eraseIdx j).eraseIdx i ++ [ls[i].join ls[j] t] := by
@@ -500,6 +535,7 @@ theorem mergeLineages_eq {ls : List (TimedTree X)} {i j : ℕ} (hij : i < j) (hj
   rw [List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem hj]
 
 omit [DecidableEq X] in
+/-- A list is a permutation of its entries at `j` and at `i < j` followed by the rest. -/
 theorem perm_eraseIdx_eraseIdx {ls : List (TimedTree X)} {i j : ℕ} (hij : i < j)
     (hj : j < ls.length) :
     List.Perm ls (ls[j] :: ls[i] :: (ls.eraseIdx j).eraseIdx i) := by
@@ -509,6 +545,7 @@ theorem perm_eraseIdx_eraseIdx {ls : List (TimedTree X)} {i j : ℕ} (hij : i < 
   rw [List.getElem_eraseIdx_of_lt hi hij] at h2
   exact h1.symm.trans (List.Perm.cons _ h2.symm)
 
+/-- A coalescence keeps the taxa of the lineages. -/
 theorem lineageTaxa_mergeLineages_perm {ls : List (TimedTree X)} {i j : ℕ} (hij : i < j)
     (hj : j < ls.length) (t : ℝ) :
     List.Perm (lineageTaxa (mergeLineages ls i j t)) (lineageTaxa ls) := by
@@ -522,6 +559,8 @@ theorem lineageTaxa_mergeLineages_perm {ls : List (TimedTree X)} {i j : ℕ} (hi
   simp only [List.count_append]
   omega
 
+/-- A coalescence at a height `t' ≥ t` of lineages present at `t` gives lineages present at
+`t'`. -/
 theorem LineagesAt.mergeLineages {ls : List (TimedTree X)} {t t' : ℝ} (h : LineagesAt ls t)
     {i j : ℕ} (hij : i < j) (hj : j < ls.length) (htt' : t ≤ t') :
     LineagesAt (Wastral.mergeLineages ls i j t') t' := by
@@ -545,6 +584,7 @@ theorem LineagesAt.mergeLineages {ls : List (TimedTree X)} {t t' : ℝ} (h : Lin
     have hj' := h.1 ls[j] (List.getElem_mem _)
     exact ⟨hi.1.join hj'.1 hdisj (hi.2.trans htt') (hj'.2.trans htt'), (rootHeight_join _ _ _).le⟩
 
+/-- Two lists of valid lineages with disjoint taxa form a list of valid lineages. -/
 theorem LineagesAt.append {l₁ l₂ : List (TimedTree X)} {t : ℝ} (h₁ : LineagesAt l₁ t)
     (h₂ : LineagesAt l₂ t) (h : ∀ a ∈ lineageTaxa l₁, a ∉ lineageTaxa l₂) :
     LineagesAt (l₁ ++ l₂) t := by
@@ -555,6 +595,7 @@ theorem LineagesAt.append {l₁ l₂ : List (TimedTree X)} {t : ℝ} (h₁ : Lin
   · rw [lineageTaxa, List.flatMap_append, List.nodup_append]
     exact ⟨h₁.2, h₂.2, fun a ha b hb hab => h a ha (hab ▸ hb)⟩
 
+/-- The empty list of lineages is valid. -/
 theorem lineagesAt_nil (t : ℝ) : LineagesAt ([] : List (TimedTree X)) t :=
   ⟨fun _ h => absurd h List.not_mem_nil, List.nodup_nil⟩
 
@@ -675,10 +716,12 @@ def picksLaw : Measure ((Fin 3 → Fin 3) × (Fin 3 → Fin 6)) :=
   (Measure.pi fun _ : Fin 3 => uniformOn (Set.univ : Set (Fin 3))).prod
     (Measure.pi fun _ : Fin 3 => uniformOn (Set.univ : Set (Fin 6)))
 
+/-- The law of the waiting times is a probability measure. -/
 instance : IsProbabilityMeasure clocksLaw := by
   unfold clocksLaw
   infer_instance
 
+/-- The law of the choices of pairs is a probability measure. -/
 instance : IsProbabilityMeasure picksLaw := by
   unfold picksLaw
   infer_instance
@@ -704,10 +747,12 @@ among three and four lineages above the root. -/
 def readPicks (q : (Fin 3 → Fin 3) × (Fin 3 → Fin 6)) : Fin 3 × Fin 3 × Fin 6 :=
   (q.1 1, q.1 2, q.2 2)
 
+/-- Reading the choices of pairs is measurable. -/
 theorem measurable_readPicks : Measurable readPicks := by
   unfold readPicks
   fun_prop
 
+/-- Each value of the choices of pairs that the gene tree reads has probability `1 / 54`. -/
 theorem picksLaw_real_readPicks (b : Fin 3 × Fin 3 × Fin 6) :
     picksLaw.real (readPicks ⁻¹' {b}) = 1 / 54 := by
   obtain ⟨b1, b2, b3⟩ := b
@@ -727,10 +772,10 @@ theorem picksLaw_real_readPicks (b : Fin 3 × Fin 3 × Fin 6) :
   simp [Fin.prod_univ_three, uniformOn_univ]
   norm_num
 
-/-- The rates of coalescence of two, three and four lineages. -/
+/-- Two lineages coalesce at rate `1`. -/
 theorem coalescenceRate_two : coalescenceRate 2 = 1 := by simp [coalescenceRate]
+/-- Three lineages coalesce at rate `3`. -/
 theorem coalescenceRate_three : coalescenceRate 3 = 3 := by simp [coalescenceRate, Nat.choose]
-theorem coalescenceRate_four : coalescenceRate 4 = 6 := by simp [coalescenceRate, Nat.choose]
 
 /-- Two waiting times are independent and exponential. -/
 theorem clocksLaw_real_two {P Q k l : Fin 3} (h : (P, k) ≠ (Q, l)) (A B : Set ℝ) :
@@ -739,7 +784,8 @@ theorem clocksLaw_real_two {P Q k l : Fin 3} (h : (P, k) ≠ (Q, l)) (A B : Set 
         (expMeasure (coalescenceRate ((l : ℕ) + 2))).real B := by
   have hset : {c : Fin 3 → Fin 3 → ℝ | c P k ∈ A ∧ c Q l ∈ B} =
       Set.univ.pi fun P' => Set.univ.pi fun k' =>
-        (if (P', k') = (P, k) then A else Set.univ) ∩ (if (P', k') = (Q, l) then B else Set.univ) := by
+        (if (P', k') = (P, k) then A else Set.univ) ∩
+          (if (P', k') = (Q, l) then B else Set.univ) := by
     ext c
     simp only [Set.mem_ofPred_eq, Set.mem_univ_pi, Set.mem_inter_iff]
     constructor
@@ -776,6 +822,7 @@ theorem clocksLaw_real_two {P Q k l : Fin 3} (h : (P, k) ≠ (Q, l)) (A B : Set 
 
 
 
+/-- An event of two waiting times is measurable. -/
 theorem measurableSet_clocks_two (P k Q l : Fin 3) {A B : Set ℝ} (hA : MeasurableSet A)
     (hB : MeasurableSet B) : MeasurableSet {c : Fin 3 → Fin 3 → ℝ | c P k ∈ A ∧ c Q l ∈ B} :=
   (hA.preimage (by fun_prop : Measurable fun c : Fin 3 → Fin 3 → ℝ => c P k)).inter
@@ -837,6 +884,45 @@ theorem ae_clock_nonneg : ∀ᵐ ω ∂sourcesLaw, ∀ P k, 0 ≤ ω.clock P k :
   have h := ae_nonneg_expMeasure (coalescenceRate ((k : ℕ) + 2))
   rw [← sourcesLaw_clock P k] at h
   exact ae_of_ae_map (measurable_clock P k).aemeasurable h
+
+/-- The exponential law of rate `1` is a probability measure. -/
+instance : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
+
+/-- The exponential law of rate `3` is a probability measure. -/
+instance : IsProbabilityMeasure (expMeasure 3) := isProbabilityMeasure_expMeasure (by norm_num)
+
+/-- The joint law of the waiting times of `q–r` with three and two lineages and of `p–q` with two
+lineages. -/
+theorem clocksLaw_map_three :
+    clocksLaw.map (fun c => ((c 1 1, c 1 0), c 0 0)) =
+      ((expMeasure 3).prod (expMeasure 1)).prod (expMeasure 1) := by
+  have hclocks : clocksLaw = sourcesLaw.map Prod.fst := by
+    rw [sourcesLaw_eq_prod, Measure.map_fst_prod, measure_univ, one_smul]
+  rw [hclocks, Measure.map_map (by fun_prop) measurable_fst]
+  have hi := indepFun_clocks_picks.1
+  have h1 : IndepFun (fun ω : Sources => (ω.clock 1 1, ω.clock 1 0)) (fun ω => ω.clock 0 0)
+      sourcesLaw :=
+    hi.indepFun_prodMk (fun Pk => measurable_clock Pk.1 Pk.2) (1, 1) (1, 0) (0, 0) (by decide)
+      (by decide)
+  have h2 : IndepFun (fun ω : Sources => ω.clock 1 1) (fun ω => ω.clock 1 0) sourcesLaw :=
+    hi.indepFun (i := ((1 : Fin 3), (1 : Fin 3))) (j := (1, 0)) (by decide)
+  have hcomp : ((fun c : Fin 3 → Fin 3 → ℝ => ((c 1 1, c 1 0), c 0 0)) ∘ Prod.fst) =
+      fun ω : Sources => ((ω.clock 1 1, ω.clock 1 0), ω.clock 0 0) := rfl
+  rw [hcomp, (indepFun_iff_map_prod_eq_prod_map_map (by fun_prop) (by fun_prop)).1 h1,
+    (indepFun_iff_map_prod_eq_prod_map_map (by fun_prop) (by fun_prop)).1 h2, sourcesLaw_clock,
+    sourcesLaw_clock, sourcesLaw_clock]
+  norm_num [coalescenceRate]
+
+/-- The law of the waiting times on an event of the times of `q–r` and of `p–q`. -/
+theorem clocksLaw_real_three {T : Set (ℝ × ℝ)} {A : Set ℝ} (hT : MeasurableSet T)
+    (hA : MeasurableSet A) :
+    clocksLaw.real {c | (c 1 1, c 1 0) ∈ T ∧ c 0 0 ∈ A} =
+      ((expMeasure 3).prod (expMeasure 1)).real T * (expMeasure 1).real A := by
+  have hg : Measurable fun c : Fin 3 → Fin 3 → ℝ => ((c 1 1, c 1 0), c 0 0) := by fun_prop
+  have hset : {c : Fin 3 → Fin 3 → ℝ | (c 1 1, c 1 0) ∈ T ∧ c 0 0 ∈ A} =
+      (fun c : Fin 3 → Fin 3 → ℝ => ((c 1 1, c 1 0), c 0 0)) ⁻¹' (T ×ˢ A) := rfl
+  rw [hset, ← map_measureReal_apply hg (hT.prod hA), clocksLaw_map_three, measureReal_prod_prod]
+
 
 /-! ### The quartet trees on `a, b, c, d` -/
 
@@ -949,25 +1035,29 @@ among four (`Sources.pick`). -/
 def pickOf (p3 : Fin 3) (p4 : Fin 6) (n : ℕ) : ℕ :=
   if n = 3 then (p3 : ℕ) else if n = 4 then (p4 : ℕ) else 0
 
+/-- The choice of the pair in a population, by its choices among three and four lineages. -/
 theorem pick_eq_pickOf (ω : Sources) (P : Fin 3) : ω.pick P = pickOf (ω.pick3 P) (ω.pick4 P) :=
   rfl
 
+/-- The waiting time of a population while two lineages are in it. -/
 theorem wait_two (ω : Sources) (P : Fin 3) : ω.wait P 2 = ω.1 P 0 := rfl
 
+/-- The waiting time of a population while three lineages are in it. -/
 theorem wait_three (ω : Sources) (P : Fin 3) : ω.wait P 3 = ω.1 P 1 := rfl
 
 /-- The rooted topology of the gene tree on the caterpillar, for `m0` coalescences in `p–q`, `m1`
 in `q–r`, the choice `p31` of a pair in `q–r` among three lineages, and the choices `p32`, `p42`
 above the root among three and four lineages. -/
 def catTopology (m0 : Fin 2) (m1 : Fin 3) (p31 p32 : Fin 3) (p42 : Fin 6) : GeneTree (Fin 4) :=
-  let l := runMerges (pickOf p31 0) m1 (runMerges (fun _ => 0) m0 [.leaf 0, .leaf 1] ++ [.leaf 2]) ++
-    [.leaf 3]
+  let l := runMerges (pickOf p31 0) m1
+    (runMerges (fun _ => 0) m0 [.leaf 0, .leaf 1] ++ [.leaf 2]) ++ [.leaf 3]
   (runMerges (pickOf p32 p42) (l.length - 1) l).headD (.leaf 0)
 
 /-- The rooted topology of the gene tree on the balanced tree, for `m0` coalescences in `p–r`,
 `m1` in `q–r`, and the choices `p32`, `p42` above the root among three and four lineages. -/
 def balTopology (m0 m1 : Fin 2) (p32 : Fin 3) (p42 : Fin 6) : GeneTree (Fin 4) :=
-  let l := runMerges (fun _ => 0) m0 [.leaf 0, .leaf 1] ++ runMerges (fun _ => 0) m1 [.leaf 2, .leaf 3]
+  let l := runMerges (fun _ => 0) m0 [.leaf 0, .leaf 1] ++
+    runMerges (fun _ => 0) m1 [.leaf 2, .leaf 3]
   (runMerges (pickOf p32 p42) (l.length - 1) l).headD (.leaf 0)
 
 /-- The number of coalescences of the two lineages entering a population of length `x` (`p–q` of
@@ -980,14 +1070,17 @@ def catMerges1 (f y₀ : ℝ) (c : Fin 3 → Fin 3 → ℝ) : Fin 3 :=
   if c 0 0 < f then (if c 1 0 < y₀ then 1 else 0)
   else if c 1 1 < y₀ then (if c 1 1 + c 1 0 < y₀ then 2 else 1) else 0
 
+/-- The number of coalescences of two lineages, as a natural number. -/
 theorem val_mergesTwo (x w : ℝ) : ((mergesTwo x w : Fin 2) : ℕ) = if w < x then 1 else 0 := by
   unfold mergesTwo
   split_ifs <;> rfl
 
+/-- The tree of the first lineage of a list. -/
 theorem headD_tree (l : List (TimedTree (Fin 4))) (d : TimedTree (Fin 4)) :
     (l.headD d).tree = (l.map TimedTree.tree).headD d.tree := by
   cases l <;> rfl
 
+/-- Comparing the heights `t + a` and `t + b` in `WithTop ℝ`. -/
 theorem coe_add_lt_coe_add_iff (t a b : ℝ) :
     ((t + a : ℝ) : WithTop ℝ) < ((t + b : ℝ) : WithTop ℝ) ↔ a < b := by
   rw [WithTop.coe_lt_coe]
@@ -1009,6 +1102,7 @@ theorem map_tree_coalescePopulation_two (wait : ℕ → ℝ) {pick : ℕ → ℕ
   simp only [hc]
   exact runMerges_congr _ fun n hn => hpick n (by simpa using hn)
 
+/-- Among at most two lineages, the choice of the pair is `0`. -/
 theorem pick_le_two (ω : Sources) (P : Fin 3) : ∀ n ≤ 2, ω.pick P n = 0 := by
   intro n hn
   simp only [pick_eq_pickOf, pickOf]
@@ -1081,10 +1175,12 @@ theorem geneTree_balanced_tree (x₀ y₀ la lb lc ld : ℝ) (ω : Sources) :
 def TreeDisplays (T : GeneTree (Fin 4)) (s : QuartetTree (Fin 4)) : Prop :=
   s.taxa ⊆ T.leafSet ∧ ∃ C ∈ T.clusters, C ∩ s.taxa ∈ s.val
 
+/-- Whether a gene tree displays a quartet tree is decidable. -/
 instance (T : GeneTree (Fin 4)) (s : QuartetTree (Fin 4)) : Decidable (TreeDisplays T s) := by
   unfold TreeDisplays
   infer_instance
 
+/-- The quartet trees displayed by a timed gene tree depend only on its topology. -/
 theorem displays_toGeneTreeData_iff (T : TimedTree (Fin 4)) (s : QuartetTree (Fin 4)) :
     T.toGeneTreeData.Displays s ↔ TreeDisplays T.tree s := Iff.rfl
 
@@ -1135,6 +1231,7 @@ theorem balTopology_leaves :
       (balTopology m0 m1 p32 p42).leafSet = univ ∧ (balTopology m0 m1 p32 p42).leaves.Nodup := by
   decide
 
+/-- The number of coalescences of two lineages, by the event on their waiting time. -/
 theorem mergesTwo_eq_iff (x w : ℝ) (a : Fin 2) :
     mergesTwo x w = a ↔ w ∈ (if a = 1 then Set.Iio x else Set.Ici x) := by
   unfold mergesTwo
@@ -1146,6 +1243,7 @@ coalesce there. -/
 def catClocks (f y₀ : ℝ) (c : Fin 3 → Fin 3 → ℝ) : Fin 2 × Bool :=
   (mergesTwo f (c 0 0), decide (c 1 1 < y₀))
 
+/-- Each value of `catClocks` is an event of two waiting times. -/
 theorem catClocks_fiber (f y₀ : ℝ) (x : Fin 2 × Bool) :
     catClocks f y₀ ⁻¹' {x} = {c | c 0 0 ∈ (if x.1 = 1 then Set.Iio f else Set.Ici f) ∧
       c 1 1 ∈ (if x.2 then Set.Iio y₀ else Set.Ici y₀)} := by
@@ -1155,6 +1253,7 @@ theorem catClocks_fiber (f y₀ : ℝ) (x : Fin 2 × Bool) :
     Set.mem_ofPred_eq]
   cases b <;> simp
 
+/-- `catClocks` is measurable. -/
 theorem measurable_catClocks (f y₀ : ℝ) : Measurable (catClocks f y₀) := by
   refine measurable_to_countable' fun x => ?_
   rw [catClocks_fiber]
@@ -1167,6 +1266,7 @@ balanced tree: whether `a` and `b` coalesce in `p–r`, and whether `c` and `d` 
 def balClocks (x₀ y₀ : ℝ) (c : Fin 3 → Fin 3 → ℝ) : Fin 2 × Fin 2 :=
   (mergesTwo x₀ (c 0 0), mergesTwo y₀ (c 1 0))
 
+/-- Each value of `balClocks` is an event of two waiting times. -/
 theorem balClocks_fiber (x₀ y₀ : ℝ) (x : Fin 2 × Fin 2) :
     balClocks x₀ y₀ ⁻¹' {x} = {c | c 0 0 ∈ (if x.1 = 1 then Set.Iio x₀ else Set.Ici x₀) ∧
       c 1 0 ∈ (if x.2 = 1 then Set.Iio y₀ else Set.Ici y₀)} := by
@@ -1175,6 +1275,7 @@ theorem balClocks_fiber (x₀ y₀ : ℝ) (x : Fin 2 × Fin 2) :
   simp only [balClocks, Set.mem_preimage, Set.mem_singleton_iff, Prod.mk.injEq, mergesTwo_eq_iff,
     Set.mem_ofPred_eq]
 
+/-- `balClocks` is measurable. -/
 theorem measurable_balClocks (x₀ y₀ : ℝ) : Measurable (balClocks x₀ y₀) := by
   refine measurable_to_countable' fun x => ?_
   rw [balClocks_fiber]
@@ -1233,6 +1334,7 @@ theorem prob_bal_event {x₀ y₀ : ℝ} (hx : 0 ≤ x₀) (hy : 0 ≤ y₀)
     expMeasure_real_Iio one_pos hy, expMeasure_real_Ici one_pos hy, one_mul]
   ring
 
+/-- Two lineages of distinct taxa, sampled no higher than `t`, are valid at `t`. -/
 theorem lineagesAt_pair (x y : Fin 4) (hxy : x ≠ y) {t hx hy : ℝ} (hxt : hx ≤ t) (hyt : hy ≤ t) :
     LineagesAt [TimedTree.leaf x hx, TimedTree.leaf y hy] t := by
   have h := ((lineagesAt_nil t).append_leaf (x := x) (by simp [lineageTaxa]) hxt).append_leaf
@@ -1279,7 +1381,8 @@ theorem geneTree_mono (S : QuartetSpeciesTree) (hS : S.IsValid) {ω : Sources}
       (h₂.mono_time (WithTop.coe_le_coe.1 ht₂)) (fun a ha hb => by
         have ha' := hp₁.mem_iff.1 ha
         have hb' := hp₂.mem_iff.1 hb
-        simp only [lineageTaxa, TimedTree.leaf, GeneTree.leaves, List.flatMap_cons, List.flatMap_nil,
+        simp only [lineageTaxa, TimedTree.leaf, GeneTree.leaves, List.flatMap_cons,
+          List.flatMap_nil,
           List.singleton_append, List.mem_cons, List.not_mem_nil, or_false]
           at ha' hb'
         rcases ha' with rfl | rfl <;> rcases hb' with h | h <;> exact absurd h (by decide))
@@ -1319,6 +1422,410 @@ def IsSpeciesTree (S : QuartetSpeciesTree) (σ : SpeciesTree (Fin 4)) : Prop :=
   σ.clusters = S.clusters ∧
     ∀ D ∈ S.clusters, 2 ≤ D.card → D ≠ univ → σ.length D = S.branchLength D
 
+section MSC
+
+open Phylogenetics.Computation
+
+/-- The rooted gene trees on the caterpillar, by the bitmask codes of their clusters, with their
+probabilities under the multispecies coalescent as polynomials in `e^{-f}` (code `3`) and
+`e^{-y₀}` (code `7`), and the numbers of choices of pairs giving each of them for the numbers of
+coalescences `(1, 0), (1, 1), (1, 2), (0, 0), (0, 1), (0, 2)` in `p–q` and `q–r`. -/
+def catData : List ((List ℕ × List (ℚ × List (ℕ × ℕ))) × List ℕ) :=
+  [(([1, 2, 4, 8, 3, 7, 15], [(1, []), (-2/3, [(7, 1)]), (-2/3, [(3, 1)]),
+      (1/3, [(3, 1), (7, 1)]), (1/18, [(3, 1), (7, 3)])]), [18, 54, 54, 3, 6, 18]),
+   (([1, 2, 4, 8, 3, 11, 15], [(1/3, [(7, 1)]), (-1/6, [(3, 1), (7, 1)]),
+      (-1/9, [(3, 1), (7, 3)])]), [18, 0, 0, 3, 6, 0]),
+   (([1, 2, 4, 8, 3, 12, 15], [(1/3, [(7, 1)]), (-1/6, [(3, 1), (7, 1)]),
+      (-1/18, [(3, 1), (7, 3)])]), [18, 0, 0, 6, 6, 0]),
+   (([1, 2, 4, 8, 5, 7, 15], [(1/3, [(3, 1)]), (-1/3, [(3, 1), (7, 1)]),
+      (1/18, [(3, 1), (7, 3)])]), [0, 0, 0, 3, 6, 18]),
+   (([1, 2, 4, 8, 6, 7, 15], [(1/3, [(3, 1)]), (-1/3, [(3, 1), (7, 1)]),
+      (1/18, [(3, 1), (7, 3)])]), [0, 0, 0, 3, 6, 18]),
+   (([1, 2, 4, 8, 5, 13, 15], [(1/6, [(3, 1), (7, 1)]), (-1/9, [(3, 1), (7, 3)])]),
+      [0, 0, 0, 3, 6, 0]),
+   (([1, 2, 4, 8, 6, 14, 15], [(1/6, [(3, 1), (7, 1)]), (-1/9, [(3, 1), (7, 3)])]),
+      [0, 0, 0, 3, 6, 0]),
+   (([1, 2, 4, 8, 5, 10, 15], [(1/6, [(3, 1), (7, 1)]), (-1/18, [(3, 1), (7, 3)])]),
+      [0, 0, 0, 6, 6, 0]),
+   (([1, 2, 4, 8, 6, 9, 15], [(1/6, [(3, 1), (7, 1)]), (-1/18, [(3, 1), (7, 3)])]),
+      [0, 0, 0, 6, 6, 0]),
+   (([1, 2, 4, 8, 9, 11, 15], [(1/18, [(3, 1), (7, 3)])]), [0, 0, 0, 3, 0, 0]),
+   (([1, 2, 4, 8, 9, 13, 15], [(1/18, [(3, 1), (7, 3)])]), [0, 0, 0, 3, 0, 0]),
+   (([1, 2, 4, 8, 10, 11, 15], [(1/18, [(3, 1), (7, 3)])]), [0, 0, 0, 3, 0, 0]),
+   (([1, 2, 4, 8, 10, 14, 15], [(1/18, [(3, 1), (7, 3)])]), [0, 0, 0, 3, 0, 0]),
+   (([1, 2, 4, 8, 12, 13, 15], [(1/18, [(3, 1), (7, 3)])]), [0, 0, 0, 3, 0, 0]),
+   (([1, 2, 4, 8, 12, 14, 15], [(1/18, [(3, 1), (7, 3)])]), [0, 0, 0, 3, 0, 0])]
+
+/-- The rooted gene trees on the caterpillar and their probabilities (`catData`). -/
+def catTargets : List (List ℕ × List (ℚ × List (ℕ × ℕ))) := catData.map Prod.fst
+
+/-- The shape of the caterpillar for the verified computation of the multispecies coalescent. -/
+def catShape : PTree := .node 15 [.node 7 [.node 3 [.leaf 0, .leaf 1], .leaf 2], .leaf 3]
+
+/-- `catShape` is the shape of the caterpillar. -/
+theorem catShape_wfB : catShape.wfB 4 caterpillar4 = true := by decide +kernel
+
+/-- The verified computation of the multispecies coalescent on the caterpillar gives
+`catTargets`. -/
+theorem catTargets_cert : certAllB 4 (catShape.rootedL 4 4 id) catTargets = true := by
+  decide +kernel
+
+/-- The number of choices of pairs that give the rooted gene tree `G` on the caterpillar for the
+numbers of coalescences `a`. -/
+def catCount (a : Fin 2 × Fin 3) (G : Finset (Finset (Fin 4))) : ℕ :=
+  (univ.filter fun p : Fin 3 × Fin 3 × Fin 6 =>
+    (catTopology a.1 a.2 p.1 p.2.1 p.2.2).clusters = G).card
+
+set_option maxRecDepth 100000 in
+/-- The numbers of choices of pairs in `catData` are those of the construction. -/
+theorem catCount_data : ∀ x ∈ catData,
+    [catCount (1, 0) (decF 4 x.1.1), catCount (1, 1) (decF 4 x.1.1),
+      catCount (1, 2) (decF 4 x.1.1), catCount (0, 0) (decF 4 x.1.1),
+      catCount (0, 1) (decF 4 x.1.1), catCount (0, 2) (decF 4 x.1.1)] = x.2 := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+/-- Every rooted topology of the construction on the caterpillar is one of `catTargets`. -/
+theorem catTopology_mem : ∀ (m0 : Fin 2) (m1 p31 p32 : Fin 3) (p42 : Fin 6),
+    (catTopology m0 m1 p31 p32 p42).clusters ∈ catTargets.map (fun t => decF 4 t.1) := by
+  decide +kernel
+
+/-- The rooted gene trees of `catTargets` are distinct. -/
+theorem catTargets_nodup : (catTargets.map (fun t => decF 4 t.1)).Nodup := by
+  decide +kernel
+
+/-- The numbers of coalescences in `p–q` and in `q–r` of the caterpillar. -/
+def catMerges (f y₀ : ℝ) (c : Fin 3 → Fin 3 → ℝ) : Fin 2 × Fin 3 :=
+  (mergesTwo f (c 0 0), catMerges1 f y₀ c)
+
+/-- `catMerges` is measurable. -/
+theorem measurable_catMerges (f y₀ : ℝ) : Measurable (catMerges f y₀) := by
+  have hlt : ∀ (g : (Fin 3 → Fin 3 → ℝ) → ℝ), Measurable g → ∀ x : ℝ,
+      MeasurableSet {c | g c < x} := fun g hg x => measurableSet_lt hg measurable_const
+  unfold catMerges mergesTwo catMerges1
+  refine Measurable.prodMk ?_ ?_
+  · exact Measurable.ite (hlt _ (by fun_prop) f) measurable_const measurable_const
+  · exact Measurable.ite (hlt _ (by fun_prop) f)
+      (Measurable.ite (hlt _ (by fun_prop) y₀) measurable_const measurable_const)
+      (Measurable.ite (hlt _ (by fun_prop) y₀)
+        (Measurable.ite (hlt _ (by fun_prop) y₀) measurable_const measurable_const)
+        measurable_const)
+
+/-- The law of the numbers of coalescences in `p–q` and in `q–r` of the caterpillar. -/
+theorem clocksLaw_real_catMerges {f y₀ : ℝ} (hf : 0 ≤ f) (hy : 0 ≤ y₀) :
+    clocksLaw.real (catMerges f y₀ ⁻¹' {(1, 0)}) = (1 - Real.exp (-f)) * Real.exp (-y₀) ∧
+    clocksLaw.real (catMerges f y₀ ⁻¹' {(1, 1)}) = (1 - Real.exp (-f)) * (1 - Real.exp (-y₀)) ∧
+    clocksLaw.real (catMerges f y₀ ⁻¹' {(1, 2)}) = 0 ∧
+    clocksLaw.real (catMerges f y₀ ⁻¹' {(0, 0)}) = Real.exp (-f) * Real.exp (-y₀) ^ 3 ∧
+    clocksLaw.real (catMerges f y₀ ⁻¹' {(0, 1)}) =
+      Real.exp (-f) * (3 / 2 * (Real.exp (-y₀) - Real.exp (-y₀) ^ 3)) ∧
+    clocksLaw.real (catMerges f y₀ ⁻¹' {(0, 2)}) =
+      Real.exp (-f) * (1 - 3 / 2 * Real.exp (-y₀) + 1 / 2 * Real.exp (-y₀) ^ 3) := by
+  set ν := (expMeasure 3).prod (expMeasure 1)
+  have hν1 : ∀ B, ν.real (Set.univ ×ˢ B) = (expMeasure 1).real B := fun B => by
+    rw [measureReal_prod_prod, probReal_univ, one_mul]
+  have hν3 : ∀ B, ν.real (B ×ˢ Set.univ) = (expMeasure 3).real B := fun B => by
+    rw [measureReal_prod_prod, probReal_univ, mul_one]
+  have h3 : ∀ x : ℝ, Real.exp (-(3 * x)) = Real.exp (-x) ^ 3 := fun x => by
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
+  have hT1 : MeasurableSet {p : ℝ × ℝ | p.1 < y₀ ∧ y₀ ≤ p.1 + p.2} :=
+    (measurableSet_lt measurable_fst measurable_const).inter
+      (measurableSet_le measurable_const (measurable_fst.add measurable_snd))
+  have hT2 : MeasurableSet {p : ℝ × ℝ | p.1 < y₀ ∧ p.1 + p.2 < y₀} :=
+    (measurableSet_lt measurable_fst measurable_const).inter
+      (measurableSet_lt (measurable_fst.add measurable_snd) measurable_const)
+  have hconv : ν.real {p : ℝ × ℝ | p.1 < y₀ ∧ y₀ ≤ p.1 + p.2} =
+      3 / 2 * (Real.exp (-y₀) - Real.exp (-y₀) ^ 3) := by
+    rw [expMeasure_prod_real_lt_le_add (by norm_num) one_pos (by norm_num) hy, h3]
+    norm_num
+  have hsplit : ν.real {p : ℝ × ℝ | p.1 < y₀ ∧ y₀ ≤ p.1 + p.2} +
+      ν.real {p : ℝ × ℝ | p.1 < y₀ ∧ p.1 + p.2 < y₀} = ν.real (Set.Iio y₀ ×ˢ Set.univ) := by
+    rw [← measureReal_union _ hT2]
+    · congr 1
+      ext p
+      simp only [Set.mem_union, Set.mem_ofPred_eq, Set.mem_prod, Set.mem_Iio, Set.mem_univ,
+        and_true]
+      constructor
+      · rintro (h | h) <;> exact h.1
+      · intro h
+        by_cases h' : y₀ ≤ p.1 + p.2
+        · exact Or.inl ⟨h, h'⟩
+        · exact Or.inr ⟨h, lt_of_not_ge h'⟩
+    · rw [Set.disjoint_left]
+      rintro p ⟨-, h1⟩ ⟨-, h2⟩
+      linarith
+  rw [hν3, expMeasure_real_Iio (by norm_num) hy, hconv, h3] at hsplit
+  have fib : ∀ (a : Fin 2 × Fin 3) (T : Set (ℝ × ℝ)) (A : Set ℝ),
+      (∀ c, catMerges f y₀ c = a ↔ (c 1 1, c 1 0) ∈ T ∧ c 0 0 ∈ A) →
+      catMerges f y₀ ⁻¹' {a} = {c | (c 1 1, c 1 0) ∈ T ∧ c 0 0 ∈ A} := fun a T A h => by
+    ext c
+    exact h c
+  have key : ∀ c : Fin 3 → Fin 3 → ℝ, catMerges f y₀ c =
+      if c 0 0 < f then (1, if c 1 0 < y₀ then 1 else 0)
+      else (0, if c 1 1 < y₀ then (if c 1 1 + c 1 0 < y₀ then 2 else 1) else 0) := by
+    intro c
+    unfold catMerges mergesTwo catMerges1
+    split_ifs <;> rfl
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [fib (1, 0) (Set.univ ×ˢ Set.Ici y₀) (Set.Iio f) (fun c => by
+      rw [key]; split_ifs <;> simp_all),
+      clocksLaw_real_three (MeasurableSet.univ.prod measurableSet_Ici) measurableSet_Iio, hν1,
+      expMeasure_real_Ici one_pos hy, expMeasure_real_Iio one_pos hf]
+    simp only [one_mul]
+    ring
+  · rw [fib (1, 1) (Set.univ ×ˢ Set.Iio y₀) (Set.Iio f) (fun c => by
+      rw [key]; split_ifs <;> simp_all),
+      clocksLaw_real_three (MeasurableSet.univ.prod measurableSet_Iio) measurableSet_Iio, hν1,
+      expMeasure_real_Iio one_pos hy, expMeasure_real_Iio one_pos hf]
+    simp only [one_mul]
+    ring
+  · rw [fib (1, 2) ∅ (Set.Iio f) (fun c => by rw [key]; split_ifs <;> simp_all)]
+    simp
+  · rw [fib (0, 0) (Set.Ici y₀ ×ˢ Set.univ) (Set.Ici f) (fun c => by
+      rw [key]; split_ifs <;> simp_all),
+      clocksLaw_real_three (measurableSet_Ici.prod MeasurableSet.univ) measurableSet_Ici, hν3,
+      expMeasure_real_Ici (by norm_num) hy, expMeasure_real_Ici one_pos hf, h3]
+    simp only [one_mul]
+    ring
+  · rw [fib (0, 1) {p | p.1 < y₀ ∧ y₀ ≤ p.1 + p.2} (Set.Ici f) (fun c => by
+      rw [key]; split_ifs <;> simp_all),
+      clocksLaw_real_three hT1 measurableSet_Ici, hconv, expMeasure_real_Ici one_pos hf]
+    simp only [one_mul]
+    ring
+  · rw [fib (0, 2) {p | p.1 < y₀ ∧ p.1 + p.2 < y₀} (Set.Ici f) (fun c => by
+      rw [key]; split_ifs <;> simp_all),
+      clocksLaw_real_three hT2 measurableSet_Ici, expMeasure_real_Ici one_pos hf]
+    have : ν.real {p : ℝ × ℝ | p.1 < y₀ ∧ p.1 + p.2 < y₀} =
+        1 - 3 / 2 * Real.exp (-y₀) + 1 / 2 * Real.exp (-y₀) ^ 3 := by
+      linarith
+    rw [this]
+    simp only [one_mul]
+    ring
+
+/-- The law of the rooted topology of the gene tree on the caterpillar, by the numbers of
+coalescences and the choices of pairs. -/
+theorem prob_cat_clusters (f y₀ la lb lc ld : ℝ) (G : Finset (Finset (Fin 4))) :
+    sourcesLaw.real {ω | ((caterpillar f y₀ la lb lc ld).geneTree ω).tree.clusters = G} =
+      ∑ a : Fin 2 × Fin 3, clocksLaw.real (catMerges f y₀ ⁻¹' {a}) * catCount a G / 54 := by
+  have hev : {ω | ((caterpillar f y₀ la lb lc ld).geneTree ω).tree.clusters = G} =
+      {p : Sources | (catTopology (catMerges f y₀ p.1).1 (catMerges f y₀ p.1).2 (readPicks p.2).1
+        (readPicks p.2).2.1 (readPicks p.2).2.2).clusters = G} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, geneTree_caterpillar_tree]
+    rfl
+  rw [hev, sourcesLaw_eq_prod]
+  refine (Measure.prod_real_setOf_finite clocksLaw picksLaw (measurable_catMerges f y₀)
+    measurable_readPicks (fun a b => (catTopology a.1 a.2 b.1 b.2.1 b.2.2).clusters = G)).trans ?_
+  simp only [picksLaw_real_readPicks, Finset.sum_ite, Finset.sum_const_zero, add_zero,
+    Finset.sum_const, nsmul_eq_mul, catCount]
+  refine Finset.sum_congr rfl fun a _ => by ring
+
+/-- **The construction is the multispecies coalescent** on the caterpillar. -/
+theorem rootedDist_caterpillar {f y₀ : ℝ} (hf : 0 ≤ f) (hy : 0 ≤ y₀) (la lb lc ld : ℝ)
+    (σ : SpeciesTree (Fin 4)) (hσc : σ.clusters = caterpillar4) (h01 : σ.length {0, 1} = f)
+    (h012 : σ.length {0, 1, 2} = y₀) (G : Finset (Finset (Fin 4))) :
+    sourcesLaw.real {ω | ((caterpillar f y₀ la lb lc ld).geneTree ω).tree.clusters = G} =
+      σ.rootedDist id G := by
+  rw [prob_cat_clusters, rootedDist_eq_sum_targets σ hσc catShape catShape_wfB rfl
+    catTargets_cert G]
+  obtain ⟨μ10, μ11, μ12, μ00, μ01, μ02⟩ := clocksLaw_real_catMerges hf hy
+  have hd3 : decC 4 3 = {0, 1} := by decide +kernel
+  have hd7 : decC 4 7 = {0, 1, 2} := by decide +kernel
+  have hval : ∀ x ∈ catData, evalPoly σ.length x.1.2 =
+      ((1 - Real.exp (-f)) * Real.exp (-y₀) * x.2.getD 0 0 +
+        (1 - Real.exp (-f)) * (1 - Real.exp (-y₀)) * x.2.getD 1 0 +
+        0 * x.2.getD 2 0 + Real.exp (-f) * Real.exp (-y₀) ^ 3 * x.2.getD 3 0 +
+        Real.exp (-f) * (3 / 2 * (Real.exp (-y₀) - Real.exp (-y₀) ^ 3)) * x.2.getD 4 0 +
+        Real.exp (-f) * (1 - 3 / 2 * Real.exp (-y₀) + 1 / 2 * Real.exp (-y₀) ^ 3) *
+          x.2.getD 5 0) / 54 := by
+    intro x hx
+    simp only [catData, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl <;>
+      simp only [evalPoly_cons, evalPoly_nil, monoVal_cons, monoVal_nil, hd3, hd7, h01, h012,
+        List.getD_cons_zero, List.getD_cons_succ] <;> push_cast <;> ring
+  rw [List.sum_map_ite_eq_of_nodup catTargets (fun t => decF 4 t.1) catTargets_nodup
+    (fun t => evalPoly σ.length t.2)
+    (fun G => ∑ a : Fin 2 × Fin 3, clocksLaw.real (catMerges f y₀ ⁻¹' {a}) * catCount a G / 54)
+    ?_ G]
+  · split_ifs with hG
+    · rfl
+    · refine Finset.sum_eq_zero fun a _ => ?_
+      have : catCount a G = 0 := by
+        rw [catCount, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+        intro p _ hp
+        exact hG (hp ▸ catTopology_mem _ _ _ _ _)
+      simp [this]
+  · intro t ht
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 ht
+    have hrow := catCount_data x hx
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_two, Fin.sum_univ_three, Fin.isValue]
+    rw [hval x hx, ← hrow]
+    simp only [List.getD_cons_zero, List.getD_cons_succ, μ10, μ11, μ12, μ00, μ01, μ02]
+    ring
+
+/-- The rooted gene trees on the balanced tree, by the bitmask codes of their clusters, with
+their probabilities under the multispecies coalescent as polynomials in `e^{-x₀}` (code `3`) and
+`e^{-y₀}` (code `12`), and the numbers of choices of pairs giving each of them for the numbers of
+coalescences `(1, 1), (1, 0), (0, 1), (0, 0)` in `p–r` and `q–r`. -/
+def balData : List ((List ℕ × List (ℚ × List (ℕ × ℕ))) × List ℕ) :=
+  [(([1, 2, 4, 8, 3, 12, 15], [(1, []), (-2/3, [(3, 1)]), (-2/3, [(12, 1)]),
+      (4/9, [(3, 1), (12, 1)])]), [54, 18, 18, 6]),
+   (([1, 2, 4, 8, 3, 7, 15], [(1/3, [(12, 1)]), (-5/18, [(3, 1), (12, 1)])]), [0, 18, 0, 3]),
+   (([1, 2, 4, 8, 3, 11, 15], [(1/3, [(12, 1)]), (-5/18, [(3, 1), (12, 1)])]), [0, 18, 0, 3]),
+   (([1, 2, 4, 8, 12, 13, 15], [(1/3, [(3, 1)]), (-5/18, [(3, 1), (12, 1)])]), [0, 0, 18, 3]),
+   (([1, 2, 4, 8, 12, 14, 15], [(1/3, [(3, 1)]), (-5/18, [(3, 1), (12, 1)])]), [0, 0, 18, 3]),
+   (([1, 2, 4, 8, 5, 10, 15], [(1/9, [(3, 1), (12, 1)])]), [0, 0, 0, 6]),
+   (([1, 2, 4, 8, 6, 9, 15], [(1/9, [(3, 1), (12, 1)])]), [0, 0, 0, 6]),
+   (([1, 2, 4, 8, 5, 7, 15], [(1/18, [(3, 1), (12, 1)])]), [0, 0, 0, 3]),
+   (([1, 2, 4, 8, 5, 13, 15], [(1/18, [(3, 1), (12, 1)])]), [0, 0, 0, 3]),
+   (([1, 2, 4, 8, 9, 11, 15], [(1/18, [(3, 1), (12, 1)])]), [0, 0, 0, 3]),
+   (([1, 2, 4, 8, 9, 13, 15], [(1/18, [(3, 1), (12, 1)])]), [0, 0, 0, 3]),
+   (([1, 2, 4, 8, 6, 7, 15], [(1/18, [(3, 1), (12, 1)])]), [0, 0, 0, 3]),
+   (([1, 2, 4, 8, 6, 14, 15], [(1/18, [(3, 1), (12, 1)])]), [0, 0, 0, 3]),
+   (([1, 2, 4, 8, 10, 11, 15], [(1/18, [(3, 1), (12, 1)])]), [0, 0, 0, 3]),
+   (([1, 2, 4, 8, 10, 14, 15], [(1/18, [(3, 1), (12, 1)])]), [0, 0, 0, 3])]
+
+/-- The rooted gene trees on the balanced tree and their probabilities (`balData`). -/
+def balTargets : List (List ℕ × List (ℚ × List (ℕ × ℕ))) := balData.map Prod.fst
+
+/-- The shape of the balanced tree for the verified computation of the multispecies
+coalescent. -/
+def balShape : PTree := .node 15 [.node 3 [.leaf 0, .leaf 1], .node 12 [.leaf 2, .leaf 3]]
+
+/-- `balShape` is the shape of the balanced tree. -/
+theorem balShape_wfB : balShape.wfB 4 balanced4 = true := by decide +kernel
+
+/-- The verified computation of the multispecies coalescent on the balanced tree gives
+`balTargets`. -/
+theorem balTargets_cert : certAllB 4 (balShape.rootedL 4 4 id) balTargets = true := by
+  decide +kernel
+
+/-- The number of choices of pairs that give the rooted gene tree `G` on the balanced tree for
+the numbers of coalescences `a`. -/
+def balCount (a : Fin 2 × Fin 2) (G : Finset (Finset (Fin 4))) : ℕ :=
+  (univ.filter fun p : Fin 3 × Fin 3 × Fin 6 =>
+    (balTopology a.1 a.2 p.2.1 p.2.2).clusters = G).card
+
+set_option maxRecDepth 100000 in
+/-- The numbers of choices of pairs in `balData` are those of the construction. -/
+theorem balCount_data : ∀ x ∈ balData,
+    [balCount (1, 1) (decF 4 x.1.1), balCount (1, 0) (decF 4 x.1.1),
+      balCount (0, 1) (decF 4 x.1.1), balCount (0, 0) (decF 4 x.1.1)] = x.2 := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+/-- Every rooted topology of the construction on the balanced tree is one of `balTargets`. -/
+theorem balTopology_mem : ∀ (m0 m1 : Fin 2) (p32 : Fin 3) (p42 : Fin 6),
+    (balTopology m0 m1 p32 p42).clusters ∈ balTargets.map (fun t => decF 4 t.1) := by
+  decide +kernel
+
+/-- The rooted gene trees of `balTargets` are distinct. -/
+theorem balTargets_nodup : (balTargets.map (fun t => decF 4 t.1)).Nodup := by
+  decide +kernel
+
+/-- The law of the rooted topology of the gene tree on the balanced tree, by the numbers of
+coalescences and the choices of pairs. -/
+theorem prob_bal_clusters (x₀ y₀ la lb lc ld : ℝ) (G : Finset (Finset (Fin 4))) :
+    sourcesLaw.real {ω | ((balanced x₀ y₀ la lb lc ld).geneTree ω).tree.clusters = G} =
+      ∑ a : Fin 2 × Fin 2, clocksLaw.real (balClocks x₀ y₀ ⁻¹' {a}) * balCount a G / 54 := by
+  have hev : {ω | ((balanced x₀ y₀ la lb lc ld).geneTree ω).tree.clusters = G} =
+      {p : Sources | (balTopology (balClocks x₀ y₀ p.1).1 (balClocks x₀ y₀ p.1).2
+        (readPicks p.2).2.1 (readPicks p.2).2.2).clusters = G} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, geneTree_balanced_tree]
+    rfl
+  rw [hev, sourcesLaw_eq_prod]
+  refine (Measure.prod_real_setOf_finite clocksLaw picksLaw (measurable_balClocks x₀ y₀)
+    measurable_readPicks (fun a b => (balTopology a.1 a.2 b.2.1 b.2.2).clusters = G)).trans ?_
+  simp only [picksLaw_real_readPicks, Finset.sum_ite, Finset.sum_const_zero, add_zero,
+    Finset.sum_const, nsmul_eq_mul, balCount]
+  refine Finset.sum_congr rfl fun a _ => by ring
+
+/-- **The construction is the multispecies coalescent** on the balanced tree. -/
+theorem rootedDist_balanced {x₀ y₀ : ℝ} (hx : 0 ≤ x₀) (hy : 0 ≤ y₀) (la lb lc ld : ℝ)
+    (σ : SpeciesTree (Fin 4)) (hσc : σ.clusters = balanced4) (h01 : σ.length {0, 1} = x₀)
+    (h23 : σ.length {2, 3} = y₀) (G : Finset (Finset (Fin 4))) :
+    sourcesLaw.real {ω | ((balanced x₀ y₀ la lb lc ld).geneTree ω).tree.clusters = G} =
+      σ.rootedDist id G := by
+  rw [prob_bal_clusters, rootedDist_eq_sum_targets σ hσc balShape balShape_wfB rfl
+    balTargets_cert G]
+  have hμ : ∀ a : Fin 2 × Fin 2, clocksLaw.real (balClocks x₀ y₀ ⁻¹' {a}) =
+      (if a.1 = 1 then 1 - Real.exp (-x₀) else Real.exp (-x₀)) *
+        (if a.2 = 1 then 1 - Real.exp (-y₀) else Real.exp (-y₀)) := by
+    intro a
+    rw [balClocks_fiber, clocksLaw_real_two (by decide : ((0 : Fin 3), (0 : Fin 3)) ≠ (1, 0))]
+    simp only [Fin.isValue, Fin.val_zero, zero_add, coalescenceRate_two]
+    split_ifs <;> simp [expMeasure_real_Iio one_pos hx, expMeasure_real_Ici one_pos hx,
+      expMeasure_real_Iio one_pos hy, expMeasure_real_Ici one_pos hy]
+  have hd3 : decC 4 3 = {0, 1} := by decide +kernel
+  have hd12 : decC 4 12 = {2, 3} := by decide +kernel
+  have hval : ∀ x ∈ balData, evalPoly σ.length x.1.2 =
+      ((1 - Real.exp (-x₀)) * (1 - Real.exp (-y₀)) * x.2.getD 0 0 +
+        (1 - Real.exp (-x₀)) * Real.exp (-y₀) * x.2.getD 1 0 +
+        Real.exp (-x₀) * (1 - Real.exp (-y₀)) * x.2.getD 2 0 +
+        Real.exp (-x₀) * Real.exp (-y₀) * x.2.getD 3 0) / 54 := by
+    intro x hx
+    simp only [balData, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl <;>
+      simp only [evalPoly_cons, evalPoly_nil, monoVal_cons, monoVal_nil, hd3, hd12, h01, h23,
+        List.getD_cons_zero, List.getD_cons_succ] <;> push_cast <;> ring
+  rw [List.sum_map_ite_eq_of_nodup balTargets (fun t => decF 4 t.1) balTargets_nodup
+    (fun t => evalPoly σ.length t.2)
+    (fun G => ∑ a : Fin 2 × Fin 2, clocksLaw.real (balClocks x₀ y₀ ⁻¹' {a}) * balCount a G / 54)
+    ?_ G]
+  · split_ifs with hG
+    · rfl
+    · refine Finset.sum_eq_zero fun a _ => ?_
+      have : balCount a G = 0 := by
+        rw [balCount, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+        intro p _ hp
+        exact hG (hp ▸ balTopology_mem _ _ _ _)
+      simp [this]
+  · intro t ht
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 ht
+    have hrow := balCount_data x hx
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_two, Fin.isValue, hμ]
+    rw [hval x hx, ← hrow]
+    simp only [List.getD_cons_zero, List.getD_cons_succ, Fin.isValue, ite_true,
+      zero_ne_one, ite_false]
+    ring
+
+/-- The internal branches of the caterpillar have the lengths `f` and `y₀`. -/
+theorem branchLength_caterpillar (f y₀ la lb lc ld : ℝ) :
+    (caterpillar f y₀ la lb lc ld).branchLength {0, 1} = f ∧
+      (caterpillar f y₀ la lb lc ld).branchLength {0, 1, 2} = y₀ := by
+  simp only [branchLength]
+  exact ⟨by rw [ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_left trivial], by rw [ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_left trivial]⟩
+
+/-- The internal branches of the balanced tree have the lengths `x₀` and `y₀`. -/
+theorem branchLength_balanced (x₀ y₀ la lb lc ld : ℝ) :
+    (balanced x₀ y₀ la lb lc ld).branchLength {0, 1} = x₀ ∧
+      (balanced x₀ y₀ la lb lc ld).branchLength {2, 3} = y₀ := by
+  simp only [branchLength]
+  exact ⟨by rw [ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_left trivial], by rw [ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_left trivial]⟩
+
+/-- The clusters of the caterpillar are those of the collection's `caterpillar4`. -/
+theorem clusters_caterpillar (f y₀ la lb lc ld : ℝ) :
+    (caterpillar f y₀ la lb lc ld).clusters = caterpillar4 := by
+  show ({{0}, {1}, {2}, {3}, {0, 1}, {0, 1, 2}, univ} : Finset (Finset (Fin 4))) = _
+  decide +kernel
+
+/-- The clusters of the balanced tree are those of the collection's `balanced4`. -/
+theorem clusters_balanced (x₀ y₀ la lb lc ld : ℝ) :
+    (balanced x₀ y₀ la lb lc ld).clusters = balanced4 := by
+  show ({{0}, {1}, {2}, {3}, {0, 1}, {2, 3}, univ} : Finset (Finset (Fin 4))) = _
+  decide +kernel
+
+end MSC
+
 /-- **The construction is the multispecies coalescent** (`eq:10`, the model of the supplement's
 proofs). The rooted topology (the clusters) of `geneTree S` has the law of the multispecies
 coalescent of the collection on the same species tree: the probability that its clusters are `G`
@@ -1327,7 +1834,27 @@ of `S`. -/
 theorem geneTree_rootedDist (S : QuartetSpeciesTree) (hS : S.IsValid) (σ : SpeciesTree (Fin 4))
     (hσ : S.IsSpeciesTree σ) (G : Finset (Finset (Fin 4))) :
     sourcesLaw.real {ω | (S.geneTree ω).tree.clusters = G} = σ.rootedDist id G := by
-  sorry
+  cases S with
+  | caterpillar f y₀ la lb lc ld =>
+    obtain ⟨hf, hy, -⟩ := hS
+    have hc : σ.clusters = caterpillar4 := hσ.1.trans (clusters_caterpillar ..)
+    have h01 : σ.length {0, 1} = f := by
+      rw [hσ.2 {0, 1} (by rw [clusters_caterpillar]; decide) (by decide) (by decide)]
+      exact (branchLength_caterpillar f y₀ la lb lc ld).1
+    have h012 : σ.length {0, 1, 2} = y₀ := by
+      rw [hσ.2 {0, 1, 2} (by rw [clusters_caterpillar]; decide) (by decide) (by decide)]
+      exact (branchLength_caterpillar f y₀ la lb lc ld).2
+    exact rootedDist_caterpillar hf hy la lb lc ld σ hc h01 h012 G
+  | balanced x₀ y₀ la lb lc ld =>
+    obtain ⟨hx, hy, -⟩ := hS
+    have hc : σ.clusters = balanced4 := hσ.1.trans (clusters_balanced ..)
+    have h01 : σ.length {0, 1} = x₀ := by
+      rw [hσ.2 {0, 1} (by rw [clusters_balanced]; decide) (by decide) (by decide)]
+      exact (branchLength_balanced x₀ y₀ la lb lc ld).1
+    have h23 : σ.length {2, 3} = y₀ := by
+      rw [hσ.2 {2, 3} (by rw [clusters_balanced]; decide) (by decide) (by decide)]
+      exact (branchLength_balanced x₀ y₀ la lb lc ld).2
+    exact rootedDist_balanced hx hy la lb lc ld σ hc h01 h23 G
 
 /-- **The matching quartet tree** (`msc-quartet`, Degnan 2013): the true gene tree displays
 `ab|cd` with probability `1 - (2/3) e^{-f} = (1 + 2θ)/3`, `θ = 1 - e^{-f}`. -/
@@ -1370,7 +1897,8 @@ theorem prob_displays_acbd (S : QuartetSpeciesTree) (hS : S.IsValid) :
   | caterpillar f y₀ la lb lc ld =>
     obtain ⟨hf, hy, -⟩ := hS
     rw [prob_cat_event hf hy (fun a b => a.1 = 0 ∧ ((a.2 = true ∧ b.1 = 1) ∨
-      (a.2 = false ∧ (b.2.2 = 1 ∨ b.2.2 = 4)))) ?_ 0 0 18 18 (by decide) (by decide) (by decide) (by decide)]
+      (a.2 = false ∧ (b.2.2 = 1 ∨ b.2.2 = 4)))) ?_ 0 0 18 18 (by decide) (by decide) (by decide)
+      (by decide)]
     · simp only [QuartetSpeciesTree.f]
       push_cast
       ring
@@ -1401,7 +1929,8 @@ theorem prob_displays_adbc (S : QuartetSpeciesTree) (hS : S.IsValid) :
   | caterpillar f y₀ la lb lc ld =>
     obtain ⟨hf, hy, -⟩ := hS
     rw [prob_cat_event hf hy (fun a b => a.1 = 0 ∧ ((a.2 = true ∧ b.1 = 2) ∨
-      (a.2 = false ∧ (b.2.2 = 2 ∨ b.2.2 = 3)))) ?_ 0 0 18 18 (by decide) (by decide) (by decide) (by decide)]
+      (a.2 = false ∧ (b.2.2 = 2 ∨ b.2.2 = 3)))) ?_ 0 0 18 18 (by decide) (by decide) (by decide)
+      (by decide)]
     · simp only [QuartetSpeciesTree.f]
       push_cast
       ring
