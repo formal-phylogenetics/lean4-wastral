@@ -60,6 +60,31 @@ def WellTimed (h : Fin 4 → ℝ) : HTree → Prop
 
 variable (h : Fin 4 → ℝ)
 
+@[simp] theorem leafs_leaf (x : Fin 4) : (leaf x).leafs = {x} := rfl
+
+@[simp] theorem leafs_node (l r : HTree) (t : ℝ) : (node l r t).leafs = l.leafs ∪ r.leafs := rfl
+
+@[simp] theorem clusters_leaf (x : Fin 4) : (leaf x).clusters = {{x}} := rfl
+
+@[simp] theorem clusters_node (l r : HTree) (t : ℝ) :
+    (node l r t).clusters = insert (l.leafs ∪ r.leafs) (l.clusters ∪ r.clusters) := rfl
+
+@[simp] theorem top_leaf (x : Fin 4) : (leaf x).top h = h x := rfl
+
+@[simp] theorem top_node (l r : HTree) (t : ℝ) : (node l r t).top h = t := rfl
+
+@[simp] theorem mrca_leaf (x : Fin 4) (S : Finset (Fin 4)) : (leaf x).mrca h S = h x := rfl
+
+@[simp] theorem mrca_node (l r : HTree) (t : ℝ) (S : Finset (Fin 4)) :
+    (node l r t).mrca h S =
+      if S ⊆ l.leafs then l.mrca h S else if S ⊆ r.leafs then r.mrca h S else t := rfl
+
+@[simp] theorem wellTimed_leaf (x : Fin 4) : (leaf x).WellTimed h := trivial
+
+@[simp] theorem wellTimed_node_iff (l r : HTree) (t : ℝ) :
+    (node l r t).WellTimed h ↔ l.WellTimed h ∧ r.WellTimed h ∧ Disjoint l.leafs r.leafs ∧
+      l.top h ≤ t ∧ r.top h ≤ t := Iff.rfl
+
 theorem leafSet_toTimed (T : HTree) : (T.toTimed h).tree.leafSet = T.leafs := by
   induction T with
   | leaf x => rfl

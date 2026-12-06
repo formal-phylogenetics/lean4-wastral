@@ -205,6 +205,130 @@ def balHTree (x₀ y₀ a₀ b₀ d₀ e₀ g₀ : ℝ) (j : Fin 3) (k : Fin 6) 
 def balLeafHeight (x₀ y₀ la lb lc ld : ℝ) : Fin 4 → ℝ :=
   ![-la, -lb, x₀ - y₀ - lc, x₀ - y₀ - ld]
 
+/-! ### The terms are well timed -/
+
+namespace HTree
+
+variable {h : Fin 4 → ℝ}
+
+theorem leafs_rootThree (u v w : HTree) (r e d : ℝ) (j : Fin 3) :
+    (rootThree u v w r e d j).leafs = u.leafs ∪ v.leafs ∪ w.leafs := by
+  fin_cases j <;> simp only [rootThree, mergeThree, leafs_node] <;> ext x <;> simp <;> tauto
+
+theorem wellTimed_rootThree {u v w : HTree} (hu : u.WellTimed h) (hv : v.WellTimed h)
+    (hw : w.WellTimed h) (huv : Disjoint u.leafs v.leafs) (huw : Disjoint u.leafs w.leafs)
+    (hvw : Disjoint v.leafs w.leafs) {r e d : ℝ} (htu : u.top h ≤ r) (htv : v.top h ≤ r)
+    (htw : w.top h ≤ r) (he : 0 ≤ e) (hd : 0 ≤ d) (j : Fin 3) :
+    (rootThree u v w r e d j).WellTimed h := by
+  have := huv.symm
+  have := huw.symm
+  have := hvw.symm
+  fin_cases j <;>
+    simp only [rootThree, mergeThree, wellTimed_node_iff, top_node, leafs_node,
+      disjoint_union_right] <;>
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> (try constructorm* _ ∧ _) <;>
+    first | assumption | linarith
+
+theorem leafs_rootFour (u v w x : HTree) (r g e d : ℝ) (k : Fin 6) (j : Fin 3) :
+    (rootFour u v w x r g e d k j).leafs = u.leafs ∪ v.leafs ∪ w.leafs ∪ x.leafs := by
+  fin_cases k <;> simp only [rootFour, mergeFour, leafs_rootThree, leafs_node] <;> ext y <;>
+    simp <;> tauto
+
+theorem wellTimed_rootFour {u v w x : HTree} (hu : u.WellTimed h) (hv : v.WellTimed h)
+    (hw : w.WellTimed h) (hx : x.WellTimed h) (huv : Disjoint u.leafs v.leafs)
+    (huw : Disjoint u.leafs w.leafs) (hux : Disjoint u.leafs x.leafs)
+    (hvw : Disjoint v.leafs w.leafs) (hvx : Disjoint v.leafs x.leafs)
+    (hwx : Disjoint w.leafs x.leafs) {r g e d : ℝ} (htu : u.top h ≤ r) (htv : v.top h ≤ r)
+    (htw : w.top h ≤ r) (htx : x.top h ≤ r) (hg : 0 ≤ g) (he : 0 ≤ e) (hd : 0 ≤ d)
+    (k : Fin 6) (j : Fin 3) :
+    (rootFour u v w x r g e d k j).WellTimed h := by
+  have := huv.symm
+  have := huw.symm
+  have := hux.symm
+  have := hvw.symm
+  have := hvx.symm
+  have := hwx.symm
+  fin_cases k <;> simp only [rootFour, mergeFour] <;>
+    refine wellTimed_rootThree ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ he hd j <;>
+    (try simp only [wellTimed_node_iff, top_node, leafs_node, disjoint_union_right]) <;> (try constructorm* _ ∧ _) <;>
+    first | assumption | linarith
+
+end HTree
+
+theorem catHTree_wellTimed {f y₀ la lb lc ld : ℝ} (hf : 0 ≤ f) (hy : 0 ≤ y₀) (hla : 0 ≤ la)
+    (hlb : 0 ≤ lb) (hlc : 0 ≤ lc) (hld : 0 ≤ ld) {a b c d e g : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (hc : 0 < c) (hd : 0 < d) (he : 0 < e) (hg : 0 < g) (i j : Fin 3) (k : Fin 6) :
+    (catHTree f y₀ a b c d e g i j k).WellTimed (catLeafHeight f y₀ la lb lc ld) := by
+  have h0 : catLeafHeight f y₀ la lb lc ld 0 = -la := rfl
+  have h1 : catLeafHeight f y₀ la lb lc ld 1 = -lb := rfl
+  have h2 : catLeafHeight f y₀ la lb lc ld 2 = f - lc := rfl
+  have h3 : catLeafHeight f y₀ la lb lc ld 3 = f + y₀ - ld := rfl
+  unfold catHTree
+  split_ifs with h1' h2' h3' h4'
+  · simp only [wellTimed_node_iff, wellTimed_leaf, top_node, top_leaf, leafs_node, leafs_leaf,
+      h0, h1, h2, h3]
+    constructorm* _ ∧ _ <;> first | trivial | linarith
+  · refine HTree.wellTimed_rootThree ?_ (wellTimed_leaf _ _) (wellTimed_leaf _ _) ?_ ?_ ?_ ?_ ?_ ?_
+      he.le hd.le j <;>
+    simp only [wellTimed_node_iff, wellTimed_leaf, top_node, top_leaf, leafs_node, leafs_leaf,
+      h0, h1, h2, h3] <;>
+    (try constructorm* _ ∧ _) <;> first | trivial | linarith
+  · fin_cases i <;> simp only [mergeThree, wellTimed_node_iff, wellTimed_leaf, top_node, top_leaf,
+      leafs_node, leafs_leaf, h0, h1, h2, h3] <;>
+    constructorm* _ ∧ _ <;> first | trivial | linarith
+  · fin_cases i <;> simp only [mergeThree] <;>
+    refine HTree.wellTimed_rootThree ?_ ?_ (wellTimed_leaf _ _) ?_ ?_ ?_ ?_ ?_ ?_
+      he.le hd.le j <;>
+    simp only [wellTimed_node_iff, wellTimed_leaf, top_node, top_leaf, leafs_node, leafs_leaf,
+      h0, h1, h2, h3] <;>
+    (try constructorm* _ ∧ _) <;> first | trivial | linarith
+  · refine HTree.wellTimed_rootFour (wellTimed_leaf _ _) (wellTimed_leaf _ _) (wellTimed_leaf _ _)
+      (wellTimed_leaf _ _) (by decide) (by decide)
+      (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_ hg.le he.le hd.le k j <;>
+    simp only [top_leaf, h0, h1, h2, h3] <;> linarith
+
+theorem catHTree_leafs (f y₀ a b c d e g : ℝ) (i j : Fin 3) (k : Fin 6) :
+    (catHTree f y₀ a b c d e g i j k).leafs = univ := by
+  unfold catHTree
+  split_ifs <;> fin_cases i <;>
+    simp only [mergeThree, HTree.leafs_rootThree, HTree.leafs_rootFour, leafs_node, leafs_leaf] <;>
+    decide
+
+theorem balHTree_wellTimed {x₀ y₀ la lb lc ld : ℝ} (hx : 0 ≤ x₀) (hy : 0 ≤ y₀) (hla : 0 ≤ la)
+    (hlb : 0 ≤ lb) (hlc : 0 ≤ lc) (hld : 0 ≤ ld) {a b d e g : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (hd : 0 < d) (he : 0 < e) (hg : 0 < g) (j : Fin 3) (k : Fin 6) :
+    (balHTree x₀ y₀ a b d e g j k).WellTimed (balLeafHeight x₀ y₀ la lb lc ld) := by
+  have h0 : balLeafHeight x₀ y₀ la lb lc ld 0 = -la := rfl
+  have h1 : balLeafHeight x₀ y₀ la lb lc ld 1 = -lb := rfl
+  have h2 : balLeafHeight x₀ y₀ la lb lc ld 2 = x₀ - y₀ - lc := rfl
+  have h3 : balLeafHeight x₀ y₀ la lb lc ld 3 = x₀ - y₀ - ld := rfl
+  unfold balHTree
+  split_ifs with h1' h2' h3'
+  · simp only [wellTimed_node_iff, wellTimed_leaf, top_node, top_leaf, leafs_node, leafs_leaf,
+      h0, h1, h2, h3]
+    constructorm* _ ∧ _ <;> first | trivial | linarith
+  · refine HTree.wellTimed_rootThree ?_ (wellTimed_leaf _ _) (wellTimed_leaf _ _) ?_ ?_ ?_ ?_ ?_ ?_
+      he.le hd.le j <;>
+    simp only [wellTimed_node_iff, wellTimed_leaf, top_node, top_leaf, leafs_node, leafs_leaf,
+      h0, h1, h2, h3] <;>
+    (try constructorm* _ ∧ _) <;> first | trivial | linarith
+  · refine HTree.wellTimed_rootThree (wellTimed_leaf _ _) (wellTimed_leaf _ _) ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      he.le hd.le j <;>
+    simp only [wellTimed_node_iff, wellTimed_leaf, top_node, top_leaf, leafs_node, leafs_leaf,
+      h0, h1, h2, h3] <;>
+    (try constructorm* _ ∧ _) <;> first | trivial | linarith
+  · refine HTree.wellTimed_rootFour (wellTimed_leaf _ _) (wellTimed_leaf _ _) (wellTimed_leaf _ _)
+      (wellTimed_leaf _ _) (by decide) (by decide)
+      (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_ hg.le he.le hd.le k j <;>
+    simp only [top_leaf, h0, h1, h2, h3] <;> linarith
+
+theorem balHTree_leafs (x₀ y₀ a b d e g : ℝ) (j : Fin 3) (k : Fin 6) :
+    (balHTree x₀ y₀ a b d e g j k).leafs = univ := by
+  unfold balHTree
+  split_ifs <;>
+    simp only [HTree.leafs_rootThree, HTree.leafs_rootFour, leafs_node, leafs_leaf] <;>
+    decide
+
 namespace QuartetSpeciesTree
 
 theorem geneTree_caterpillar (f y₀ la lb lc ld : ℝ) (ω : Sources) :
