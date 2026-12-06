@@ -278,6 +278,906 @@ theorem card_edgesOf {R : Finset (Finset X)} {C : Finset X} (hR : IsBinaryCluste
       card_union_of_disjoint hdisj, card_union_of_disjoint hAB]
     omega
 
+/-! ### Splits on a set of species -/
+
+omit [Fintype X] in
+/-- A split given by one side is given by the other. -/
+theorem hasSplitOn_sdiff_iff {A : Finset (Finset X)} {L S : Finset X} (hS : S ⊆ L) :
+    HasSplitOn A L (L \ S) ↔ HasSplitOn A L S := by
+  unfold HasSplitOn
+  rw [Finset.sdiff_sdiff_eq_self hS]
+  exact exists_congr fun D => and_congr_right fun _ => or_comm
+
+omit [Fintype X] in
+/-- A split on `L` restricts to a split on a subset `Y` of `L`. -/
+theorem HasSplitOn.restrict {A : Finset (Finset X)} {L S Y : Finset X} (h : HasSplitOn A L S)
+    (hY : Y ⊆ L) : HasSplitOn A Y (S ∩ Y) := by
+  obtain ⟨D, hD, h | h⟩ := h
+  · refine ⟨D, hD, Or.inl ?_⟩
+    rw [← h, inter_assoc, inter_eq_right.2 hY]
+  · refine ⟨D, hD, Or.inr ?_⟩
+    ext x
+    have hx := Finset.ext_iff.1 h x
+    have hYx := @hY x
+    simp only [mem_inter, Finset.mem_sdiff] at hx ⊢
+    tauto
+
+omit [Fintype X] in
+/-- A split by membership: the cluster contains exactly one side among the species of `L`. -/
+theorem hasSplitOn_iff_mem {A : Finset (Finset X)} {L S : Finset X} (hS : S ⊆ L) :
+    HasSplitOn A L S ↔ ∃ D ∈ A, (∀ x ∈ L, x ∈ D ↔ x ∈ S) ∨ (∀ x ∈ L, x ∈ D ↔ x ∉ S) := by
+  unfold HasSplitOn
+  refine exists_congr fun D => and_congr_right fun _ => or_congr ?_ ?_
+  · constructor
+    · intro h x hx
+      rw [← h, mem_inter]
+      exact ⟨fun h' => ⟨h', hx⟩, fun h' => h'.1⟩
+    · intro h
+      ext x
+      rw [mem_inter]
+      exact ⟨fun h' => (h x h'.2).1 h'.1, fun h' => ⟨(h x (hS h')).2 h', hS h'⟩⟩
+  · constructor
+    · intro h x hx
+      rw [← Finset.mem_sdiff.trans (and_iff_right hx), ← h, mem_inter]
+      exact ⟨fun h' => ⟨h', hx⟩, fun h' => h'.1⟩
+    · intro h
+      ext x
+      rw [mem_inter, Finset.mem_sdiff]
+      exact ⟨fun h' => ⟨h'.2, (h x h'.2).1 h'.1⟩, fun h' => ⟨(h x h'.1).2 h'.2, h'.1⟩⟩
+
+omit [Fintype X] in
+/-- **Compatibility of splits.** Two splits of a laminar family of clusters on `L` do not cut `L`
+into four nonempty parts. -/
+theorem not_four_of_hasSplitOn {A : Finset (Finset X)}
+    (hlam : ∀ U ∈ A, ∀ V ∈ A, U ⊆ V ∨ V ⊆ U ∨ Disjoint U V) {L P Q : Finset X}
+    (hP : HasSplitOn A L P) (hQ : HasSplitOn A L Q) (hPL : P ⊆ L) (hQL : Q ⊆ L) {a b c d : X}
+    (ha : a ∈ P ∧ a ∈ Q) (hb : b ∈ P ∧ b ∉ Q) (hc : c ∉ P ∧ c ∈ Q)
+    (hd : d ∈ L ∧ d ∉ P ∧ d ∉ Q) : False := by
+  have haL : a ∈ L := hPL ha.1
+  have hbL : b ∈ L := hPL hb.1
+  have hcL : c ∈ L := hQL hc.2
+  obtain ⟨D, hD, h1⟩ := (hasSplitOn_iff_mem hPL).1 hP
+  obtain ⟨E, hE, h2⟩ := (hasSplitOn_iff_mem hQL).1 hQ
+  have key : ∀ p q r s : X, p ∈ D → p ∈ E → q ∈ D → q ∉ E → r ∉ D → r ∈ E → s ∉ D → s ∉ E →
+      False := by
+    intro p q r s hp1 hp2 hq1 hq2 hr1 hr2 hs1 hs2
+    rcases hlam D hD E hE with h | h | h
+    · exact hq2 (h hq1)
+    · exact hr1 (h hr2)
+    · exact disjoint_left.1 h hp1 hp2
+  rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
+  · exact key a b c d ((h1 a haL).2 ha.1) ((h2 a haL).2 ha.2) ((h1 b hbL).2 hb.1)
+      (fun h => hb.2 ((h2 b hbL).1 h)) (fun h => hc.1 ((h1 c hcL).1 h)) ((h2 c hcL).2 hc.2)
+      (fun h => hd.2.1 ((h1 d hd.1).1 h)) (fun h => hd.2.2 ((h2 d hd.1).1 h))
+  · exact key b a d c ((h1 b hbL).2 hb.1) ((h2 b hbL).2 hb.2) ((h1 a haL).2 ha.1)
+      (fun h => (h2 a haL).1 h ha.2) (fun h => hd.2.1 ((h1 d hd.1).1 h)) ((h2 d hd.1).2 hd.2.2)
+      (fun h => hc.1 ((h1 c hcL).1 h)) (fun h => (h2 c hcL).1 h hc.2)
+  · exact key c d a b ((h1 c hcL).2 hc.1) ((h2 c hcL).2 hc.2) ((h1 d hd.1).2 hd.2.1)
+      (fun h => hd.2.2 ((h2 d hd.1).1 h)) (fun h => (h1 a haL).1 h ha.1) ((h2 a haL).2 ha.2)
+      (fun h => (h1 b hbL).1 h hb.1) (fun h => hb.2 ((h2 b hbL).1 h))
+  · exact key d c b a ((h1 d hd.1).2 hd.2.1) ((h2 d hd.1).2 hd.2.2) ((h1 c hcL).2 hc.1)
+      (fun h => (h2 c hcL).1 h hc.2) (fun h => (h1 b hbL).1 h hb.1) ((h2 b hbL).2 hb.2)
+      (fun h => (h1 a haL).1 h ha.1) (fun h => (h2 a haL).1 h ha.2)
+
+omit [Fintype X] in
+/-- **The edge of a species is unique.** In a laminar family, if the species `x ∉ C` hangs on the
+edges `σ | C - σ` and `U | C - U` of `C` (the splits `σ ∪ {x}`, `σ`, `U ∪ {x}`, `U` on
+`C ∪ {x}`), the two edges are the same. -/
+theorem eq_or_eq_sdiff_of_hasSplitOn {A : Finset (Finset X)}
+    (hlam : ∀ U ∈ A, ∀ V ∈ A, U ⊆ V ∨ V ⊆ U ∨ Disjoint U V) {C σ U : Finset X} {x : X}
+    (hx : x ∉ C) (hσC : σ ⊆ C) (hUC : U ⊆ C) (hσ : σ.Nonempty) (hσ' : (C \ σ).Nonempty)
+    (hU : U.Nonempty) (hU' : (C \ U).Nonempty)
+    (h₁ : HasSplitOn A (insert x C) (insert x σ)) (h₂ : HasSplitOn A (insert x C) σ)
+    (h₃ : HasSplitOn A (insert x C) (insert x U)) (h₄ : HasSplitOn A (insert x C) U) :
+    σ = U ∨ σ = C \ U := by
+  have s₁ : insert x σ ⊆ insert x C := insert_subset_insert x hσC
+  have s₂ : σ ⊆ insert x C := hσC.trans (subset_insert x C)
+  have s₃ : insert x U ⊆ insert x C := insert_subset_insert x hUC
+  have s₄ : U ⊆ insert x C := hUC.trans (subset_insert x C)
+  have hxσ : x ∉ σ := fun h => hx (hσC h)
+  have hxU : x ∉ U := fun h => hx (hUC h)
+  have hne : ∀ {y}, y ∈ C → y ≠ x := fun hy h => hx (h ▸ hy)
+  by_cases ha : (σ ∩ U).Nonempty
+  · obtain ⟨a, ha'⟩ := ha
+    obtain ⟨haσ, haU⟩ := mem_inter.1 ha'
+    by_cases hd : (C \ (σ ∪ U)).Nonempty
+    · obtain ⟨d, hd'⟩ := hd
+      obtain ⟨hdC, hdσU⟩ := Finset.mem_sdiff.1 hd'
+      rw [mem_union, not_or] at hdσU
+      left
+      refine Subset.antisymm (fun b hbσ => ?_) (fun c hcU => ?_)
+      · by_contra hbU
+        exact not_four_of_hasSplitOn hlam h₂ h₃ s₂ s₃ (a := a) (b := b) (c := x) (d := d)
+          ⟨haσ, mem_insert_of_mem haU⟩ ⟨hbσ, by simp [hne (hσC hbσ), hbU]⟩
+          ⟨hxσ, mem_insert_self x U⟩ ⟨mem_insert_of_mem hdC, hdσU.1, by simp [hne hdC, hdσU.2]⟩
+      · by_contra hcσ
+        exact not_four_of_hasSplitOn hlam h₁ h₄ s₁ s₄ (a := a) (b := x) (c := c) (d := d)
+          ⟨mem_insert_of_mem haσ, haU⟩ ⟨mem_insert_self x σ, hxU⟩
+          ⟨by simp [hne (hUC hcU), hcσ], hcU⟩
+          ⟨mem_insert_of_mem hdC, by simp [hne hdC, hdσU.1], hdσU.2⟩
+    · exfalso
+      rw [not_nonempty_iff_eq_empty, sdiff_eq_empty_iff_subset] at hd
+      have hb : (σ \ U).Nonempty := by
+        rw [← ne_empty_iff_nonempty, Ne, sdiff_eq_empty_iff_subset]
+        intro hσU
+        obtain ⟨y, hy⟩ := hU'
+        rw [Finset.mem_sdiff] at hy
+        rcases mem_union.1 (hd hy.1) with h | h
+        · exact hy.2 (hσU h)
+        · exact hy.2 h
+      have hc : (U \ σ).Nonempty := by
+        rw [← ne_empty_iff_nonempty, Ne, sdiff_eq_empty_iff_subset]
+        intro hUσ
+        obtain ⟨y, hy⟩ := hσ'
+        rw [Finset.mem_sdiff] at hy
+        rcases mem_union.1 (hd hy.1) with h | h
+        · exact hy.2 h
+        · exact hy.2 (hUσ h)
+      obtain ⟨b, hb'⟩ := hb
+      obtain ⟨hbσ, hbU⟩ := Finset.mem_sdiff.1 hb'
+      obtain ⟨c, hc'⟩ := hc
+      obtain ⟨hcU, hcσ⟩ := Finset.mem_sdiff.1 hc'
+      exact not_four_of_hasSplitOn hlam h₂ h₄ s₂ s₄ (a := a) (b := b) (c := c) (d := x)
+        ⟨haσ, haU⟩ ⟨hbσ, hbU⟩ ⟨hcσ, hcU⟩ ⟨mem_insert_self x C, hxσ, hxU⟩
+  · right
+    rw [not_nonempty_iff_eq_empty, ← disjoint_iff_inter_eq_empty] at ha
+    have hcov : C ⊆ σ ∪ U := by
+      intro d hdC
+      by_contra hdσU
+      rw [mem_union, not_or] at hdσU
+      obtain ⟨b, hb⟩ := hσ
+      obtain ⟨c, hc⟩ := hU
+      exact not_four_of_hasSplitOn hlam h₁ h₃ s₁ s₃ (a := x) (b := b) (c := c) (d := d)
+        ⟨mem_insert_self x σ, mem_insert_self x U⟩
+        ⟨mem_insert_of_mem hb, by simp [hne (hσC hb), disjoint_left.1 ha hb]⟩
+        ⟨by simp [hne (hUC hc), disjoint_right.1 ha hc], mem_insert_of_mem hc⟩
+        ⟨mem_insert_of_mem hdC, by simp [hne hdC, hdσU.1], by simp [hne hdC, hdσU.2]⟩
+    ext y
+    rw [Finset.mem_sdiff]
+    constructor
+    · intro hy
+      exact ⟨hσC hy, disjoint_left.1 ha hy⟩
+    · rintro ⟨hy, hyU⟩
+      exact (mem_union.1 (hcov hy)).resolve_right hyU
+
+/-- An edge of a rooted binary tree on `C₀`, given by one of its sides `U`: `U` is a nonempty proper
+subset of `C₀` and the edge is `{U, C₀ - U}`. -/
+theorem eq_pair_of_mem_edgesOf {S : Finset (Finset X)} {C₀ : Finset X}
+    (hS : IsBinaryClusterTree univ C₀ S) {e : Finset (Finset X)} (he : e ∈ edgesOf S C₀)
+    {U : Finset X} (hU : U ∈ e) : U ⊆ C₀ ∧ U.Nonempty ∧ (C₀ \ U).Nonempty ∧ e = {U, C₀ \ U} := by
+  obtain ⟨V, hV, rfl⟩ := mem_image.1 he
+  obtain ⟨hVC, hV⟩ := mem_erase.1 hV
+  have hVsub := hS.subset V hV
+  have hVne := hS.nonempty V hV
+  have hCV : (C₀ \ V).Nonempty := by
+    obtain ⟨y, hy, hyV⟩ := not_subset.1 fun h' => hVC (Subset.antisymm hVsub h')
+    exact ⟨y, Finset.mem_sdiff.2 ⟨hy, hyV⟩⟩
+  rcases mem_insert.1 hU with rfl | hU
+  · exact ⟨hVsub, hVne, hCV, rfl⟩
+  · rw [mem_singleton] at hU
+    subst hU
+    refine ⟨sdiff_subset, hCV, ?_, ?_⟩
+    · rwa [Finset.sdiff_sdiff_eq_self hVsub]
+    · rw [Finset.sdiff_sdiff_eq_self hVsub, pair_comm]
+
+/-- Two edges of a rooted binary tree with a common side are equal. -/
+theorem eq_of_mem_edgesOf {S : Finset (Finset X)} {C₀ : Finset X}
+    (hS : IsBinaryClusterTree univ C₀ S) {e e' : Finset (Finset X)} (he : e ∈ edgesOf S C₀)
+    (he' : e' ∈ edgesOf S C₀) {U : Finset X} (hU : U ∈ e) (hU' : U ∈ e') : e = e' := by
+  rw [(eq_pair_of_mem_edgesOf hS he hU).2.2.2, (eq_pair_of_mem_edgesOf hS he' hU').2.2.2]
+
+/-- In a rooted binary tree on `C₀`, a side `σ` that is `U` or `C₀ - U` for a side `U` of an edge
+is a side of that edge. -/
+theorem mem_edge_of_eq_or_eq_sdiff {S : Finset (Finset X)} {C₀ : Finset X}
+    (hS : IsBinaryClusterTree univ C₀ S) {e : Finset (Finset X)} (he : e ∈ edgesOf S C₀)
+    {U σ : Finset X} (hU : U ∈ e) (h : σ = U ∨ σ = C₀ \ U) : σ ∈ e := by
+  rw [(eq_pair_of_mem_edgesOf hS he hU).2.2.2]
+  rcases h with rfl | rfl
+  · exact mem_insert_self _ _
+  · exact mem_insert_of_mem (mem_singleton_self _)
+
+/-- **Transfer of splits** between trees: a split on `Y` of a family whose quartet trees on `Y` a
+rooted binary tree `R₁` on `C₁ ⊇ Y` displays is a split of `R₁`. -/
+theorem HasSplitOn.transfer {R₁ R₂ : Finset (Finset X)} {C₁ Y S : Finset X}
+    (h : HasSplitOn R₂ Y S) (hR₁ : IsBinaryClusterTree univ C₁ R₁) (hY : Y ⊆ C₁)
+    (himp : ∀ s : QuartetTree X, s.taxa ⊆ Y → Displays R₂ s → Displays R₁ s) (hSY : S ⊆ Y)
+    (hS : S.Nonempty) (hS' : (Y \ S).Nonempty) : HasSplitOn R₁ Y S :=
+  exists_hasSplit_of_displays_imp hR₁ hY himp hSY hS hS' h
+
+omit [Fintype X] in
+/-- A split on `L` gives a split on `L ∪ {y}`, with `y` on one side or the other. -/
+theorem HasSplitOn.insert {A : Finset (Finset X)} {L P : Finset X} {y : X} (h : HasSplitOn A L P)
+    (hy : y ∉ L) (hP : P ⊆ L) :
+    HasSplitOn A (insert y L) P ∨ HasSplitOn A (insert y L) (insert y P) := by
+  have hyP : y ∉ P := fun h' => hy (hP h')
+  obtain ⟨D, hD, h | h⟩ := h <;> by_cases hyD : y ∈ D
+  · exact Or.inr ⟨D, hD, Or.inl (by rw [inter_insert_of_mem hyD, h])⟩
+  · exact Or.inl ⟨D, hD, Or.inl (by rw [inter_insert_of_notMem hyD, h])⟩
+  · exact Or.inl ⟨D, hD, Or.inr (by rw [inter_insert_of_mem hyD, h, insert_sdiff_of_notMem _ hyP])⟩
+  · exact Or.inr ⟨D, hD, Or.inr (by rw [inter_insert_of_notMem hyD, h, insert_sdiff_insert,
+      sdiff_insert_of_notMem hy])⟩
+
+omit [Fintype X] in
+/-- A split side on `L ⊆ L'` extends to a split side on `L'`. -/
+theorem HasSplitOn.exists_extend {A : Finset (Finset X)} {L L' P : Finset X} (h : HasSplitOn A L P)
+    (hL : L ⊆ L') (hP : P ⊆ L) : ∃ K ⊆ L', K ∩ L = P ∧ HasSplitOn A L' K := by
+  obtain ⟨D, hD, h | h⟩ := h
+  · refine ⟨D ∩ L', inter_subset_right, ?_, D, hD, Or.inl rfl⟩
+    rw [inter_assoc, inter_eq_right.2 hL, h]
+  · refine ⟨L' \ D, sdiff_subset, ?_, D, hD, Or.inr ?_⟩
+    · ext x
+      have hx := Finset.ext_iff.1 h x
+      have hLx := @hL x
+      have hPx := @hP x
+      simp only [mem_inter, Finset.mem_sdiff] at hx ⊢
+      tauto
+    · rw [sdiff_sdiff_right_self, inter_comm]
+
+omit [Fintype X] in
+/-- **Quartet trees from splits.** If every split on `L` of `T₁` with two species or more on each
+side is a split of `T₂`, then `T₂` displays the quartet trees on `L` that `T₁` displays. -/
+theorem displays_of_hasSplitOn_imp {T₁ T₂ : Finset (Finset X)} {L : Finset X}
+    (h : ∀ K ⊆ L, 2 ≤ K.card → 2 ≤ (L \ K).card → HasSplitOn T₁ L K → HasSplitOn T₂ L K)
+    {s : QuartetTree X} (hs : s.taxa ⊆ L) (hd : Displays T₁ s) : Displays T₂ s := by
+  obtain ⟨D, hD, hDs⟩ := hd
+  have h2 := s.card_of_mem hDs
+  have h2' := s.card_of_mem (s.sdiff_mem hDs)
+  have hsub : D ∩ s.taxa ⊆ D ∩ L := inter_subset_inter_left hs
+  have hsub' : s.taxa \ (D ∩ s.taxa) ⊆ L \ (D ∩ L) := by
+    intro x hx
+    simp only [Finset.mem_sdiff, mem_inter, not_and] at hx ⊢
+    exact ⟨hs hx.1, fun hxD _ => hx.2 hxD hx.1⟩
+  obtain ⟨E, hE, hE'⟩ := h (D ∩ L) inter_subset_right (h2 ▸ card_le_card hsub)
+    (h2' ▸ card_le_card hsub') ⟨D, hD, Or.inl rfl⟩
+  have htr : ∀ F : Finset X, F ∩ L ∩ s.taxa = F ∩ s.taxa := fun F => by
+    rw [inter_assoc, inter_eq_right.2 hs]
+  refine ⟨E, hE, ?_⟩
+  rcases hE' with hE' | hE'
+  · rw [← htr E, hE', htr]
+    exact hDs
+  · have : E ∩ s.taxa = s.taxa \ (D ∩ s.taxa) := by
+      rw [← htr E, hE']
+      ext x
+      have := @hs x
+      simp only [mem_inter, Finset.mem_sdiff]
+      tauto
+    rw [this]
+    exact s.sdiff_mem hDs
+
+omit [Fintype X] in
+/-- **The splits with a given trace.** In a laminar family, two split sides on `L` with the same
+trace `σ` on `C ⊆ L` are equal, unless some species of `L - C` hangs on the edge `σ | C - σ`. -/
+theorem eq_of_hasSplitOn_of_inter_eq {T : Finset (Finset X)} {L C P₁ P₂ σ : Finset X}
+    (h₁ : HasSplitOn T L P₁) (h₂ : HasSplitOn T L P₂) (hP₁ : P₁ ⊆ L) (hP₂ : P₂ ⊆ L)
+    (e₁ : P₁ ∩ C = σ) (e₂ : P₂ ∩ C = σ)
+    (hno : ∀ x ∈ L, x ∉ C →
+      ¬ (HasSplitOn T (insert x C) (insert x σ) ∧ HasSplitOn T (insert x C) σ)) (hC : C ⊆ L) :
+    P₁ = P₂ := by
+  have key : ∀ {Q₁ Q₂ : Finset X}, HasSplitOn T L Q₁ → HasSplitOn T L Q₂ → Q₁ ∩ C = σ →
+      Q₂ ∩ C = σ → ∀ x ∈ Q₁, x ∈ Q₂ ∨ x ∉ L := by
+    intro Q₁ Q₂ g₁ g₂ f₁ f₂ x hx₁
+    by_contra hx
+    rw [not_or, not_not] at hx
+    obtain ⟨hx₂, hxL⟩ := hx
+    have hxC : x ∉ C := fun h => hx₂ (mem_inter.1 (f₂ ▸ f₁ ▸ mem_inter.2 ⟨hx₁, h⟩)).1
+    have hY : insert x C ⊆ L := insert_subset hxL hC
+    have t₁ := g₁.restrict hY
+    have t₂ := g₂.restrict hY
+    rw [inter_insert_of_mem hx₁, f₁] at t₁
+    rw [inter_insert_of_notMem hx₂, f₂] at t₂
+    exact hno x hxL hxC ⟨t₁, t₂⟩
+  ext x
+  constructor
+  · intro hx
+    exact (key h₁ h₂ e₁ e₂ x hx).resolve_right fun h => h (hP₁ hx)
+  · intro hx
+    exact (key h₂ h₁ e₂ e₁ x hx).resolve_right fun h => h (hP₂ hx)
+
+/-- A split of `M` on `L` inside a part `L₁` of `L` is a split of a rooted binary tree `M'` on `L`
+displaying the quartet trees of `M` on `L₁`, when every split side of `M'` tracing it on `L₁` lies
+in `L₁`. -/
+theorem hasSplitOn_of_subset_side {M M' : Finset (Finset X)} {L L₁ K : Finset X}
+    (hM' : IsBinaryClusterTree univ L M') (hL₁ : L₁ ⊆ L)
+    (himp : ∀ s : QuartetTree X, s.taxa ⊆ L₁ → Displays M s → Displays M' s) (hK₁ : K ⊆ L₁)
+    (hK : K.Nonempty) (hK' : (L₁ \ K).Nonempty) (h : HasSplitOn M L K)
+    (hpure : ∀ K₁ ⊆ L, K₁ ∩ L₁ = K → HasSplitOn M' L K₁ → K₁ ⊆ L₁) : HasSplitOn M' L K := by
+  have h₁ := h.restrict hL₁
+  rw [inter_eq_left.2 hK₁] at h₁
+  obtain ⟨K₁, hK₁L, hK₁e, hK₁s⟩ := (h₁.transfer hM' hL₁ himp hK₁ hK hK').exists_extend hL₁ hK₁
+  have := hpure K₁ hK₁L hK₁e hK₁s
+  rwa [← inter_eq_left.2 this, hK₁e] at hK₁s
+
+/-- A split of `M` on `L = L₁ ∪ L₂` cutting `C₀ ⊆ L₁ ∩ L₂` as `σ | C₀ - σ` is a split of a rooted
+binary tree `M'` on `L` that agrees with `M` on `L₂`, when the tree `T₁` on `L₁`, which both
+display there, has no species of `L₁ - C₀` hanging on the edge `σ | C₀ - σ`. -/
+theorem hasSplitOn_of_trace_unique {M M' T₁ : Finset (Finset X)} {L L₁ L₂ C₀ K : Finset X}
+    (hL : L₁ ∪ L₂ = L) (hC₁ : C₀ ⊆ L₁) (hC₂ : C₀ ⊆ L₂) (hM' : IsBinaryClusterTree univ L M')
+    (hT₁ : IsBinaryClusterTree univ L₁ T₁)
+    (himp₂ : ∀ s : QuartetTree X, s.taxa ⊆ L₂ → Displays M s → Displays M' s)
+    (himp₁ : ∀ s : QuartetTree X, s.taxa ⊆ L₁ → Displays M s → Displays T₁ s)
+    (himp₁' : ∀ s : QuartetTree X, s.taxa ⊆ L₁ → Displays M' s → Displays T₁ s)
+    (hKL : K ⊆ L) (hσ : (K ∩ C₀).Nonempty) (hσ' : (C₀ \ K).Nonempty)
+    (hno : ∀ x ∈ L₁, x ∉ C₀ → ¬ (HasSplitOn T₁ (insert x C₀) (insert x (K ∩ C₀)) ∧
+      HasSplitOn T₁ (insert x C₀) (K ∩ C₀)))
+    (h : HasSplitOn M L K) : HasSplitOn M' L K := by
+  have hL₁ : L₁ ⊆ L := hL ▸ subset_union_left
+  have hL₂ : L₂ ⊆ L := hL ▸ subset_union_right
+  obtain ⟨c, hc⟩ := hσ'
+  obtain ⟨hcC, hcK⟩ := Finset.mem_sdiff.1 hc
+  -- the side on `L₂`, carried to `M'` and extended to `L`
+  have hne₂ : (K ∩ L₂).Nonempty := hσ.mono (inter_subset_inter_left hC₂)
+  have hne₂' : (L₂ \ (K ∩ L₂)).Nonempty :=
+    ⟨c, Finset.mem_sdiff.2 ⟨hC₂ hcC, fun h' => hcK (mem_inter.1 h').1⟩⟩
+  obtain ⟨K₂, hK₂L, hK₂e, hK₂s⟩ := ((h.restrict hL₂).transfer hM' hL₂ himp₂ inter_subset_right
+    hne₂ hne₂').exists_extend hL₂ inter_subset_right
+  -- both traces on `L₁` are splits of `T₁` tracing `σ` on `C₀`
+  have htr : ∀ F : Finset X, F ∩ L₂ ∩ C₀ = F ∩ C₀ := fun F => by
+    rw [inter_assoc, inter_eq_right.2 hC₂]
+  have htr₁ : ∀ F : Finset X, F ∩ L₁ ∩ C₀ = F ∩ C₀ := fun F => by
+    rw [inter_assoc, inter_eq_right.2 hC₁]
+  have hσ₂ : K₂ ∩ C₀ = K ∩ C₀ := by rw [← htr K₂, hK₂e, htr]
+  have hne₁ : ∀ F : Finset X, F ∩ C₀ = K ∩ C₀ → (F ∩ L₁).Nonempty ∧ (L₁ \ (F ∩ L₁)).Nonempty :=
+    fun F hF => ⟨(hF ▸ hσ).mono (inter_subset_inter_left hC₁),
+      ⟨c, Finset.mem_sdiff.2 ⟨hC₁ hcC, fun h' =>
+        hcK (mem_inter.1 (hF ▸ mem_inter.2 ⟨(mem_inter.1 h').1, hcC⟩ : c ∈ K ∩ C₀)).1⟩⟩⟩
+  have hA₁ := (h.restrict hL₁).transfer hT₁ Subset.rfl himp₁ inter_subset_right
+    (hne₁ K rfl).1 (hne₁ K rfl).2
+  have hA₂ := (hK₂s.restrict hL₁).transfer hT₁ Subset.rfl himp₁' inter_subset_right
+    (hne₁ K₂ hσ₂).1 (hne₁ K₂ hσ₂).2
+  have heq := eq_of_hasSplitOn_of_inter_eq hA₁ hA₂ inter_subset_right inter_subset_right
+    (htr₁ K) (by rw [htr₁, hσ₂]) hno hC₁
+  have hK₂K : K₂ = K := by
+    ext z
+    constructor
+    · intro hz
+      rcases mem_union.1 (hL ▸ hK₂L hz : z ∈ L₁ ∪ L₂) with h' | h'
+      · exact (mem_inter.1 (heq ▸ mem_inter.2 ⟨hz, h'⟩ : z ∈ K ∩ L₁)).1
+      · exact (mem_inter.1 (hK₂e ▸ mem_inter.2 ⟨hz, h'⟩ : z ∈ K ∩ L₂)).1
+    · intro hz
+      rcases mem_union.1 (hL ▸ hKL hz : z ∈ L₁ ∪ L₂) with h' | h'
+      · exact (mem_inter.1 (heq.symm ▸ mem_inter.2 ⟨hz, h'⟩ : z ∈ K₂ ∩ L₁)).1
+      · exact (mem_inter.1 (hK₂e.symm ▸ mem_inter.2 ⟨hz, h'⟩ : z ∈ K₂ ∩ L₂)).1
+  rwa [hK₂K] at hK₂s
+
+/-! ### Existence of the merge -/
+
+/-- **Every new species hangs on an edge.** In a rooted binary tree on `L_B ⊇ Z ∪ {y}`, with
+`y ∉ Z` and `|Z| ≥ 2`, the species `y` hangs on an edge `P | Z - P` of the tree restricted to `Z`:
+the tree has the splits `P` and `P ∪ {y}` on `Z ∪ {y}`. -/
+theorem exists_hasSplitOn_insert {B : Finset (Finset X)} {LB Z : Finset X} {y : X}
+    (hB : IsBinaryClusterTree univ LB B) (hZ : insert y Z ⊆ LB) (hy : y ∉ Z) (hZ2 : 2 ≤ Z.card) :
+    ∃ P ⊆ Z, P.Nonempty ∧ (Z \ P).Nonempty ∧ HasSplitOn B (insert y Z) P ∧
+      HasSplitOn B (insert y Z) (insert y P) := by
+  have hcard : (insert y Z).card = Z.card + 1 := card_insert_of_notMem hy
+  obtain ⟨D, hDF, hmin⟩ := (B.filter fun D => y ∈ D ∧ 2 ≤ (D ∩ insert y Z).card).exists_min_image
+    (fun D => (D ∩ insert y Z).card) ⟨LB, mem_filter.2 ⟨hB.self_mem, hZ (mem_insert_self y Z), by
+      rw [inter_eq_right.2 hZ]; omega⟩⟩
+  obtain ⟨hD, hyD, hD2⟩ := mem_filter.1 hDF
+  obtain ⟨D₁, h₁, D₂, h₂, hne₁, hne₂, hdisj, hun⟩ :=
+    exists_split_of_isBinaryClusterTree hB (insert y Z) D hD hD2
+  -- the child containing `y` meets `Z ∪ {y}` in `y` alone
+  have key : ∀ E₁ ∈ B, ∀ E₂ ∈ B, (E₂ ∩ insert y Z).Nonempty →
+      Disjoint (E₁ ∩ insert y Z) (E₂ ∩ insert y Z) →
+      E₁ ∩ insert y Z ∪ E₂ ∩ insert y Z = D ∩ insert y Z → y ∈ E₁ →
+      ∃ P ⊆ Z, P.Nonempty ∧ (Z \ P).Nonempty ∧ HasSplitOn B (insert y Z) P ∧
+        HasSplitOn B (insert y Z) (insert y P) := by
+    intro E₁ hE₁ E₂ hE₂ hne hd hu hyE₁
+    have hyE₁' : y ∈ E₁ ∩ insert y Z := mem_inter.2 ⟨hyE₁, mem_insert_self y Z⟩
+    have hE₁y : E₁ ∩ insert y Z = {y} := by
+      by_contra hne'
+      have h2 : 2 ≤ (E₁ ∩ insert y Z).card := by
+        have := card_pos.2 ⟨y, hyE₁'⟩
+        have : (E₁ ∩ insert y Z).card ≠ 1 := fun h1 => by
+          obtain ⟨a, ha⟩ := card_eq_one.1 h1
+          rw [ha, mem_singleton] at hyE₁'
+          exact hne' (hyE₁' ▸ ha)
+        omega
+      have hlt : (E₁ ∩ insert y Z).card < (D ∩ insert y Z).card := by
+        rw [← hu, card_union_of_disjoint hd]
+        have := card_pos.2 hne
+        omega
+      exact absurd (hmin E₁ (mem_filter.2 ⟨hE₁, hyE₁, h2⟩)) (not_le.2 hlt)
+    have hyP₀ : y ∉ E₂ ∩ insert y Z := fun h => disjoint_left.1 hd hyE₁' h
+    have hP₀Z : E₂ ∩ insert y Z ⊆ Z := fun z hz => by
+      rcases mem_insert.1 (mem_inter.1 hz).2 with rfl | h
+      · exact absurd hz hyP₀
+      · exact h
+    have hDP₀ : D ∩ insert y Z = insert y (E₂ ∩ insert y Z) := by
+      rw [← hu, hE₁y]
+      exact (insert_eq y _).symm
+    by_cases hP₀' : (Z \ (E₂ ∩ insert y Z)).Nonempty
+    · exact ⟨E₂ ∩ insert y Z, hP₀Z, hne, hP₀', ⟨E₂, hE₂, Or.inl rfl⟩, ⟨D, hD, Or.inl hDP₀⟩⟩
+    · -- `y` above the root of the tree on `Z`: the edge between the two children of the root
+      rw [not_nonempty_iff_eq_empty, sdiff_eq_empty_iff_subset] at hP₀'
+      have hP₀eq : E₂ ∩ insert y Z = Z := Subset.antisymm hP₀Z hP₀'
+      obtain ⟨F₁, hF₁, F₂, hF₂, hn₁, hn₂, hd', hu'⟩ :=
+        exists_split_of_isBinaryClusterTree hB (insert y Z) E₂ hE₂ (by rw [hP₀eq]; exact hZ2)
+      rw [hP₀eq] at hu'
+      have hmem : ∀ z, z ∈ Z ↔ z ∈ F₁ ∩ insert y Z ∨ z ∈ F₂ ∩ insert y Z := fun z => by
+        rw [← mem_union, hu']
+      have hF₁Z : F₁ ∩ insert y Z ⊆ Z := fun z hz => (hmem z).2 (Or.inl hz)
+      have hF₂Z : F₂ ∩ insert y Z = Z \ (F₁ ∩ insert y Z) := by
+        ext z
+        rw [Finset.mem_sdiff]
+        constructor
+        · intro hz
+          exact ⟨(hmem z).2 (Or.inr hz), fun h => disjoint_left.1 hd' h hz⟩
+        · rintro ⟨hz, hz'⟩
+          exact ((hmem z).1 hz).resolve_left hz'
+      refine ⟨F₁ ∩ insert y Z, hF₁Z, hn₁, hF₂Z ▸ hn₂, ⟨F₁, hF₁, Or.inl rfl⟩, ⟨F₂, hF₂, Or.inr ?_⟩⟩
+      rw [hF₂Z, insert_sdiff_insert, sdiff_insert_of_notMem hy]
+  have hyu : y ∈ D₁ ∩ insert y Z ∪ D₂ ∩ insert y Z :=
+    hun ▸ mem_inter.2 ⟨hyD, mem_insert_self y Z⟩
+  rcases mem_union.1 hyu with h | h
+  · exact key D₁ h₁ D₂ h₂ hne₂ hdisj hun (mem_inter.1 h).1
+  · exact key D₂ h₂ D₁ h₁ hne₁ hdisj.symm (by rw [union_comm]; exact hun) (mem_inter.1 h).1
+
+omit [Fintype X] in
+/-- **The side of a new species.** In a laminar family where the species `y ∉ Z` hangs on the edge
+`P | Z - P` (the splits `P` and `P ∪ {y}` on `Z ∪ {y}`), for every other split `Q | Z - Q` of `Z`
+the side of `Q` taking `y` is the one containing `P` or `Z - P`. -/
+theorem side_of_hasSplitOn {T : Finset (Finset X)}
+    (hlam : ∀ U ∈ T, ∀ V ∈ T, U ⊆ V ∨ V ⊆ U ∨ Disjoint U V) {Z P Q : Finset X} {y : X}
+    (hy : y ∉ Z) (hPZ : P ⊆ Z) (hQZ : Q ⊆ Z) (hP : P.Nonempty) (hP' : (Z \ P).Nonempty)
+    (hQ : Q.Nonempty) (hQ' : (Z \ Q).Nonempty) (hQP : Q ≠ P) (hQP' : Q ≠ Z \ P)
+    (a : HasSplitOn T (insert y Z) P) (b : HasSplitOn T (insert y Z) (insert y P)) :
+    (HasSplitOn T (insert y Z) (insert y Q) → P ⊆ Q ∨ Z \ P ⊆ Q) ∧
+      (HasSplitOn T (insert y Z) Q → ¬ (P ⊆ Q ∨ Z \ P ⊆ Q)) := by
+  have hyP : y ∉ P := fun h => hy (hPZ h)
+  have hyQ : y ∉ Q := fun h => hy (hQZ h)
+  have sP : P ⊆ insert y Z := hPZ.trans (subset_insert y Z)
+  have sQ : Q ⊆ insert y Z := hQZ.trans (subset_insert y Z)
+  have sP' : insert y P ⊆ insert y Z := insert_subset_insert y hPZ
+  have sQ' : insert y Q ⊆ insert y Z := insert_subset_insert y hQZ
+  have hne : ∀ {z}, z ∈ Z → z ≠ y := fun hz h => hy (h ▸ hz)
+  constructor
+  · intro c
+    by_contra hcon
+    rw [not_or] at hcon
+    obtain ⟨p, hpP, hpQ⟩ := not_subset.1 hcon.1
+    obtain ⟨z, hzP, hzQ⟩ := not_subset.1 hcon.2
+    obtain ⟨hzZ, hzP'⟩ := Finset.mem_sdiff.1 hzP
+    have hQP'' : Q ⊆ P := by
+      intro q hq
+      by_contra hqP
+      exact not_four_of_hasSplitOn hlam c b sQ' sP' (a := y) (b := q) (c := p) (d := z)
+        ⟨mem_insert_self _ _, mem_insert_self _ _⟩
+        ⟨mem_insert_of_mem hq, by simp [hne (hQZ hq), hqP]⟩
+        ⟨by simp [hne (hPZ hpP), hpQ], mem_insert_of_mem hpP⟩
+        ⟨mem_insert_of_mem hzZ, by simp [hne hzZ, hzQ], by simp [hne hzZ, hzP']⟩
+    obtain ⟨q, hq⟩ := hQ
+    exact not_four_of_hasSplitOn hlam c a sQ' sP (a := q) (b := y) (c := p) (d := z)
+      ⟨mem_insert_of_mem hq, hQP'' hq⟩ ⟨mem_insert_self _ _, hyP⟩
+      ⟨by simp [hne (hPZ hpP), hpQ], hpP⟩ ⟨mem_insert_of_mem hzZ, by simp [hne hzZ, hzQ], hzP'⟩
+  · intro c hside
+    rcases hside with hPQ | hPQ
+    · obtain ⟨q, hqQ, hqP⟩ := not_subset.1 fun h => hQP (Subset.antisymm h hPQ)
+      obtain ⟨p, hp⟩ := hP
+      obtain ⟨z, hz⟩ := hQ'
+      obtain ⟨hzZ, hzQ⟩ := Finset.mem_sdiff.1 hz
+      have hzP : z ∉ P := fun h => hzQ (hPQ h)
+      exact not_four_of_hasSplitOn hlam c b sQ sP' (a := p) (b := q) (c := y) (d := z)
+        ⟨hPQ hp, mem_insert_of_mem hp⟩ ⟨hqQ, by simp [hne (hQZ hqQ), hqP]⟩
+        ⟨hyQ, mem_insert_self _ _⟩
+        ⟨mem_insert_of_mem hzZ, hzQ, by simp [hne hzZ, hzP]⟩
+    · obtain ⟨a', ha'Q, ha'P⟩ : ∃ a ∈ Q, a ∈ P := by
+        by_contra hcon
+        push Not at hcon
+        exact hQP' (Subset.antisymm (fun q hq => Finset.mem_sdiff.2 ⟨hQZ hq, hcon q hq⟩) hPQ)
+      obtain ⟨b', hb'⟩ := hP'
+      obtain ⟨c', hc'⟩ := hQ'
+      obtain ⟨hc'Z, hc'Q⟩ := Finset.mem_sdiff.1 hc'
+      have hc'P : c' ∈ P := by
+        by_contra h
+        exact hc'Q (hPQ (Finset.mem_sdiff.2 ⟨hc'Z, h⟩))
+      exact not_four_of_hasSplitOn hlam c a sQ sP (a := a') (b := b') (c := c') (d := y)
+        ⟨ha'Q, ha'P⟩ ⟨hPQ hb', (Finset.mem_sdiff.1 hb').2⟩ ⟨hc'Q, hc'P⟩
+        ⟨mem_insert_self _ _, hyQ, hyP⟩
+
+/-- **Placing a species on the same edge** (one direction). Let `T₁` and `T₂` agree on `Z`, with
+`T₂` a rooted binary tree, and let the species `y ∉ Z` hang in both on the same edge `P | Z - P`.
+Every split of `T₁` on `Z ∪ {y}` cutting `Z` is a split of `T₂`. -/
+theorem hasSplitOn_of_attach {T₁ T₂ : Finset (Finset X)} {C₂ Z P₁ P₂ Q' : Finset X} {y : X}
+    (hlam₁ : ∀ U ∈ T₁, ∀ V ∈ T₁, U ⊆ V ∨ V ⊆ U ∨ Disjoint U V)
+    (h₂ : IsBinaryClusterTree univ C₂ T₂) (hZ₂ : insert y Z ⊆ C₂) (hy : y ∉ Z)
+    (himp : ∀ s : QuartetTree X, s.taxa ⊆ Z → Displays T₁ s → Displays T₂ s)
+    (hP₁ : P₁ ⊆ Z) (hP₁ne : P₁.Nonempty) (hP₁ne' : (Z \ P₁).Nonempty) (hP : P₂ = P₁ ∨ P₂ = Z \ P₁)
+    (a₁ : HasSplitOn T₁ (insert y Z) P₁) (b₁ : HasSplitOn T₁ (insert y Z) (insert y P₁))
+    (a₂ : HasSplitOn T₂ (insert y Z) P₂) (b₂ : HasSplitOn T₂ (insert y Z) (insert y P₂))
+    (hQ'Z : Q' ⊆ insert y Z) (hQ : (Q' ∩ Z).Nonempty) (hQ' : (Z \ Q').Nonempty)
+    (h : HasSplitOn T₁ (insert y Z) Q') : HasSplitOn T₂ (insert y Z) Q' := by
+  have hZ : Z ⊆ insert y Z := subset_insert y Z
+  have hQZ : Q' ∩ Z ⊆ Z := inter_subset_right
+  have hZQ : Z \ (Q' ∩ Z) = Z \ Q' := by
+    ext z
+    simp only [Finset.mem_sdiff, mem_inter]
+    tauto
+  have hQ'eq : Q' = Q' ∩ Z ∨ Q' = insert y (Q' ∩ Z) := by
+    by_cases hyQ : y ∈ Q'
+    · right
+      ext z
+      simp only [mem_insert, mem_inter]
+      constructor
+      · intro hz
+        rcases mem_insert.1 (hQ'Z hz) with rfl | h'
+        · exact Or.inl rfl
+        · exact Or.inr ⟨hz, h'⟩
+      · rintro (rfl | ⟨hz, -⟩)
+        · exact hyQ
+        · exact hz
+    · left
+      ext z
+      simp only [mem_inter]
+      constructor
+      · intro hz
+        rcases mem_insert.1 (hQ'Z hz) with rfl | h'
+        · exact absurd hz hyQ
+        · exact ⟨hz, h'⟩
+      · exact fun h' => h'.1
+  have hlift := ((h.restrict hZ).transfer h₂ (hZ.trans hZ₂) himp hQZ hQ (hZQ ▸ hQ')).insert hy hQZ
+  have hP₂ : P₂ ⊆ Z ∧ P₂.Nonempty ∧ (Z \ P₂).Nonempty := by
+    rcases hP with rfl | rfl
+    · exact ⟨hP₁, hP₁ne, hP₁ne'⟩
+    · exact ⟨sdiff_subset, hP₁ne', by rwa [Finset.sdiff_sdiff_eq_self hP₁]⟩
+  -- the four splits of the edge of `y` in `T₂`
+  have hyP₂ : y ∉ P₂ := fun h' => hy (hP₂.1 h')
+  have c₂ : HasSplitOn T₂ (insert y Z) (Z \ P₂) := by
+    rw [← sdiff_insert_of_notMem hy, ← insert_sdiff_insert, hasSplitOn_sdiff_iff
+      (insert_subset_insert y hP₂.1)]
+    exact b₂
+  have d₂ : HasSplitOn T₂ (insert y Z) (insert y (Z \ P₂)) := by
+    rw [← insert_sdiff_of_notMem _ hyP₂, hasSplitOn_sdiff_iff (hP₂.1.trans hZ)]
+    exact a₂
+  by_cases hQP : Q' ∩ Z = P₂ ∨ Q' ∩ Z = Z \ P₂
+  · rcases hQ'eq with h' | h' <;> rw [h'] <;> rcases hQP with h'' | h'' <;> rw [h'']
+    exacts [a₂, c₂, b₂, d₂]
+  push Not at hQP
+  have hside : (P₁ ⊆ Q' ∩ Z ∨ Z \ P₁ ⊆ Q' ∩ Z) ↔ (P₂ ⊆ Q' ∩ Z ∨ Z \ P₂ ⊆ Q' ∩ Z) := by
+    rcases hP with rfl | rfl
+    · rfl
+    · rw [Finset.sdiff_sdiff_eq_self hP₁]
+      exact or_comm
+  have hQP₁ : Q' ∩ Z ≠ P₁ ∧ Q' ∩ Z ≠ Z \ P₁ := by
+    rcases hP with rfl | rfl
+    · exact hQP
+    · rw [Finset.sdiff_sdiff_eq_self hP₁] at hQP
+      exact ⟨hQP.2, hQP.1⟩
+  have s₁ := side_of_hasSplitOn hlam₁ hy hP₁ hQZ hP₁ne hP₁ne' hQ (hZQ ▸ hQ') hQP₁.1 hQP₁.2 a₁ b₁
+  have s₂ := side_of_hasSplitOn h₂.laminar hy hP₂.1 hQZ hP₂.2.1 hP₂.2.2 hQ (hZQ ▸ hQ') hQP.1
+    hQP.2 a₂ b₂
+  rcases hQ'eq with h' | h' <;> rw [h'] at h ⊢
+  · rcases hlift with h'' | h''
+    · exact h''
+    · exact absurd (hside.2 (s₂.1 h'')) (s₁.2 h)
+  · rcases hlift with h'' | h''
+    · exact absurd (hside.1 (s₁.1 h)) (s₂.2 h'')
+    · exact h''
+
+/-- **Placing a species on the same edge.** Two rooted binary trees that agree on `Z`, in which the
+species `y ∉ Z` hangs on the same edge `P | Z - P`, agree on `Z ∪ {y}`. -/
+theorem agrees_of_attach {T₁ T₂ : Finset (Finset X)} {C₁ C₂ Z P₁ P₂ : Finset X} {y : X}
+    (h₁ : IsBinaryClusterTree univ C₁ T₁) (h₂ : IsBinaryClusterTree univ C₂ T₂)
+    (hZ₁ : insert y Z ⊆ C₁) (hZ₂ : insert y Z ⊆ C₂) (hy : y ∉ Z)
+    (hagr : ∀ s : QuartetTree X, s.taxa ⊆ Z → (Displays T₁ s ↔ Displays T₂ s))
+    (hP₁ : P₁ ⊆ Z) (hP₁ne : P₁.Nonempty) (hP₁ne' : (Z \ P₁).Nonempty) (hP : P₂ = P₁ ∨ P₂ = Z \ P₁)
+    (a₁ : HasSplitOn T₁ (insert y Z) P₁) (b₁ : HasSplitOn T₁ (insert y Z) (insert y P₁))
+    (a₂ : HasSplitOn T₂ (insert y Z) P₂) (b₂ : HasSplitOn T₂ (insert y Z) (insert y P₂)) :
+    ∀ s : QuartetTree X, s.taxa ⊆ insert y Z → (Displays T₁ s ↔ Displays T₂ s) := by
+  have hP₂ : P₂ ⊆ Z ∧ P₂.Nonempty ∧ (Z \ P₂).Nonempty ∧ (P₁ = P₂ ∨ P₁ = Z \ P₂) := by
+    rcases hP with rfl | rfl
+    · exact ⟨hP₁, hP₁ne, hP₁ne', Or.inl rfl⟩
+    · exact ⟨sdiff_subset, hP₁ne', by rwa [Finset.sdiff_sdiff_eq_self hP₁],
+        Or.inr (Finset.sdiff_sdiff_eq_self hP₁).symm⟩
+  have hcard : ∀ K ⊆ insert y Z, 2 ≤ K.card → 2 ≤ (insert y Z \ K).card →
+      (K ∩ Z).Nonempty ∧ (Z \ K).Nonempty := by
+    intro K hK h2 h2'
+    obtain ⟨a, ha, b, hb, hab⟩ := one_lt_card.1 (by omega : 1 < K.card)
+    obtain ⟨c, hc, d, hd, hcd⟩ := one_lt_card.1 (by omega : 1 < (insert y Z \ K).card)
+    constructor
+    · by_cases hay : a = y
+      · subst hay
+        exact ⟨b, mem_inter.2 ⟨hb, (mem_insert.1 (hK hb)).resolve_left (Ne.symm hab)⟩⟩
+      · exact ⟨a, mem_inter.2 ⟨ha, (mem_insert.1 (hK ha)).resolve_left hay⟩⟩
+    · obtain ⟨hc₁, hc₂⟩ := Finset.mem_sdiff.1 hc
+      obtain ⟨hd₁, hd₂⟩ := Finset.mem_sdiff.1 hd
+      by_cases hcy : c = y
+      · subst hcy
+        exact ⟨d, Finset.mem_sdiff.2 ⟨(mem_insert.1 hd₁).resolve_left (Ne.symm hcd), hd₂⟩⟩
+      · exact ⟨c, Finset.mem_sdiff.2 ⟨(mem_insert.1 hc₁).resolve_left hcy, hc₂⟩⟩
+  intro s hs
+  constructor
+  · exact displays_of_hasSplitOn_imp (fun K hK h2 h2' h => hasSplitOn_of_attach h₁.laminar h₂ hZ₂
+      hy (fun s hs => (hagr s hs).1) hP₁ hP₁ne hP₁ne' hP a₁ b₁ a₂ b₂ hK (hcard K hK h2 h2').1
+      (hcard K hK h2 h2').2 h) hs
+  · exact displays_of_hasSplitOn_imp (fun K hK h2 h2' h => hasSplitOn_of_attach h₂.laminar h₁ hZ₁
+      hy (fun s hs => (hagr s hs).2) hP₂.1 hP₂.2.1 hP₂.2.2.1 hP₂.2.2.2 a₂ b₂ a₁ b₁ hK
+      (hcard K hK h2 h2').1 (hcard K hK h2 h2').2 h) hs
+
+omit [Fintype X] in
+/-- Placing a species changes no quartet tree on the other species. -/
+theorem displays_place_iff {R : Finset (Finset X)} {V : Finset X} {y : X} (hV : V ∈ R)
+    {s : QuartetTree X} (hy : y ∉ s.taxa) : Displays (place R V y) s ↔ Displays R s := by
+  have htr : ∀ F : Finset X, insert y F ∩ s.taxa = F ∩ s.taxa := fun F => insert_inter_of_notMem hy
+  constructor
+  · rintro ⟨K, hK, hKs⟩
+    rcases mem_place_iff.1 hK with hKe | hKe | ⟨W, hW, ⟨-, hKe⟩ | ⟨-, hKe⟩⟩ <;> rw [hKe] at hKs
+    · exfalso
+      rw [singleton_inter_of_notMem hy] at hKs
+      have := s.card_of_mem hKs
+      simp at this
+    · exact ⟨V, hV, hKs⟩
+    · exact ⟨W, hW, by rwa [htr] at hKs⟩
+    · exact ⟨W, hW, hKs⟩
+  · rintro ⟨W, hW, hWs⟩
+    by_cases hVW : V ⊆ W
+    · exact ⟨insert y W, insert_mem_place y hW hVW, by rwa [htr]⟩
+    · exact ⟨W, mem_place_of_not_subset y hW hVW, hWs⟩
+
+/-- **Existence of the merge** (proof of `dac:merge`): two rooted binary trees displaying the same
+quartet trees on their common species (at least two) have a merge, obtained by placing the species
+of the second missing from the first one at a time, each on its edge. -/
+theorem exists_isMergeOf {A B : Finset (Finset X)} {LA LB : Finset X}
+    (hA : IsBinaryClusterTree univ LA A) (hB : IsBinaryClusterTree univ LB B)
+    (hC₀ : 2 ≤ (LA ∩ LB).card)
+    (hAB : ∀ s : QuartetTree X, s.taxa ⊆ LA ∩ LB → (Displays A s ↔ Displays B s)) :
+    ∃ M, IsMergeOf M A LA B LB := by
+  suffices h : ∀ D ⊆ LB \ LA, ∃ M, IsBinaryClusterTree univ (LA ∪ D) M ∧ Agrees M LA A ∧
+      Agrees M (LA ∩ LB ∪ D) B by
+    obtain ⟨M, h1, h2, h3⟩ := h (LB \ LA) Subset.rfl
+    refine ⟨M, ?_, h2, ?_⟩
+    · rwa [union_sdiff_self_eq_union] at h1
+    · have : LA ∩ LB ∪ LB \ LA = LB := by
+        ext z
+        simp only [mem_union, mem_inter, Finset.mem_sdiff]
+        tauto
+      rwa [this] at h3
+  intro D
+  induction D using Finset.induction_on with
+  | empty =>
+    intro _
+    refine ⟨A, by rwa [union_empty], fun s _ => Iff.rfl, ?_⟩
+    rw [union_empty]
+    exact hAB
+  | insert y D hyD ih =>
+    intro hD
+    obtain ⟨hyB, hyA⟩ := Finset.mem_sdiff.1 (hD (mem_insert_self y D))
+    obtain ⟨M, hM, hMA, hMB⟩ := ih ((subset_insert y D).trans hD)
+    have hDB : D ⊆ LB := fun z hz => (Finset.mem_sdiff.1 (hD (mem_insert_of_mem hz))).1
+    have hyZ : y ∉ LA ∩ LB ∪ D := by simp [hyA, hyD]
+    have hyY : y ∉ LA ∪ D := by simp [hyA, hyD]
+    have hZY : LA ∩ LB ∪ D ⊆ LA ∪ D := union_subset_union inter_subset_left Subset.rfl
+    have hZ'B : insert y (LA ∩ LB ∪ D) ⊆ LB :=
+      insert_subset hyB (union_subset inter_subset_right hDB)
+    have hZ2 : 2 ≤ (LA ∩ LB ∪ D).card := hC₀.trans (card_le_card subset_union_left)
+    obtain ⟨P, hPZ, hPne, hPne', hB₁, hB₂⟩ := exists_hasSplitOn_insert hB hZ'B hyZ hZ2
+    have hBZ : HasSplitOn B (LA ∩ LB ∪ D) P := by
+      have := hB₁.restrict (subset_insert y _)
+      rwa [inter_eq_left.2 hPZ] at this
+    obtain ⟨V, hV, hVZ⟩ := hBZ.transfer hM hZY (fun s hs hd => (hMB s hs).2 hd) hPZ hPne hPne'
+    have hyV : y ∉ V := fun h => hyY (hM.subset V hV h)
+    have hM' := isBinaryClusterTree_place_insert hM hV hyY
+    have hVZ' : (V ∩ (LA ∩ LB ∪ D)).Nonempty ∧ ((LA ∩ LB ∪ D) \ (V ∩ (LA ∩ LB ∪ D))).Nonempty ∧
+        (P = V ∩ (LA ∩ LB ∪ D) ∨ P = (LA ∩ LB ∪ D) \ (V ∩ (LA ∩ LB ∪ D))) := by
+      rcases hVZ with h | h <;> rw [h]
+      · exact ⟨hPne, hPne', Or.inl rfl⟩
+      · rw [Finset.sdiff_sdiff_eq_self hPZ]
+        exact ⟨hPne', hPne, Or.inr rfl⟩
+    refine ⟨place M V y, by rwa [union_insert], fun s hs => ?_, ?_⟩
+    · rw [displays_place_iff hV (fun h => hyA (hs h))]
+      exact hMA s hs
+    · rw [union_insert]
+      exact agrees_of_attach hM' hB (insert_subset_insert y hZY) hZ'B hyZ
+        (fun s hs => by rw [displays_place_iff hV (fun h => hyZ (hs h))]; exact hMB s hs)
+        inter_subset_right hVZ'.1 hVZ'.2.1 hVZ'.2.2
+        ⟨V, self_mem_place M V y, Or.inl (by rw [inter_insert_of_notMem hyV])⟩
+        ⟨insert y V, insert_mem_place y hV Subset.rfl, Or.inl (insert_inter_distrib _ _ _).symm⟩
+        hB₁ hB₂
+
+section MergeUnique
+
+variable {S A B : Finset (Finset X)} {C₀ LA LB : Finset X} {e : Finset (Finset X)}
+
+/-- **The species off the backbone** (proof of `dac:merge`). In a merge `M` of trees `A` and `B` as
+in `exists_merge`, no split side of `M` missing `C₀` holds a species of `A` and a species of `B`:
+they hang on different edges of the backbone. -/
+theorem false_of_isMergeOf_of_disjoint (hS : IsBinaryClusterTree univ C₀ S)
+    (hB : IsBinaryClusterTree univ LB B) (hAB : LA ∩ LB = C₀) (he : e ∈ edgesOf S C₀)
+    (hAe : ∀ x ∈ LA \ C₀, AttachesOn A C₀ x e)
+    (hBe : ∀ x ∈ LB \ C₀, ∃ e' ∈ edgesOf S C₀, e' ≠ e ∧ AttachesOn B C₀ x e')
+    {M : Finset (Finset X)} (hM : IsMergeOf M A LA B LB) {K : Finset X}
+    (hK : HasSplitOn M (LA ∪ LB) K) (hKC : Disjoint K C₀) {x y : X} (hxK : x ∈ K) (hyK : y ∈ K)
+    (hx : x ∈ LA) (hy : y ∈ LB) : False := by
+  have hxC : x ∉ C₀ := disjoint_left.1 hKC hxK
+  have hyC : y ∉ C₀ := disjoint_left.1 hKC hyK
+  have hCA : C₀ ⊆ LA := hAB ▸ inter_subset_left
+  have hCB : C₀ ⊆ LB := hAB ▸ inter_subset_right
+  have hyA : y ∉ LA := fun h => hyC (hAB ▸ mem_inter.2 ⟨h, hy⟩)
+  have hxy : x ≠ y := fun h => hyA (h ▸ hx)
+  obtain ⟨hMb, hMA, hMB⟩ := hM
+  have hlam := hMb.laminar
+  -- the edge of `x` in `A`, and in `M`
+  obtain ⟨U, hUe, hA₁, hA₂⟩ := hAe x (Finset.mem_sdiff.2 ⟨hx, hxC⟩)
+  obtain ⟨hUC, ⟨u, hu⟩, ⟨w, hw⟩, -⟩ := eq_pair_of_mem_edgesOf hS he hUe
+  obtain ⟨hwC, hwU⟩ := Finset.mem_sdiff.1 hw
+  have huC := hUC hu
+  have hxU : x ∉ U := fun h => hxC (hUC h)
+  have hyU : y ∉ U := fun h => hyC (hUC h)
+  have hne : ∀ {z}, z ∈ C₀ → z ≠ x ∧ z ≠ y :=
+    fun hz => ⟨fun h => hxC (h ▸ hz), fun h => hyC (h ▸ hz)⟩
+  have hXA : insert x C₀ ⊆ LA := insert_subset hx hCA
+  have hXL : insert x C₀ ⊆ LA ∪ LB := hXA.trans subset_union_left
+  have himpA : ∀ s : QuartetTree X, s.taxa ⊆ insert x C₀ → Displays A s → Displays M s :=
+    fun s hs hd => (hMA s (hs.trans hXA)).2 hd
+  have hM₁ := hA₁.transfer hMb hXL himpA (insert_subset_insert x hUC) (insert_nonempty _ _)
+    (by rw [insert_sdiff_insert, sdiff_insert_of_notMem hxC]; exact ⟨w, hw⟩)
+  have hM₂ := hA₂.transfer hMb hXL himpA (hUC.trans (subset_insert _ _)) ⟨u, hu⟩
+    ⟨x, Finset.mem_sdiff.2 ⟨mem_insert_self _ _, hxU⟩⟩
+  -- the split `{x, y}` on `C₀ ∪ {x, y}`
+  have hyX : y ∉ insert x C₀ := by
+    rw [mem_insert, not_or]
+    exact ⟨Ne.symm hxy, hyC⟩
+  have hYL : insert y (insert x C₀) ⊆ LA ∪ LB := insert_subset (mem_union_right _ hy) hXL
+  have hK₀ : HasSplitOn M (insert y (insert x C₀)) {x, y} := by
+    have := hK.restrict hYL
+    convert this using 1
+    ext z
+    simp only [mem_insert, mem_singleton, mem_inter]
+    constructor
+    · rintro (rfl | rfl)
+      · exact ⟨hxK, Or.inr (Or.inl rfl)⟩
+      · exact ⟨hyK, Or.inl rfl⟩
+    · rintro ⟨hzK, rfl | rfl | hz⟩
+      · exact Or.inr rfl
+      · exact Or.inl rfl
+      · exact absurd hz (disjoint_left.1 hKC hzK)
+  have hxyY : ({x, y} : Finset X) ⊆ insert y (insert x C₀) := by
+    intro z hz
+    simp only [mem_insert, mem_singleton] at hz ⊢
+    tauto
+  have hUY : U ⊆ insert y (insert x C₀) :=
+    hUC.trans ((subset_insert x C₀).trans (subset_insert y _))
+  -- `y` is on the side of `x` in both splits of the edge of `x`
+  have hM₁' : HasSplitOn M (insert y (insert x C₀)) (insert y (insert x U)) := by
+    rcases hM₁.insert hyX (insert_subset_insert x hUC) with h | h
+    · exfalso
+      exact not_four_of_hasSplitOn hlam hK₀ h hxyY (insert_subset (by simp) hUY)
+        (a := x) (b := y) (c := u) (d := w) ⟨by simp, by simp⟩
+        ⟨by simp, by simp [Ne.symm hxy, hyU]⟩ ⟨by simp [hne huC], by simp [hu]⟩
+        ⟨by simp [hwC], by simp [hne hwC], by simp [hne hwC, hwU]⟩
+    · exact h
+  have hM₂' : HasSplitOn M (insert y (insert x C₀)) U := by
+    rcases hM₂.insert hyX (hUC.trans (subset_insert _ _)) with h | h
+    · exact h
+    · exfalso
+      exact not_four_of_hasSplitOn hlam hK₀ h hxyY (insert_subset (by simp) hUY)
+        (a := y) (b := x) (c := u) (d := w) ⟨by simp, by simp⟩
+        ⟨by simp, by simp [hxy, hxU]⟩ ⟨by simp [hne huC], by simp [hu]⟩
+        ⟨by simp [hwC], by simp [hne hwC], by simp [hne hwC, hwU]⟩
+  -- so `y` hangs on the edge of `x`, in `M` and in `B`
+  have hYC : insert y C₀ ⊆ insert y (insert x C₀) := insert_subset_insert y (subset_insert x C₀)
+  have hB₁ := hM₁'.restrict hYC
+  have hB₂ := hM₂'.restrict hYC
+  have e₁ : insert y (insert x U) ∩ insert y C₀ = insert y U := by
+    rw [← insert_inter_distrib, insert_inter_of_notMem hxC, inter_eq_left.2 hUC]
+  rw [e₁] at hB₁
+  rw [inter_eq_left.2 (hUC.trans (subset_insert y C₀))] at hB₂
+  have hYB : insert y C₀ ⊆ LB := insert_subset hy hCB
+  have himpB : ∀ s : QuartetTree X, s.taxa ⊆ insert y C₀ → Displays M s → Displays B s :=
+    fun s hs hd => (hMB s (hs.trans hYB)).1 hd
+  have hB₁' := hB₁.transfer hB hYB himpB (insert_subset_insert y hUC) (insert_nonempty _ _)
+    (by rw [insert_sdiff_insert, sdiff_insert_of_notMem hyC]; exact ⟨w, hw⟩)
+  have hB₂' := hB₂.transfer hB hYB himpB (hUC.trans (subset_insert _ _)) ⟨u, hu⟩
+    ⟨y, Finset.mem_sdiff.2 ⟨mem_insert_self _ _, hyU⟩⟩
+  obtain ⟨e', he', hne', U', hU'e', hB₃, hB₄⟩ := hBe y (Finset.mem_sdiff.2 ⟨hy, hyC⟩)
+  obtain ⟨hU'C, hU'ne, hU'ne', -⟩ := eq_pair_of_mem_edgesOf hS he' hU'e'
+  have := eq_or_eq_sdiff_of_hasSplitOn hB.laminar hyC hUC hU'C ⟨u, hu⟩ ⟨w, hw⟩ hU'ne hU'ne'
+    hB₁' hB₂' hB₃ hB₄
+  exact hne' (eq_of_mem_edgesOf hS he' he (mem_edge_of_eq_or_eq_sdiff hS he' hU'e' this) hUe)
+
+/-- **The splits of a merge are determined** (proof of `dac:merge`): for trees `A` and `B` as in
+`exists_merge`, every split of a merge `M` on `L_A ∪ L_B` is a split of every other merge `M'`. -/
+theorem hasSplitOn_of_isMergeOf (hS : IsBinaryClusterTree univ C₀ S) (hC₀ : C₀.Nonempty)
+    (hA : IsBinaryClusterTree univ LA A) (hB : IsBinaryClusterTree univ LB B) (hAB : LA ∩ LB = C₀)
+    (he : e ∈ edgesOf S C₀) (hAe : ∀ x ∈ LA \ C₀, AttachesOn A C₀ x e)
+    (hBe : ∀ x ∈ LB \ C₀, ∃ e' ∈ edgesOf S C₀, e' ≠ e ∧ AttachesOn B C₀ x e')
+    {M M' : Finset (Finset X)} (hM : IsMergeOf M A LA B LB) (hM' : IsMergeOf M' A LA B LB)
+    {K : Finset X} (hKL : K ⊆ LA ∪ LB) (hK : K.Nonempty) (hK' : ((LA ∪ LB) \ K).Nonempty)
+    (h : HasSplitOn M (LA ∪ LB) K) : HasSplitOn M' (LA ∪ LB) K := by
+  have hCA : C₀ ⊆ LA := hAB ▸ inter_subset_left
+  have hCB : C₀ ⊆ LB := hAB ▸ inter_subset_right
+  have himpA : ∀ s : QuartetTree X, s.taxa ⊆ LA → Displays M s → Displays M' s :=
+    fun s hs hd => (hM'.2.1 s hs).2 ((hM.2.1 s hs).1 hd)
+  have himpB : ∀ s : QuartetTree X, s.taxa ⊆ LB → Displays M s → Displays M' s :=
+    fun s hs hd => (hM'.2.2 s hs).2 ((hM.2.2 s hs).1 hd)
+  have hfalse : ∀ {M : Finset (Finset X)}, IsMergeOf M A LA B LB → ∀ {K : Finset X},
+      HasSplitOn M (LA ∪ LB) K → Disjoint K C₀ → ∀ {x y : X}, x ∈ K → y ∈ K → x ∈ LA → y ∈ LB →
+        False :=
+    fun hM _ hK hKC _ _ hxK hyK hx hy =>
+      false_of_isMergeOf_of_disjoint hS hB hAB he hAe hBe hM hK hKC hxK hyK hx hy
+  -- a split side of `M'` tracing a side missing `C₀` misses `C₀`
+  have hdisj : ∀ {K K₁ L₁ : Finset X}, C₀ ⊆ L₁ → K₁ ∩ L₁ = K → Disjoint K C₀ → Disjoint K₁ C₀ :=
+    fun hC₁ hK₁e hKC => by
+      rw [disjoint_iff_inter_eq_empty, ← inter_eq_right.2 hC₁, ← inter_assoc, hK₁e]
+      exact disjoint_iff_inter_eq_empty.1 hKC
+  -- the sides missing `C₀`
+  have hpure : ∀ {K : Finset X}, K ⊆ LA ∪ LB → K.Nonempty → Disjoint K C₀ →
+      HasSplitOn M (LA ∪ LB) K → HasSplitOn M' (LA ∪ LB) K := by
+    intro K hKL hK hKC h
+    obtain ⟨c, hc⟩ := hC₀
+    have hcK : c ∉ K := fun h' => disjoint_left.1 hKC h' hc
+    by_cases hKA : K ⊆ LA
+    · refine hasSplitOn_of_subset_side hM'.1 subset_union_left himpA hKA hK
+        ⟨c, Finset.mem_sdiff.2 ⟨hCA hc, hcK⟩⟩ h fun K₁ hK₁L hK₁e hK₁s z hz => ?_
+      by_contra hzA
+      obtain ⟨x, hx⟩ := hK
+      exact hfalse hM' hK₁s (hdisj hCA hK₁e hKC) (mem_inter.1 (hK₁e ▸ hx : x ∈ K₁ ∩ LA)).1 hz
+        (hKA hx) ((mem_union.1 (hK₁L hz)).resolve_left hzA)
+    · obtain ⟨y, hyK, hyA⟩ := not_subset.1 hKA
+      have hyB : y ∈ LB := (mem_union.1 (hKL hyK)).resolve_left hyA
+      have hKB : K ⊆ LB := fun z hz => by
+        by_contra hzB
+        exact hfalse hM h hKC hz hyK ((mem_union.1 (hKL hz)).resolve_right hzB) hyB
+      refine hasSplitOn_of_subset_side hM'.1 subset_union_right himpB hKB hK
+        ⟨c, Finset.mem_sdiff.2 ⟨hCB hc, hcK⟩⟩ h fun K₁ hK₁L hK₁e hK₁s z hz => ?_
+      by_contra hzB
+      exact hfalse hM' hK₁s (hdisj hCB hK₁e hKC) hz (mem_inter.1 (hK₁e ▸ hyK : y ∈ K₁ ∩ LB)).1
+        ((mem_union.1 (hK₁L hz)).resolve_right hzB) hyB
+  by_cases h₁ : Disjoint K C₀
+  · exact hpure hKL hK h₁ h
+  by_cases h₂ : C₀ ⊆ K
+  · rw [← hasSplitOn_sdiff_iff hKL] at h ⊢
+    exact hpure sdiff_subset hK' (disjoint_left.2 fun z hz hzC => (Finset.mem_sdiff.1 hz).2 (h₂ hzC))
+      h
+  -- the sides cutting `C₀`
+  have hσ : (K ∩ C₀).Nonempty := not_disjoint_iff_nonempty_inter.1 h₁
+  obtain ⟨c, hcC, hcK⟩ := not_subset.1 h₂
+  have hσ' : (C₀ \ K).Nonempty := ⟨c, Finset.mem_sdiff.2 ⟨hcC, hcK⟩⟩
+  have hσ'' : (C₀ \ (K ∩ C₀)).Nonempty :=
+    ⟨c, Finset.mem_sdiff.2 ⟨hcC, fun h' => hcK (mem_inter.1 h').1⟩⟩
+  -- the edge `σ | C₀ - σ` carries no species of `A` or no species of `B`
+  have hno : (∀ x ∈ LA, x ∉ C₀ → ¬ (HasSplitOn A (insert x C₀) (insert x (K ∩ C₀)) ∧
+        HasSplitOn A (insert x C₀) (K ∩ C₀))) ∨
+      (∀ y ∈ LB, y ∉ C₀ → ¬ (HasSplitOn B (insert y C₀) (insert y (K ∩ C₀)) ∧
+        HasSplitOn B (insert y C₀) (K ∩ C₀))) := by
+    by_contra hcon
+    rw [not_or] at hcon
+    obtain ⟨hcA, hcB⟩ := hcon
+    push Not at hcA hcB
+    obtain ⟨x, hx, hxC, hx₁, hx₂⟩ := hcA
+    obtain ⟨y, hy, hyC, hy₁, hy₂⟩ := hcB
+    obtain ⟨U, hUe, hA₁, hA₂⟩ := hAe x (Finset.mem_sdiff.2 ⟨hx, hxC⟩)
+    obtain ⟨e', he', hne, U', hU'e', hB₁, hB₂⟩ := hBe y (Finset.mem_sdiff.2 ⟨hy, hyC⟩)
+    obtain ⟨hUC, hUne, hUne', -⟩ := eq_pair_of_mem_edgesOf hS he hUe
+    obtain ⟨hU'C, hU'ne, hU'ne', -⟩ := eq_pair_of_mem_edgesOf hS he' hU'e'
+    have h₁ := eq_or_eq_sdiff_of_hasSplitOn hA.laminar hxC inter_subset_right hUC hσ hσ'' hUne
+      hUne' hx₁ hx₂ hA₁ hA₂
+    have h₂ := eq_or_eq_sdiff_of_hasSplitOn hB.laminar hyC inter_subset_right hU'C hσ hσ'' hU'ne
+      hU'ne' hy₁ hy₂ hB₁ hB₂
+    exact hne (eq_of_mem_edgesOf hS he' he (mem_edge_of_eq_or_eq_sdiff hS he' hU'e' h₂)
+      (mem_edge_of_eq_or_eq_sdiff hS he hUe h₁))
+  rcases hno with hno | hno
+  · exact hasSplitOn_of_trace_unique rfl hCA hCB hM'.1 hA himpB
+      (fun s hs hd => (hM.2.1 s hs).1 hd) (fun s hs hd => (hM'.2.1 s hs).1 hd) hKL hσ hσ' hno h
+  · exact hasSplitOn_of_trace_unique (union_comm _ _) hCB hCA hM'.1 hB himpA
+      (fun s hs hd => (hM.2.2 s hs).1 hd) (fun s hs hd => (hM'.2.2 s hs).1 hd) hKL hσ hσ' hno h
+
+/-- **Uniqueness of the merge** (`dac:merge`): two merges of trees `A` and `B` as in
+`exists_merge` have the same unrooted tree. -/
+theorem agrees_of_isMergeOf (hS : IsBinaryClusterTree univ C₀ S) (hC₀ : C₀.Nonempty)
+    (hA : IsBinaryClusterTree univ LA A) (hB : IsBinaryClusterTree univ LB B) (hAB : LA ∩ LB = C₀)
+    (he : e ∈ edgesOf S C₀) (hAe : ∀ x ∈ LA \ C₀, AttachesOn A C₀ x e)
+    (hBe : ∀ x ∈ LB \ C₀, ∃ e' ∈ edgesOf S C₀, e' ≠ e ∧ AttachesOn B C₀ x e')
+    {M M' : Finset (Finset X)} (hM : IsMergeOf M A LA B LB) (hM' : IsMergeOf M' A LA B LB) :
+    Agrees M (LA ∪ LB) M' := by
+  have key : ∀ {M M' : Finset (Finset X)}, IsMergeOf M A LA B LB → IsMergeOf M' A LA B LB →
+      ∀ s : QuartetTree X, s.taxa ⊆ LA ∪ LB → Displays M s → Displays M' s :=
+    fun hM hM' s hs => displays_of_hasSplitOn_imp (fun K hKL h2 h2' h =>
+      hasSplitOn_of_isMergeOf hS hC₀ hA hB hAB he hAe hBe hM hM' hKL (card_pos.1 (by omega))
+        (card_pos.1 (by omega)) h) hs
+  exact fun s hs => ⟨key hM hM' s hs, key hM' hM s hs⟩
+
+end MergeUnique
+
 /-- **The merge** (`dac:merge`): "All trees in `{S_e : e ∈ E_{S_i}}` induce the same scaffold tree
 `S_i` on their shared taxa. Thus, they can be easily merged into a uniquely defined tree `S'_i`."
 Let `A` on `L_A` and `B` on `L_B` be rooted binary trees sharing the species `C₀ = L_A ∩ L_B`, on
@@ -293,7 +1193,10 @@ theorem exists_merge {S A B : Finset (Finset X)} {C₀ LA LB : Finset X}
     (hBe : ∀ x ∈ LB \ C₀, ∃ e' ∈ edgesOf S C₀, e' ≠ e ∧ AttachesOn B C₀ x e') :
     (∃ M, IsMergeOf M A LA B LB) ∧
       ∀ M M', IsMergeOf M A LA B LB → IsMergeOf M' A LA B LB → Agrees M (LA ∪ LB) M' := by
-  sorry
+  refine ⟨exists_isMergeOf hA hB (by rw [hAB]; omega) fun s hs => ?_,
+    fun M M' hM hM' => agrees_of_isMergeOf hS (card_pos.1 (by omega)) hA hB hAB he hAe hBe hM hM'⟩
+  rw [hAB] at hs
+  exact (hAS s hs).trans (hBS s hs).symm
 
 /-! ### `TwoStepPlacement` -/
 
@@ -1248,6 +2151,475 @@ theorem dacRound_groups_eq_pathSpecies (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
     exact ⟨⟨mem_univ _, hx⟩, (edgeAt_placeSpecies_eq_iff hG hS h6 hcov hSi hSiS hTi hH hbin hHS
       hPTi hP hQ hx).2 hxa⟩
 
+/-! ### `Place(∅, S'_i, 𝒢)`: the table of the nodes of `S'_i` -/
+
+section PlaceEmpty
+
+variable {LS u v : Finset X}
+
+omit [Fintype X] in
+/-- The four kinds of species at a node with children `u`, `v` when no species is added: under `u`,
+under `v`, the other species of `S`, and the species of neither. -/
+theorem classify_species_empty (hu : u ⊆ LS) (hv : v ⊆ LS) (huv : Disjoint u v) (j : X) :
+    (j ∈ u ∧ j ∉ v ∧ j ∈ LS) ∨ (j ∉ u ∧ j ∈ v ∧ j ∈ LS) ∨ (j ∉ u ∧ j ∉ v ∧ j ∈ LS) ∨
+      (j ∉ u ∧ j ∉ v ∧ j ∉ LS) := by
+  by_cases hju : j ∈ u
+  · exact Or.inl ⟨hju, fun h => disjoint_left.1 huv hju h, hu hju⟩
+  by_cases hjv : j ∈ v
+  · exact Or.inr (Or.inl ⟨hju, hjv, hv hjv⟩)
+  by_cases hjL : j ∈ LS
+  · exact Or.inr (Or.inr (Or.inl ⟨hju, hjv, hjL⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨hju, hjv, hjL⟩))
+
+omit [Fintype X] in
+/-- Line 18 restores the coloring on start, with no species added. -/
+theorem recolor_line18_empty (hv : v ⊆ LS) :
+    recolor (recolor (startColor LS ∅) v 0) v 2 = startColor LS ∅ := by
+  funext j
+  by_cases hjv : j ∈ v
+  · simp [recolor, startColor, hjv, hv hjv]
+  · simp [recolor, hjv]
+
+omit [Fintype X] in
+/-- The precondition of line 20, with no species added. -/
+theorem preMatches_line20_empty (hu : u ⊆ LS) (hv : v ⊆ LS) (huv : Disjoint u v) :
+    PreMatches (recolor (startColor LS ∅) u 0) v 1 (u, ∅ ∪ v, LS \ (u ∪ v)) := by
+  intro j c
+  rcases classify_species_empty hu hv huv j with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ |
+    ⟨h1, h2, h3⟩ <;> fin_cases c <;> simp [recolor, startColor, Tripartition.part, h1, h2, h3]
+
+omit [Fintype X] in
+/-- The precondition of line 21, with no species added. -/
+theorem preMatches_line21_empty (hu : u ⊆ LS) (hv : v ⊆ LS) (huv : Disjoint u v) :
+    PreMatches (recolor (recolor (startColor LS ∅) u 0) v 1) ∅ 0 (∅ ∪ u, v, LS \ (u ∪ v)) := by
+  intro j c
+  rcases classify_species_empty hu hv huv j with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ |
+    ⟨h1, h2, h3⟩ <;> fin_cases c <;> simp [recolor, startColor, Tripartition.part, h1, h2, h3]
+
+omit [Fintype X] in
+/-- The precondition of line 22, with no species added. -/
+theorem preMatches_line22_empty (hu : u ⊆ LS) (hv : v ⊆ LS) (huv : Disjoint u v) :
+    PreMatches (recolor (recolor (recolor (startColor LS ∅) u 0) v 1) ∅ 0) ∅ 2
+      (u, v, ∅ ∪ (LS \ (u ∪ v))) := by
+  intro j c
+  rcases classify_species_empty hu hv huv j with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ |
+    ⟨h1, h2, h3⟩ <;> fin_cases c <;> simp [recolor, startColor, Tripartition.part, h1, h2, h3]
+
+omit [Fintype X] in
+/-- The precondition of line 24, with no species added. -/
+theorem preMatches_line24_empty (hu : u ⊆ LS) (hv : v ⊆ LS) (huv : Disjoint u v) :
+    PreMatches (recolor (recolor (recolor (recolor (recolor (startColor LS ∅) u 0) v 1) ∅ 0)
+      ∅ 2) ∅ 1) v 0 (u ∪ v, ∅, LS \ (u ∪ v)) := by
+  intro j c
+  rcases classify_species_empty hu hv huv j with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ |
+    ⟨h1, h2, h3⟩ <;> fin_cases c <;> simp [recolor, startColor, Tripartition.part, h1, h2, h3]
+
+omit [Fintype X] in
+/-- On exit from `ColorNode(w)` with no species added, the species under `w` are colored `A`, the
+others as on start. -/
+theorem recolor_line24_empty (hu : u ⊆ LS) (hv : v ⊆ LS) (huv : Disjoint u v) :
+    recolor (recolor (recolor (recolor (recolor (recolor (startColor LS ∅) u 0) v 1) ∅ 0)
+      ∅ 2) ∅ 1) v 0 = recolor (startColor LS ∅) (u ∪ v) 0 := by
+  funext j
+  rcases classify_species_empty hu hv huv j with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ |
+    ⟨h1, h2, h3⟩ <;> simp [recolor, startColor, h1, h2, h3]
+
+omit [Fintype X] in
+/-- The precondition of line 14, with no species added. -/
+theorem preMatches_line14_empty {x : X} (hx : x ∈ LS) :
+    PreMatches (startColor LS ∅) {x} 0 ({x}, ∅, LS \ {x}) := by
+  intro j c
+  by_cases hjx : j = x
+  · subst hjx
+    fin_cases c <;> simp [recolor, Tripartition.part, hx]
+  · fin_cases c <;> simp [recolor, startColor, Tripartition.part, hjx]
+
+end PlaceEmpty
+
+/-- Eight nested conditionals with the same value in each branch, two of their conditions false. -/
+private theorem ite_chain_empty {α : Type*} {p8 p7 p6 p5 p4 p3 p2 p1 q : Prop} {_ : Decidable p8}
+    {_ : Decidable p7} {_ : Decidable p6} {_ : Decidable p5} {_ : Decidable p4}
+    {_ : Decidable p3} {_ : Decidable p2} {_ : Decidable p1} {_ : Decidable q} (h7 : ¬ p7)
+    (h2 : ¬ p2) (hq : q ↔ (p4 ∨ p5 ∨ p6 ∨ p8) ∨ p3 ∨ p1) (a b : α) :
+    (if p8 then a else if p7 then a else if p6 then a else if p5 then a else if p4 then a
+      else if p3 then a else if p2 then a else if p1 then a else b) = if q then a else b := by
+  by_cases h : q
+  · rw [ite_eq_left h]
+    have := hq.1 h
+    split_ifs <;> first | rfl | (exfalso; tauto)
+  · rw [ite_eq_right h]
+    rw [hq] at h
+    split_ifs <;> first | rfl | (exfalso; tauto)
+
+section PlaceEmptyTable
+
+variable {R : Finset (Finset X)} {LS : Finset X}
+
+/-- `ColorNode(w)` with no species added (Algorithm S3, line 25), from the coloring on start, keeps
+the invariant, colors the species under `w` with `A`, and assigns the table exactly at the recorded
+tripartitions, with their true scores (Proposition 5). -/
+theorem colorNode_spec_empty (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
+    (hR : IsBinaryClusterTree univ LS R) : ∀ n, ∀ w ∈ R, w.card = n → ∀ σ : State X k,
+      Inv 𝒢 σ → ColoredAs 𝒢 σ (startColor LS ∅) →
+        Inv 𝒢 (colorNode 𝒢 R LS ∅ w σ) ∧
+        ColoredAs 𝒢 (colorNode 𝒢 R LS ∅ w σ) (recolor (startColor LS ∅) w 0) ∧
+        ∀ t, (colorNode 𝒢 R LS ∅ w σ).W t =
+          if IsRecorded 𝒢 R LS ∅ w t then some (tripartitionScore 𝒢 t) else σ.W t := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro w hw hn σ hσ hκ
+  by_cases hch : HasChildPair R w
+  · obtain ⟨hu, hv, huv, hw'⟩ := isChildPair_union hR hw (childPair_spec hch)
+    have hrec := isRecorded_iff_of_hasChildPair (𝒢 := 𝒢) (I := ∅) hR hw hch
+    have hunf : colorNode 𝒢 R LS ∅ w σ =
+        colorLeafSet 𝒢 (childPair R w).2 0 (some (w, ∅, LS \ w))
+          (colorLeafSet 𝒢 ∅ 1 none
+            (colorLeafSet 𝒢 ∅ 2
+              (some ((childPair R w).1, (childPair R w).2, ∅ ∪ (LS \ w)))
+              (colorLeafSet 𝒢 ∅ 0 (some (∅ ∪ (childPair R w).1, (childPair R w).2, LS \ w))
+                (colorLeafSet 𝒢 (childPair R w).2 1
+                  (some ((childPair R w).1, ∅ ∪ (childPair R w).2, LS \ w))
+                  (colorNode 𝒢 R LS ∅ (childPair R w).1
+                    (colorLeafSet 𝒢 (childPair R w).2 2 none
+                      (colorNode 𝒢 R LS ∅ (childPair R w).2 σ))))))) := by
+      rw [colorNode, dite_eq_left hch]
+    have hcu : (childPair R w).1.card < n := hn ▸ card_lt_card (childPair_fst_ssubset hch)
+    have hcv : (childPair R w).2.card < n := hn ▸ card_lt_card (childPair_snd_ssubset hch)
+    rw [hunf]
+    set u := (childPair R w).1 with hu_def
+    set v := (childPair R w).2 with hv_def
+    have huL : u ⊆ LS := hR.subset u hu
+    have hvL : v ⊆ LS := hR.subset v hv
+    -- line 17
+    obtain ⟨h₁i, h₁c, h₁w⟩ := ih _ hcv v hv rfl σ hσ hκ
+    -- line 18
+    have s₂ := colorLeafSet_step hG h₁i h₁c v 2 none (by simp)
+    have hκ₂ := recolor_line18_empty hvL ▸ s₂.2.1
+    -- line 19
+    obtain ⟨h₃i, h₃c, h₃w⟩ := ih _ hcu u hu rfl _ s₂.1 hκ₂
+    -- lines 20-24
+    have s₄ := colorLeafSet_step hG h₃i h₃c v 1 (some (u, ∅ ∪ v, LS \ w)) (by
+      rintro t ht
+      cases ht
+      rw [← hw']
+      exact preMatches_line20_empty huL hvL huv)
+    have s₅ := colorLeafSet_step hG s₄.1 s₄.2.1 ∅ 0 (some (∅ ∪ u, v, LS \ w)) (by
+      rintro t ht
+      cases ht
+      rw [← hw']
+      exact preMatches_line21_empty huL hvL huv)
+    have s₆ := colorLeafSet_step hG s₅.1 s₅.2.1 ∅ 2 (some (u, v, ∅ ∪ (LS \ w))) (by
+      rintro t ht
+      cases ht
+      rw [← hw']
+      exact preMatches_line22_empty huL hvL huv)
+    have s₇ := colorLeafSet_step hG s₆.1 s₆.2.1 ∅ 1 none (by simp)
+    have s₈ := colorLeafSet_step hG s₇.1 s₇.2.1 v 0 (some (w, ∅, LS \ w)) (by
+      rintro t ht
+      cases ht
+      rw [← hw']
+      exact preMatches_line24_empty huL hvL huv)
+    refine ⟨s₈.1, ?_, fun t => ?_⟩
+    · have e := recolor_line24_empty huL hvL huv
+      rw [hw'] at e
+      rw [← e]
+      exact s₈.2.1
+    · rw [s₈.2.2, s₇.2.2, s₆.2.2, s₅.2.2, s₄.2.2, h₃w, s₂.2.2, h₁w]
+      refine ite_chain_empty (by simp) (by simp) ?_ _ _
+      rw [hrec]
+      simp only [Option.some.injEq]
+  · obtain ⟨x, rfl⟩ := eq_singleton_of_not_hasChildPair hR hw hch
+    have hx : x ∈ LS := hR.subset {x} hw (mem_singleton_self x)
+    have hunf : colorNode 𝒢 R LS ∅ {x} σ =
+        colorLeafSet 𝒢 {x} 0 (some ({x}, ∅, LS \ {x})) σ := by
+      rw [colorNode, dite_eq_right hch]
+    rw [hunf]
+    have s := colorLeafSet_step hG hσ hκ {x} 0 (some ({x}, ∅, LS \ {x})) (by
+      rintro t ht
+      cases ht
+      exact preMatches_line14_empty hx)
+    refine ⟨s.1, s.2.1, fun t => ?_⟩
+    rw [s.2.2, isRecorded_iff_of_not_hasChildPair hR hw hch]
+    by_cases hc : ({x}, ∅, LS \ {x}) = t ∧ ∃ g, ({x} ∩ (𝒢 g).leafSet).Nonempty
+    · rw [ite_eq_left hc, ite_eq_left ⟨congrArg some hc.1, hc.2⟩]
+    · rw [ite_eq_right hc, ite_eq_right (fun h => hc ⟨Option.some.inj h.1, h.2⟩)]
+
+/-- **The table of `Place(∅, S, 𝒢)`** before line 6 (Proposition 5 with no species added): it holds
+the true scores exactly at the recorded tripartitions. -/
+theorem placeState_W_empty (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
+    (hR : IsBinaryClusterTree univ LS R) (t : Tripartition X) :
+    (placeState 𝒢 R LS ∅).W t =
+      if IsRecorded 𝒢 R LS ∅ LS t then some (tripartitionScore 𝒢 t) else none := by
+  have s₁ := colorLeafSet_step (κ := fun _ => none) hG (Inv.init 𝒢) (fun _ _ _ => rfl) LS 2 none
+    (by simp)
+  have s₂ := colorLeafSet_step hG s₁.1 s₁.2.1 ∅ 1 none (by simp)
+  obtain ⟨-, -, hW⟩ := colorNode_spec_empty hG hR _ LS hR.self_mem rfl _ s₂.1 s₂.2.1
+  rw [placeState, hW, s₂.2.2, s₁.2.2]
+  simp [State.init]
+
+/-- The table of `Place(∅, S, 𝒢)` holds the true tripartition weights of the total hybrid weights
+`Σ_G w_G` on all the species. -/
+theorem isWeightTable_placeState_empty (hG : ∀ g, (𝒢 g).tree.leaves.Nodup)
+    (hR : IsBinaryClusterTree univ LS R) :
+    IsWeightTable (fun s => ∑ g, (𝒢 g).weightHybrid s) univ (placeState 𝒢 R LS ∅).W := by
+  intro t c h
+  rw [placeState_W_empty hG hR] at h
+  split_ifs at h with hr
+  rw [← Option.some.inj h, tripartitionScore, tripartitionWeight_restrictWeight_sum]
+  refine sum_congr rfl fun g _ => tripartitionWeight_inter_eq _ (fun s hs => ?_) (subset_univ _)
+  simp [GeneTreeData.weightHybrid, GeneTreeData.delta, GeneTreeData.Displays, hs]
+
+/-- **The domain of the table of `Place(∅, S, 𝒢)`** (Proposition 6 with no species added): it holds
+the tripartition of every internal node of `S`, when every species of `S` is a leaf of some gene
+tree (line 20 with `I = ∅` records `L_u|L_v|L_S - L_w`). -/
+theorem placeState_W_isSome_empty (hR : IsBinaryClusterTree univ LS R)
+    (hcov : ∀ j ∈ LS, ∃ g, j ∈ (𝒢 g).leafSet) {U A : Finset X} (hU : U ∈ R)
+    (hA : A ∈ childClusters R U) :
+    ((placeState 𝒢 R LS ∅).W (A, U \ A, LS \ U)).isSome ∨
+      ((placeState 𝒢 R LS ∅).W (U \ A, A, LS \ U)).isSome := by
+  obtain ⟨hAR, hAU, -⟩ := mem_childClusters.1 hA
+  have hU2 : 2 ≤ U.card := by
+    obtain ⟨a, ha⟩ := hR.nonempty A hAR
+    obtain ⟨b, hbU, hbA⟩ := not_subset.1 (not_subset_of_ssubset hAU)
+    exact one_lt_card.2 ⟨a, hAU.subset ha, b, hbU, fun h => hbA (h ▸ ha)⟩
+  have hch := hasChildPair_of_two_le_card hR hU hU2
+  obtain ⟨hu, hv, huv, hw'⟩ := isChildPair_union hR hU (childPair_spec hch)
+  have hrec : IsRecorded 𝒢 R LS ∅ LS
+      ((childPair R U).1, ∅ ∪ (childPair R U).2, LS \ U) := by
+    obtain ⟨y, hy⟩ := hR.nonempty _ hv
+    obtain ⟨g, hg⟩ := hcov y (hR.subset _ hv hy)
+    refine ⟨U, mem_filter.2 ⟨hU, hR.subset U hU⟩,
+      ((childPair R U).2, ((childPair R U).1, ∅ ∪ (childPair R U).2, LS \ U)), ?_, rfl, g, y,
+      mem_inter.2 ⟨hy, hg⟩⟩
+    rw [nodeCalls_of_hasChildPair hch]
+    exact mem_insert_self _ _
+  have hsome := (placeState_W_isSome_iff_isRecorded hR ∅ _).2 hrec
+  rw [empty_union] at hsome
+  set u := (childPair R U).1
+  set v := (childPair R U).2
+  have hch' : childClusters R U = {u, v} := by
+    rw [← hw']
+    exact childClusters_eq_pair_of_laminar hR.laminar hR.nonempty hu hv huv
+  rw [hch', mem_insert, mem_singleton] at hA
+  have hvU : U \ u = v := by rw [← hw', union_sdiff_cancel_left huv]
+  have huU : U \ v = u := by rw [← hw', union_sdiff_cancel_right huv]
+  rcases hA with rfl | rfl
+  · left
+    rwa [hvU]
+  · right
+    rwa [huU]
+
+end PlaceEmptyTable
+
+/-! ### `S'_i = S*` -/
+
+section MergedTree
+
+/-- The edge above a node of a rooted binary tree on at least two species is an edge of the tree. -/
+theorem edgeAt_mem_edgesOf {R : Finset (Finset X)} {C U : Finset X}
+    (hR : IsBinaryClusterTree univ C R) (hC : 2 ≤ C.card) (hU : U ∈ R) :
+    edgeAt R C U ∈ edgesOf R C := by
+  unfold edgeAt edgesOf
+  split_ifs with h
+  · obtain ⟨A, hA, B, hB, hAB, hABC, hch, -⟩ := childClusters_root hR hC
+    rw [hch]
+    have hAC : A ≠ C := fun h' => by
+      obtain ⟨y, hy⟩ := hR.nonempty B hB
+      exact disjoint_left.1 hAB (h' ▸ hABC ▸ mem_union_right _ hy) hy
+    refine mem_image.2 ⟨A, mem_erase.2 ⟨hAC, hA⟩, ?_⟩
+    rw [← hABC, union_sdiff_left, sdiff_eq_self_of_disjoint hAB.symm]
+  · exact mem_image.2 ⟨U, mem_erase.2 ⟨h, hU⟩, rfl⟩
+
+/-- **The edge of a species in a compatible tree** (proof of Theorem 6). Under (6), a species `x`
+that `Place(x, S_i)` puts on the edge `e` of `S_i` hangs on `e` in every rooted binary tree
+compatible with `S*` whose species contain `T_i ∪ {x}`. -/
+theorem attachesOn_of_placeSpecies (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinaryTree Sstar)
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) (hcov : ∀ j, ∃ g, j ∈ (𝒢 g).leafSet)
+    {Si : Finset (Finset X)} {Ti : Finset X} (hSi : IsBinaryClusterTree univ Ti Si)
+    (hSiS : Agrees Si Ti Sstar) (hTi : 2 ≤ Ti.card) {x : X} (hx : x ∉ Ti)
+    {R : Finset (Finset X)} {L : Finset X} (hR : IsBinaryClusterTree univ L R)
+    (hRS : Agrees R L Sstar) (hxL : insert x Ti ⊆ L) :
+    AttachesOn R Ti x (edgeAt Si Ti (placeSpecies 𝒢 Si Ti x).node) := by
+  obtain ⟨hU, ht, -, ha⟩ := placeSpecies_spec hG hS h6 hcov hSi hx hSiS
+  have he := edgeAt_mem_edgesOf hSi hTi hU
+  obtain ⟨V, hV, hVe⟩ := mem_image.1 he
+  have hVm : V ∈ edgeAt Si Ti (placeSpecies 𝒢 Si Ti x).node := hVe ▸ mem_insert_self _ _
+  obtain ⟨hVTi, hVne, hVne', -⟩ := eq_pair_of_mem_edgesOf hSi he hVm
+  obtain ⟨h₁, h₂⟩ := hasSplitOn_place_of_mem_restrictEdge hSi hU hx Subset.rfl hTi
+    (mem_image.2 ⟨V, hVm, inter_eq_left.2 hVTi⟩)
+  rw [← ht] at h₁ h₂
+  have himp : ∀ s : QuartetTree X, s.taxa ⊆ insert x Ti →
+      Displays (placeSpecies 𝒢 Si Ti x).tree s → Displays R s :=
+    fun s hs hd => (hRS s (hs.trans hxL)).2 ((ha s hs).1 hd)
+  have hxV : x ∉ V := fun h => hx (hVTi h)
+  refine ⟨V, hVm, h₂.transfer hR hxL himp (insert_subset_insert x hVTi) (insert_nonempty _ _)
+    (by rwa [insert_sdiff_insert, sdiff_insert_of_notMem hx]), h₁.transfer hR hxL himp
+    (hVTi.trans (subset_insert _ _)) hVne ⟨x, Finset.mem_sdiff.2 ⟨mem_insert_self _ _, hxV⟩⟩⟩
+
+/-- **`S'_i` under (6)** (proof of Theorem 6, lines 12-21): each `S_e` is compatible with `S*`
+(Corollary 1, by induction), and the merger of `S_e` and `S'_i` is compatible with `S*` (the merge
+is unique, `exists_merge`); so after the loop `S'_i` is a rooted binary tree on `T_i` and the
+species of the lists `C_e`, compatible with `S*`. -/
+theorem refineEdges_spec (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinaryTree Sstar)
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) (hcov : ∀ j, ∃ g, j ∈ (𝒢 g).leafSet)
+    {Si : Finset (Finset X)} {Ti : Finset X} (hSi : IsBinaryClusterTree univ Ti Si)
+    (hSiS : Agrees Si Ti Sstar) (hTi : 4 ≤ Ti.card) {groups : Finset (Finset X) → List X}
+    (hgr : ∀ e, (groups e).Nodup ∧
+      ∀ j ∈ groups e, j ∉ Ti ∧ edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e)
+    (ρ : DACState X) (hR : IsBinaryClusterTree univ ρ.taxa ρ.tree)
+    (hRS : Agrees ρ.tree ρ.taxa Sstar) (hρx : ρ.taxa = Ti) :
+    IsBinaryClusterTree univ (refineEdges 𝒢 Si Ti groups ρ).taxa
+        (refineEdges 𝒢 Si Ti groups ρ).tree ∧
+      Agrees (refineEdges 𝒢 Si Ti groups ρ).tree (refineEdges 𝒢 Si Ti groups ρ).taxa Sstar ∧
+      (refineEdges 𝒢 Si Ti groups ρ).taxa =
+        ρ.taxa ∪ (edgesOf Si Ti).toList.toFinset.biUnion fun e => (groups e).toFinset := by
+  obtain ⟨H, hH, hHS, hbin⟩ := hS
+  have hS : IsBinaryTree Sstar := ⟨H, hH, hHS, hbin⟩
+  have hTi2 : 2 ≤ Ti.card := by omega
+  unfold refineEdges
+  have hnd : (edgesOf Si Ti).toList.Nodup := nodup_toList _
+  have hmem : ∀ e ∈ (edgesOf Si Ti).toList, e ∈ edgesOf Si Ti := fun e he => mem_toList.1 he
+  have hTiρ : Ti ⊆ ρ.taxa := hρx.ge
+  have hinv : ∀ x ∈ ρ.taxa, x ∉ Ti → edgeAt Si Ti (placeSpecies 𝒢 Si Ti x).node ∈ edgesOf Si Ti ∧
+      edgeAt Si Ti (placeSpecies 𝒢 Si Ti x).node ∉ (edgesOf Si Ti).toList :=
+    fun x hx hxT => absurd (hρx ▸ hx) hxT
+  clear hρx
+  generalize (edgesOf Si Ti).toList = es at hnd hmem hinv ⊢
+  revert ρ
+  induction es with
+  | nil => exact fun ρ hR hRS _ _ => ⟨hR, hRS, by simp⟩
+  | cons e es ih =>
+    intro ρ hR hRS hTiρ hinv
+    rw [List.foldl_cons]
+    obtain ⟨hne, hnd'⟩ := List.nodup_cons.1 hnd
+    have he : e ∈ edgesOf Si Ti := hmem e List.mem_cons_self
+    set ε := growEdge 𝒢 Si Ti e (groups e) ⟨Si, Ti, ρ.orphans, ρ.cost⟩ with hε
+    obtain ⟨-, hεb, hεS, hεt⟩ := growEdge_spec hG hS h6 hcov hSi hSiS hTi e (groups e)
+      ⟨Si, Ti, ρ.orphans, ρ.cost⟩ hSi hSiS Subset.rfl (hgr e).1 (hgr e).2
+    rw [← hε] at hεb hεS hεt
+    -- the hypotheses of the merge
+    have hTiε : Ti ⊆ ε.taxa := hεt ▸ subset_union_left
+    have hεx : ∀ x ∈ ε.taxa, x ∉ Ti → edgeAt Si Ti (placeSpecies 𝒢 Si Ti x).node = e := by
+      intro x hx hxT
+      rw [hεt] at hx
+      exact ((hgr e).2 x (List.mem_toFinset.1 ((mem_union.1 hx).resolve_left hxT))).2
+    have hAB : ε.taxa ∩ ρ.taxa = Ti := by
+      refine Subset.antisymm (fun x hx => ?_) (subset_inter hTiε hTiρ)
+      obtain ⟨hx₁, hx₂⟩ := mem_inter.1 hx
+      by_contra hxT
+      exact (hinv x hx₂ hxT).2 (hεx x hx₁ hxT ▸ List.mem_cons_self)
+    have hAS : Agrees ε.tree Ti Si := fun s hs =>
+      (hεS s (hs.trans hTiε)).trans (hSiS s hs).symm
+    have hBS : Agrees ρ.tree Ti Si := fun s hs =>
+      (hRS s (hs.trans hTiρ)).trans (hSiS s hs).symm
+    have hAe : ∀ x ∈ ε.taxa \ Ti, AttachesOn ε.tree Ti x e := by
+      intro x hx
+      obtain ⟨hx₁, hx₂⟩ := Finset.mem_sdiff.1 hx
+      rw [← hεx x hx₁ hx₂]
+      exact attachesOn_of_placeSpecies hG hS h6 hcov hSi hSiS hTi2 hx₂ hεb hεS
+        (insert_subset hx₁ hTiε)
+    have hBe : ∀ x ∈ ρ.taxa \ Ti, ∃ e' ∈ edgesOf Si Ti, e' ≠ e ∧ AttachesOn ρ.tree Ti x e' := by
+      intro x hx
+      obtain ⟨hx₁, hx₂⟩ := Finset.mem_sdiff.1 hx
+      obtain ⟨hx₃, hx₄⟩ := hinv x hx₁ hx₂
+      exact ⟨_, hx₃, fun h => hx₄ (h ▸ List.mem_cons_self), attachesOn_of_placeSpecies hG hS h6
+        hcov hSi hSiS hTi2 hx₂ hR hRS (insert_subset hx₁ hTiρ)⟩
+    obtain ⟨-, huniq⟩ := exists_merge hSi (by omega) hεb hR hAB hAS hBS he hAe hBe
+    -- the merge is `S*` restricted to the species
+    have hY : (ε.taxa ∪ ρ.taxa).Nonempty := (card_pos.1 (by omega : 0 < Ti.card)).mono
+      (hTiε.trans subset_union_left)
+    have hR₀ := isBinaryClusterTree_restrict hH hbin _ hY
+    have hR₀S : ∀ s : QuartetTree X, s.taxa ⊆ ε.taxa ∪ ρ.taxa →
+        (Displays ((H.filter fun U => (U ∩ (ε.taxa ∪ ρ.taxa)).Nonempty).image
+          (· ∩ (ε.taxa ∪ ρ.taxa))) s ↔ Displays Sstar s) := fun s hs => by
+      rw [displays_restrict_iff hs, hHS]
+    have hM₀ : IsMergeOf ((H.filter fun U => (U ∩ (ε.taxa ∪ ρ.taxa)).Nonempty).image
+        (· ∩ (ε.taxa ∪ ρ.taxa))) ε.tree ε.taxa ρ.tree ρ.taxa :=
+      ⟨hR₀, fun s hs => (hR₀S s (hs.trans subset_union_left)).trans (hεS s hs).symm,
+        fun s hs => (hR₀S s (hs.trans subset_union_right)).trans (hRS s hs).symm⟩
+    have hex : ∃ M, IsMergeOf M ε.tree ε.taxa ρ.tree ρ.taxa := ⟨_, hM₀⟩
+    have hmerge : IsMergeOf (merge ε.tree ε.taxa ρ.tree ρ.taxa) ε.tree ε.taxa ρ.tree ρ.taxa := by
+      unfold merge
+      rw [dite_eq_left hex]
+      exact hex.choose_spec
+    have hagr : Agrees (merge ε.tree ε.taxa ρ.tree ρ.taxa) (ε.taxa ∪ ρ.taxa) Sstar :=
+      fun s hs => (huniq _ _ hmerge hM₀ s hs).trans (hR₀S s hs)
+    obtain ⟨r₁, r₂, r₃⟩ := ih hnd' (fun e' he' => hmem e' (List.mem_cons_of_mem _ he'))
+      ⟨merge ε.tree ε.taxa ρ.tree ρ.taxa, ε.taxa ∪ ρ.taxa, ε.orphans, ε.cost⟩ hmerge.1 hagr
+      (hTiρ.trans subset_union_right) (fun x hx hxT => by
+        rcases mem_union.1 hx with hx | hx
+        · rw [hεx x hx hxT]
+          exact ⟨he, hne⟩
+        · obtain ⟨h₁, h₂⟩ := hinv x hx hxT
+          exact ⟨h₁, fun h => h₂ (List.mem_cons_of_mem _ h)⟩)
+    refine ⟨r₁, r₂, ?_⟩
+    rw [r₃, hεt, List.toFinset_cons, biUnion_insert]
+    ext x
+    simp only [mem_union]
+    constructor
+    · rintro (((h | h) | h) | h)
+      · exact Or.inl (hTiρ h)
+      · exact Or.inr (Or.inl h)
+      · exact Or.inl h
+      · exact Or.inr (Or.inr h)
+    · rintro (h | h | h)
+      · exact Or.inl (Or.inr h)
+      · exact Or.inl (Or.inl (Or.inr h))
+      · exact Or.inr h
+
+/-- **`S'_i = S*`** (proof of Theorem 6): under (6), in a round whose subsample has at least four
+species, the merged tree `S'_i` after line 21 is a rooted binary tree on all the species compatible
+with `S*`, and the table `W_i` of line 25 holds the true weights of all its node tripartitions. -/
+theorem dacRound_spec (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinaryTree Sstar)
+    (h6 : GeneCondition6 GeneTreeData.weightHybrid 𝒢 Sstar) {Ti : Finset X} (hTi : 4 ≤ Ti.card)
+    {r' : ℕ} (hr' : 0 < r') (π : Fin r' → List X) (hπ : ∀ j, (π j).Nodup ∧ (π j).toFinset = Ti) :
+    IsBinaryClusterTree univ univ (dacRound 𝒢 univ Ti r' π).merged ∧
+      Agrees (dacRound 𝒢 univ Ti r' π).merged univ Sstar ∧
+      IsWeightTable (fun s => ∑ g, (𝒢 g).weightHybrid s) univ (dacRound 𝒢 univ Ti r' π).table ∧
+      ∀ U ∈ (dacRound 𝒢 univ Ti r' π).merged,
+        ∀ A ∈ childClusters (dacRound 𝒢 univ Ti r' π).merged U,
+          ((dacRound 𝒢 univ Ti r' π).table (A, U \ A, univ \ U)).isSome ∨
+            ((dacRound 𝒢 univ Ti r' π).table (U \ A, A, univ \ U)).isSome := by
+  have hcov := GeneCondition6.exists_mem_leafSet hS h6 (hTi.trans (card_le_univ _))
+  obtain ⟨hSi, hSiS⟩ := naivePlacement_agrees hG hS h6 hTi hr' π hπ
+  set Si := (naivePlacement 𝒢 Ti r' π).1
+  set gr := groupSpecies 𝒢 Si Ti (univ \ Ti).toList
+  have hgr : ∀ e, (gr.1 e).Nodup ∧
+      ∀ j ∈ gr.1 e, j ∉ Ti ∧ edgeAt Si Ti (placeSpecies 𝒢 Si Ti j).node = e := fun e =>
+    ⟨(groupSpecies_spec _ univ Ti e).1, fun j hj => ((groupSpecies_spec _ univ Ti e).2 j hj).2⟩
+  have horph := refineEdges_orphans hG hS h6 hcov hSi hSiS hTi hgr
+    ⟨Si, Ti, [], (naivePlacement 𝒢 Ti r' π).2 + gr.2⟩
+  obtain ⟨hb, hagr, htaxa⟩ := refineEdges_spec hG hS h6 hcov hSi hSiS hTi hgr
+    ⟨Si, Ti, [], (naivePlacement 𝒢 Ti r' π).2 + gr.2⟩ hSi hSiS rfl
+  set mg := refineEdges 𝒢 Si Ti gr.1 ⟨Si, Ti, [], (naivePlacement 𝒢 Ti r' π).2 + gr.2⟩
+  have hround : dacRound 𝒢 univ Ti r' π = ⟨Si, gr.1, mg.orphans, mg.tree, mg.taxa,
+      (placeOrphans 𝒢 mg.tree mg.taxa mg.orphans mg.cost).1,
+      (placeOrphans 𝒢 mg.tree mg.taxa mg.orphans mg.cost).2⟩ := rfl
+  -- every species is in `S'_i`
+  have huniv : mg.taxa = univ := by
+    rw [htaxa]
+    refine eq_univ_of_forall fun x => ?_
+    by_cases hx : x ∈ Ti
+    · exact mem_union_left _ hx
+    · refine mem_union_right _ (mem_biUnion.2 ⟨edgeAt Si Ti (placeSpecies 𝒢 Si Ti x).node, ?_, ?_⟩)
+      · rw [List.mem_toFinset, mem_toList]
+        exact edgeAt_mem_edgesOf hSi (by omega) (placeSpecies_spec hG hS h6 hcov hSi hx hSiS).1
+      · rw [List.mem_toFinset, groupSpecies_fst, List.mem_filter, mem_toList]
+        exact ⟨Finset.mem_sdiff.2 ⟨mem_univ x, hx⟩, decide_eq_true rfl⟩
+  rw [hround, horph]
+  -- `W_i` is the table of `Place(∅, S'_i, 𝒢)` (line 25)
+  change IsBinaryClusterTree univ univ mg.tree ∧ Agrees mg.tree univ Sstar ∧
+    IsWeightTable _ univ (placeState 𝒢 mg.tree mg.taxa ∅).W ∧
+      ∀ U ∈ mg.tree, ∀ A ∈ childClusters mg.tree U,
+        ((placeState 𝒢 mg.tree mg.taxa ∅).W (A, U \ A, univ \ U)).isSome ∨
+          ((placeState 𝒢 mg.tree mg.taxa ∅).W (U \ A, A, univ \ U)).isSome
+  rw [huniv] at hb hagr ⊢
+  exact ⟨hb, hagr, isWeightTable_placeState_empty hG hb,
+    fun U hU A hA => placeState_W_isSome_empty hb (fun j _ => hcov j) hU hA⟩
+
+end MergedTree
+
 /-- **Theorem 6** (`thm:6`). Under the conditions of Theorem 4 ((6) for a binary `S*` on all the
 species, gene trees with distinct leaf labels), for every `r ≥ 1`, subsamples and shuffles, the
 output of Algorithm S3 is `S*`, when every subsample `T_i` has at least four species. The printed
@@ -1258,7 +2630,53 @@ theorem twoStepPlacement_eq (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBin
     (Ti : Fin r → Finset X) (hTi : ∀ i, 4 ≤ (Ti i).card) (π : Fin r → ℕ → List X)
     (hπ : ∀ i j, (π i j).Nodup ∧ (π i j).toFinset = Ti i) :
     unroot (twoStepPlacement 𝒢 univ r Ti π).1 = Sstar := by
-  sorry
+  have hX : 4 ≤ Fintype.card X := (hTi ⟨0, hr⟩).trans (card_le_univ _)
+  have hr' : 0 < dacRounds (univ : Finset X).card := by
+    unfold dacRounds
+    refine Nat.ceil_pos.2 (Real.sqrt_pos.2 ?_)
+    rw [card_univ]
+    exact_mod_cast (by omega : 0 < Fintype.card X)
+  have hround := fun i => dacRound_spec hG hS h6 (hTi i) hr' (fun j => π i j) (fun j => hπ i j)
+  set Wstar := collectTables fun i =>
+    (dacRound 𝒢 univ (Ti i) (dacRounds (univ : Finset X).card) fun j => π i j).table with hWstar
+  have hout : (twoStepPlacement 𝒢 univ r Ti π).1 = optimalTreeDP Wstar univ univ := rfl
+  rw [hout]
+  -- `W*` holds true weights
+  have hWt : IsWeightTable (fun s => ∑ g, (𝒢 g).weightHybrid s) univ Wstar := fun t v ht => by
+    obtain ⟨i, hi⟩ := collectTables_eq_some ht
+    exact (hround i).2.2.1 t v hi
+  -- `S'_1 = S*` is in the search space of the final dynamic program: `W*` holds all the
+  -- tripartitions of `S*`
+  obtain ⟨hbin₀, hagr₀, -, hcov₀⟩ := hround ⟨0, hr⟩
+  obtain ⟨v₀, hv₀⟩ := isTableTree_of_forall (W := Wstar) (L := univ) hbin₀ fun U hU A hA => by
+    rcases hcov₀ U hU A hA with h | h
+    · exact Or.inl (collectTables_isSome ⟨0, hr⟩ h)
+    · exact Or.inr (collectTables_isSome ⟨0, hr⟩ h)
+  obtain ⟨v, hv, -, hmax⟩ := optimalTreeDP_spec Wstar univ ⟨_, v₀, hv₀⟩
+  have hbin := hv.isBinaryClusterTree
+  -- under (6), `S*` is the only maximizer
+  have hagr : Agrees (optimalTreeDP Wstar univ univ) univ Sstar := by
+    by_contra hnot
+    have hu : ∀ s s', Displays (optimalTreeDP Wstar univ univ) s →
+        Displays (optimalTreeDP Wstar univ univ) s' → s.taxa = s'.taxa → s = s' :=
+      fun _ _ h h' e => displays_eq_of_nested_or_disjoint hbin.laminar h h' e
+    obtain ⟨s, hsT, hds, hnds⟩ := exists_of_not_agrees hS hu hnot
+    have hlt := (quartetSupport_restrictWeight_lt (c := fun s => ∑ g, (𝒢 g).weightHybrid s)
+      (fun q hq h4 => exists_displays_of_isBinaryClusterTree hbin hq h4) hu
+      (fun q _ h4 => hS.exists_displays h4)
+      (fun s s' h h' e => hS.isUnrootedTree.displays_unique h h' e)
+      (fun s _ hs r hr => h6 s hs r hr)).2 ⟨s, hsT, hds, hnds⟩
+    have e₀ := hv₀.value_eq hWt
+    have e := hv.value_eq hWt
+    have hle := hmax _ _ hv₀
+    rw [quartetSupport_restrictWeight_congr hagr₀] at e₀
+    linarith
+  have hO : IsUnrootedTree (unroot (optimalTreeDP Wstar univ univ)) := ⟨_, hbin.isHierarchy, rfl⟩
+  have hd : ∀ s, Displays (unroot (optimalTreeDP Wstar univ univ)) s ↔ Displays Sstar s :=
+    fun s => displays_unroot_iff.trans (hagr s (subset_univ _))
+  exact Subset.antisymm (subset_of_forall_displays hS.isUnrootedTree hO fun s h => (hd s).1 h)
+    (subset_of_forall_displays hO hS.isUnrootedTree fun s h => (hd s).2 h)
+
 
 /-! ### Probabilities over the subsamples -/
 
@@ -2066,21 +3484,6 @@ theorem eventually_log_add_one_sq_le_rpow {ε : ℝ} (hε : 0 < ε) :
     _ = (n : ℝ) ^ ε := by
       rw [← Real.rpow_natCast, ← Real.rpow_mul hn0]
       norm_num
-
-/-- The edge above a node of a rooted binary tree on at least two species is an edge of the tree. -/
-theorem edgeAt_mem_edgesOf {R : Finset (Finset X)} {C U : Finset X}
-    (hR : IsBinaryClusterTree univ C R) (hC : 2 ≤ C.card) (hU : U ∈ R) :
-    edgeAt R C U ∈ edgesOf R C := by
-  unfold edgeAt edgesOf
-  split_ifs with h
-  · obtain ⟨A, hA, B, hB, hAB, hABC, hch, -⟩ := childClusters_root hR hC
-    rw [hch]
-    have hAC : A ≠ C := fun h' => by
-      obtain ⟨y, hy⟩ := hR.nonempty B hB
-      exact disjoint_left.1 hAB (h' ▸ hABC ▸ mem_union_right _ hy) hy
-    refine mem_image.2 ⟨A, mem_erase.2 ⟨hAC, hA⟩, ?_⟩
-    rw [← hABC, union_sdiff_left, sdiff_eq_self_of_disjoint hAB.symm]
-  · exact mem_image.2 ⟨U, mem_erase.2 ⟨h, hU⟩, rfl⟩
 
 /-! ### Theorem 5 -/
 
