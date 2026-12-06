@@ -1,6 +1,7 @@
 module
 
 public import Wastral.Length.MSCTimes.Restrict
+public import Wastral.Length.MSCTimes.InducedForests
 public import Mathlib.Probability.IdentDistrib
 
 /-!
@@ -32,6 +33,29 @@ theorem marginal_quartet (σ : SpeciesTree X) (e : Fin 4 ↪ X) (S : QuartetSpec
       (fun ω => ((mscGeneTree σ ω).restrictQuartet e
         (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))).profile)
       (fun ω => (S.geneTree ω).profile) (mscSourcesLaw X) sourcesLaw := by
-  sorry
+  set c := speciesHeight σ (({0, 1} : Finset (Fin 4)).map e) with hc
+  -- the restricted gene tree, from the sources of the populations
+  have hF : (fun ω => ((mscGeneTree σ ω).restrictQuartet e c).profile) =
+      (fun η => toProfile (forestObs (restrictForest (quartetLabel e) c
+        (mscLineages σ (ofPopSources η) univ)))) ∘ fun ω A => popSources ω A := by
+    funext ω
+    rw [Function.comp_apply, profile_restrictQuartet_mscGeneTree, ofPopSources_popSources]
+  have hFm : Measurable fun η : Finset X → PopSources (Fintype.card X) =>
+      toProfile (forestObs (restrictForest (quartetLabel e) c
+        (mscLineages σ (ofPopSources η) univ))) :=
+    measurable_toProfile.comp (GoodForest.measurable_forestObs_restrictForest
+      (goodForest_mscLineages σ _ rfl σ.univ_mem).2 _ c)
+  refine ⟨?_, S.measurable_profile_geneTree.aemeasurable, ?_⟩
+  · rw [hF]
+    exact (hFm.comp measurePreserving_popSources.measurable).aemeasurable
+  · rw [hF, ← Measure.map_map hFm measurePreserving_popSources.measurable,
+      measurePreserving_popSources.map_eq, S.map_profile_geneTree]
+    have h := quartetForestLaw_eq σ e hS _ rfl σ.univ_mem
+    rw [quartetTrace_univ, populationTop, ite_eq_left rfl] at h
+    simp only [shiftTop, WithTop.map_top] at h
+    rw [← h, quartetForestLaw, Measure.map_map measurable_toProfile
+      (GoodForest.measurable_forestObs_restrictForest
+        (goodForest_mscLineages σ _ rfl σ.univ_mem).2 _ c)]
+    rfl
 
 end Wastral

@@ -524,4 +524,65 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
         hheight]
       rfl
 
+/-! ### The gene tree and its restriction to the quartet -/
+
+/-- Above the root of the species tree, the lineages of all the taxa coalesce into one. -/
+theorem mscLineages_univ_eq_singleton (σ : SpeciesTree X) [Nonempty X] (ω : MSCSources X) :
+    ∃ T, mscLineages σ ω univ = [T] := by
+  have hne : enteringLineages σ ω univ ≠ [] := by
+    intro h
+    have := (lineageTaxa_mscLineages_perm σ ω _ rfl σ.univ_mem).1
+    rw [h] at this
+    have hx := (Finset.mem_toList.2 (Finset.mem_univ (Classical.arbitrary X)))
+    exact List.not_mem_nil (this.mem_iff.2 hx)
+  have h1 : (mscLineages σ ω univ).length = 1 := by
+    rw [mscLineages_eq, populationTop, ite_eq_left rfl]
+    exact length_popRun_top _ hne _
+  match e : mscLineages σ ω univ, h1 with
+  | [T], _ => exact ⟨T, rfl⟩
+
+/-- The clusters and heights of the timed tree that the true gene tree induces on the quartet,
+from the restricted forest leaving the root population. -/
+theorem profile_restrictQuartet_mscGeneTree (σ : SpeciesTree X) (e : Fin 4 ↪ X) (c : ℝ)
+    (ω : MSCSources X) :
+    ((mscGeneTree σ ω).restrictQuartet e c).profile =
+      toProfile (forestObs (restrictForest (quartetLabel e) c (mscLineages σ ω univ))) := by
+  have : Nonempty X := ⟨e 0⟩
+  obtain ⟨T, hT⟩ := mscLineages_univ_eq_singleton σ ω
+  have hgene : mscGeneTree σ ω = T := by
+    rw [mscGeneTree, hT]
+    rfl
+  -- the lineage carries the taxon `e 0`, which is marked
+  obtain ⟨T', hT'⟩ : ∃ T', restrictLineage (quartetLabel e) c T = some T' := by
+    rcases h : restrictLineage (quartetLabel e) c T with _ | T'
+    · have hl := leaves_restrictLineage (quartetLabel e) c T
+      rw [h] at hl
+      have hmem : e 0 ∈ T.tree.leaves := by
+        have := (lineageTaxa_mscLineages_perm σ ω _ rfl σ.univ_mem).2
+        rw [hT] at this
+        have h0 := this.mem_iff.2 (Finset.mem_toList.2 (Finset.mem_univ (e 0)))
+        simpa [lineageTaxa] using h0
+      have : (0 : Fin 4) ∈ T.tree.leaves.filterMap (quartetLabel e) :=
+        List.mem_filterMap.2 ⟨e 0, hmem, quartetLabel_apply e 0⟩
+      rw [← hl] at this
+      exact absurd this (List.not_mem_nil)
+    · exact ⟨T', rfl⟩
+  have hres : (mscGeneTree σ ω).restrictQuartet e c = T' := by
+    rw [hgene, TimedTree.restrictQuartet]
+    rw [show (T.lower c).induce (quartetLabel e) = restrictLineage (quartetLabel e) c T from rfl,
+      hT']
+    rfl
+  rw [hres, hT, restrictForest, List.filterMap_cons, hT', List.filterMap_nil,
+    profile_eq_toProfile]
+
+/-- The clusters and heights of the true gene tree of the coalescent on a quartet species tree are
+a measurable function of the sources. -/
+theorem QuartetSpeciesTree.measurable_profile_geneTree (S : QuartetSpeciesTree) :
+    Measurable fun ω => (S.geneTree ω).profile :=
+  S.goodTree_geneTree.measurable_comp (fun s hv => (s, fun C => if C ∈ s.2 then hv C else 0))
+    fun s => measurable_const.prodMk (measurable_pi_iff.2 fun C => by
+      split_ifs
+      · exact measurable_pi_apply C
+      · exact measurable_const)
+
 end Wastral
