@@ -1,6 +1,6 @@
 module
 
-public import Wastral.Length.Proposition3
+public import Wastral.Length.Theorem2
 public import Wastral.Length.Proposition3.Measurable
 public import Wastral.Support.Consistency
 public import Wastral.Algorithm.Consistency
@@ -52,7 +52,7 @@ theorem quartet4_two : quartet4 2 = quartetADBC := rfl
 /-- The length weights of a gene tree on four taxa are nonnegative. -/
 theorem GeneTreeData.weightLength_nonneg (G : GeneTreeData (Fin 4)) (q : QuartetTree (Fin 4)) :
     0 ≤ G.weightLength q :=
-  mul_nonneg (Real.exp_pos _).le (delta_nonneg G q)
+  mul_nonneg (Real.exp_pos _).le (delta_nonneg_le_one G q).1
 
 /-- **Condition (6) for `ab|cd` holds with probability tending to `1`** (`rem:1`, by `eq:9`). Let
 the genes be independent with the law `μ` of a random gene tree `G e` whose length weights are
@@ -139,13 +139,9 @@ theorem tendsto_geneCondition6_naive {lam : ℝ} (hlam : 0 ≤ lam) (S : Quartet
   refine tendsto_geneCondition6_weightLength sourcesLaw (S.naiveGeneTree lam)
     (fun q => S.measurable_naiveWeight lam q) (fun q => ?_) ?_
     ((alternatives_identDistrib S hS hlam).comp measurable_snd).integral_eq
-  · filter_upwards [S.ae_cherryLength_nonneg hS q] with ω hω
-    rw [S.naiveWeight_eq lam ω q]
-    have h1 : Real.exp (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength q)) ≤ 1 :=
-      Real.exp_le_one_iff.2 (by nlinarith)
-    have h2 := delta_le_one (S.geneTree ω).toGeneTreeData q
-    have h3 := delta_nonneg (S.geneTree ω).toGeneTreeData q
-    nlinarith [Real.exp_pos (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength q))]
+  · filter_upwards [(S.geneTree_isValid hS).2] with ω hω
+    exact (weightLength_nonneg_le_one (S.naiveGeneTree lam ω)
+      (fun C hC => mul_nonneg hlam (hω.len_nonneg C hC)) q).2
   · show 0 < ∫ ω, S.naiveX lam ω ∂sourcesLaw
     rw [naive_mean S hS hlam]
     exact naiveMean_pos hlam hf
@@ -216,8 +212,13 @@ theorem remark1_variable {lam L : ℝ} (hlam : 0 ≤ lam) (S : QuartetSpeciesTre
   subst hL
   have h6 := tendsto_geneCondition6_weightLength (sourcesLaw.prod ν) (S.variableGeneTree ρ)
     (fun q => S.measurable_variableWeight q hρ.measurable)
-    (fun q => (S.ae_variableWeight_bounds hS hρ q).mono fun p hp =>
-      hp.2.trans (delta_le_one _ q))
+    (fun q => by
+      filter_upwards [Measure.quasiMeasurePreserving_fst.ae (S.geneTree_isValid hS).2,
+        Measure.quasiMeasurePreserving_snd.ae hρ.nonneg] with p hp1 hp2
+      refine (weightLength_nonneg_le_one (S.variableGeneTree ρ p) (fun C hC => ?_) q).2
+      have hl := hp1.len_nonneg C hC
+      simp only [TimedTree.toGeneTreeData, sub_nonneg] at hl
+      exact intervalIntegral.integral_nonneg hl fun u _ => hp2 _ _)
     ((naiveMean_pos hlam hf).trans_le (prop3_mean_ge S hS hlam hρ))
     ((alternatives_identDistrib_variable S hS hρ).comp measurable_snd).integral_eq
   have hG : ∀ (ω : ℕ → Sources × Ω') (g : ℕ),
