@@ -97,15 +97,13 @@ theorem sdiff_inter_eq_of_subset {L C t : Finset X} (ht : t ⊆ L) :
   · rintro ⟨hx, hC⟩
     exact ⟨⟨ht hx, fun h => hC ⟨h, hx⟩⟩, hx⟩
 
-/-- For a quartet tree with taxa in `L_G`, if `L_G \ C` meets the taxa in a cherry then so does
-`C`. -/
+/-- If `L_G \ C` meets the taxa (in `L_G`) of a quartet tree in a cherry, then so does `C`. -/
 theorem inter_mem_of_sdiff_inter_mem {s : QuartetTree X} (hs : s.taxa ⊆ G.leafSet)
     {C : Finset X} (h : (G.leafSet \ C) ∩ s.taxa ∈ s.val) : C ∩ s.taxa ∈ s.val := by
   have h' := s.sdiff_mem h
   rwa [sdiff_inter_eq_of_subset hs, Finset.sdiff_sdiff_eq_self inter_subset_right] at h'
 
-/-- The root cluster `L_G` meets the taxa of a quartet tree in `L_G` in all four taxa, never in a
-cherry. -/
+/-- A set meeting the taxa (in `L_G`) of a quartet tree in a cherry is not `L_G`. -/
 theorem ne_leafSet_of_inter_mem {s : QuartetTree X} (hs : s.taxa ⊆ G.leafSet) {C : Finset X}
     (hC : C ∩ s.taxa ∈ s.val) : C ≠ G.leafSet := by
   rintro rfl
@@ -114,10 +112,9 @@ theorem ne_leafSet_of_inter_mem {s : QuartetTree X} (hs : s.taxa ⊆ G.leafSet) 
   rw [s.card_taxa] at h2
   omega
 
-/-- A product over the edges with a property that passes from `L_G \ C` to `C`, grouped by the
-splits of the edges. -/
-@[to_additive /-- A sum over the edges with a property that passes from `L_G \ C` to `C`, grouped
-by the splits of the edges. -/]
+/-- A product over the edges `C` with a property implied by that of `L_G \ C`, grouped by split. -/
+@[to_additive /-- A sum over the edges `C` with a property implied by that of `L_G \ C`, grouped
+by split. -/]
 theorem prod_filter_edges_eq_prod_splits {M : Type*} [CommMonoid M] (R : Finset X → Prop)
     [DecidablePred R] (hR : ∀ C ∈ G.edges, R (G.leafSet \ C) → R C) (f : Finset X → M) :
     ∏ C ∈ G.edges.filter R, f C =
@@ -141,8 +138,7 @@ theorem prod_filter_edges_eq_prod_splits {M : Type*} [CommMonoid M] (R : Finset 
     obtain ⟨hC, hRC⟩ := mem_filter.1 hC
     exact mem_filter.2 ⟨mem_image_of_mem _ hC, C, mem_insert_self _ _, hRC⟩
 
-/-- `δ_G` through the splits: the taxa are in `L_G` and a side of some split meets them in a
-cherry. -/
+/-- `δ_G(s) = 1` iff the taxa are in `L_G` and a side of some split meets them in a cherry. -/
 theorem displays_iff_exists_split {s : QuartetTree X} :
     G.Displays s ↔ s.taxa ⊆ G.leafSet ∧ ∃ e ∈ G.splits, ∃ D ∈ e, D ∩ s.taxa ∈ s.val := by
   constructor
@@ -159,8 +155,7 @@ theorem displays_iff_exists_split {s : QuartetTree X} :
       subst hD
       exact inter_mem_of_sdiff_inter_mem hs hDs
 
-/-- On a quartet tree with taxa in `L_G`, the quartet support is a product over the splits with a
-side meeting the taxa in a cherry. -/
+/-- The quartet support of a quartet tree with taxa in `L_G`, as a product over the splits. -/
 theorem quartetSupportValue_eq_prod_splits {s : QuartetTree X} (hs : s.taxa ⊆ G.leafSet) :
     G.quartetSupportValue s =
       1 - ∏ e ∈ G.splits.filter (fun e => ∃ D ∈ e, D ∩ s.taxa ∈ s.val), (1 - G.splitSupport e) := by
@@ -168,8 +163,7 @@ theorem quartetSupportValue_eq_prod_splits {s : QuartetTree X} (hs : s.taxa ⊆ 
     (fun C => C ∩ s.taxa ∈ s.val) (fun _ _ h => inter_mem_of_sdiff_inter_mem hs h)]
   simp only [splitSupport, sub_sub_cancel]
 
-/-- The length of the path between two taxa of `L_G` is a sum over the splits with a side meeting
-them in one taxon. -/
+/-- The length of the path between two taxa of `L_G`, as a sum over the splits. -/
 theorem pairLength_eq_sum_splits {P : Finset X} (hP : P ⊆ G.leafSet) (hP2 : P.card = 2) :
     G.pairLength P =
       ∑ e ∈ G.splits.filter (fun e => ∃ D ∈ e, (D ∩ P).card = 1), G.splitLength e := by
@@ -180,8 +174,7 @@ theorem pairLength_eq_sum_splits {P : Finset X} (hP : P ⊆ G.leafSet) (hP2 : P.
     have := card_le_card (inter_subset_right : C ∩ P ⊆ P)
     omega
 
-/-- Two rootings of an unrooted gene tree give the same quartet support on the quartet trees with
-taxa in the leaf set. -/
+/-- Two rootings of an unrooted gene tree give the same quartet support on taxa in `L_G`. -/
 theorem SameUnrooted.quartetSupportValue_eq {G' : GeneTreeData X} (h : G.SameUnrooted G')
     {s : QuartetTree X} (hs : s.taxa ⊆ G.leafSet) :
     G.quartetSupportValue s = G'.quartetSupportValue s := by
@@ -190,8 +183,7 @@ theorem SameUnrooted.quartetSupportValue_eq {G' : GeneTreeData X} (h : G.SameUnr
   congr 1
   exact prod_congr rfl fun e he => by rw [h.splitSupport_eq e (mem_filter.1 he).1]
 
-/-- Two rootings of an unrooted gene tree give the same `l_G(a, b) + l_G(c, d)` on the quartet
-trees with taxa in the leaf set. -/
+/-- Two rootings of an unrooted gene tree give the same `l_G(a, b) + l_G(c, d)` on taxa in `L_G`. -/
 theorem SameUnrooted.cherryLength_eq {G' : GeneTreeData X} (h : G.SameUnrooted G')
     {s : QuartetTree X} (hs : s.taxa ⊆ G.leafSet) :
     G.cherryLength s = G'.cherryLength s := by
@@ -220,7 +212,8 @@ theorem weightSupport_eq_of_sameUnrooted {G' : GeneTreeData X} (h : G.SameUnroot
   by_cases hd : G.Displays s
   · rw [ite_eq_left hd, ite_eq_left ((displays_iff_of_sameUnrooted h s).1 hd),
       h.quartetSupportValue_eq hd.1]
-  · rw [ite_eq_right hd, ite_eq_right (mt (displays_iff_of_sameUnrooted h s).2 hd), mul_zero, mul_zero]
+  · rw [ite_eq_right hd, ite_eq_right (mt (displays_iff_of_sameUnrooted h s).2 hd), mul_zero,
+      mul_zero]
 
 /-- The length weight (4) depends only on the unrooted gene tree with its lengths. -/
 theorem weightLength_eq_of_sameUnrooted {G' : GeneTreeData X} (h : G.SameUnrooted G') :
@@ -228,8 +221,10 @@ theorem weightLength_eq_of_sameUnrooted {G' : GeneTreeData X} (h : G.SameUnroote
   funext s
   simp only [weightLength, delta]
   by_cases hd : G.Displays s
-  · rw [ite_eq_left hd, ite_eq_left ((displays_iff_of_sameUnrooted h s).1 hd), h.cherryLength_eq hd.1]
-  · rw [ite_eq_right hd, ite_eq_right (mt (displays_iff_of_sameUnrooted h s).2 hd), mul_zero, mul_zero]
+  · rw [ite_eq_left hd, ite_eq_left ((displays_iff_of_sameUnrooted h s).1 hd),
+      h.cherryLength_eq hd.1]
+  · rw [ite_eq_right hd, ite_eq_right (mt (displays_iff_of_sameUnrooted h s).2 hd), mul_zero,
+      mul_zero]
 
 /-- The hybrid weight (5) depends only on the unrooted gene tree with its lengths and supports. -/
 theorem weightHybrid_eq_of_sameUnrooted {G' : GeneTreeData X} (h : G.SameUnrooted G') :
@@ -239,7 +234,8 @@ theorem weightHybrid_eq_of_sameUnrooted {G' : GeneTreeData X} (h : G.SameUnroote
   by_cases hd : G.Displays s
   · rw [ite_eq_left hd, ite_eq_left ((displays_iff_of_sameUnrooted h s).1 hd),
       h.quartetSupportValue_eq hd.1, h.cherryLength_eq hd.1]
-  · rw [ite_eq_right hd, ite_eq_right (mt (displays_iff_of_sameUnrooted h s).2 hd), mul_zero, mul_zero]
+  · rw [ite_eq_right hd, ite_eq_right (mt (displays_iff_of_sameUnrooted h s).2 hd), mul_zero,
+      mul_zero]
 
 /-- All the weights vanish on a quartet tree whose taxa are not all leaves of the gene tree. -/
 theorem weightHybrid_eq_zero_of_not_subset {s : QuartetTree X} (hs : ¬ s.taxa ⊆ G.leafSet) :
@@ -356,7 +352,7 @@ theorem cherry_iff_pathEdges_of_cherry_ab
           (hUab.minimal haU hbU W hW (Finset.ssubset_iff_subset_ne.2 ⟨h, hWU⟩))
     · exact absurd haW (disjoint_left.1 h haU)
   have hdU : d ∉ U := fun h => hdD (hU_sub D hD haD hbD h)
-  -- a cluster containing `b` and another leaf of `V` but not `V` is impossible
+  -- a cluster containing `b` and a leaf `x` with `V` on the path between them contains `V`
   have hV_not : ∀ x, G.OnLeafPath V b x → b ∈ C → x ∈ C → ¬ V ⊆ C → False := by
     intro x hVbx hbC hxC hVC
     rcases hlam V hVcl C hC with h | h | h
@@ -401,8 +397,7 @@ theorem cherry_iff_pathEdges_of_cherry_ab
         exact Or.inr ⟨hVC (hVbc.mem_or.resolve_left hbV), hVC (hVbd.mem_or.resolve_left hbV),
           haC, hbC⟩
 
-/-- The trace of a set on four distinct taxa is the pair of the first two exactly when it contains
-these and not the other two. -/
+/-- `C ∩ {x, y, z, t} = {x, y}` iff `x, y ∈ C` and `z, t ∉ C`, for `x, y` other than `z, t`. -/
 theorem inter_four_eq_pair_iff {C : Finset X} {x y z t : X} (hxz : x ≠ z) (hxt : x ≠ t)
     (hyz : y ≠ z) (hyt : y ≠ t) :
     C ∩ {x, y, z, t} = {x, y} ↔ x ∈ C ∧ y ∈ C ∧ z ∉ C ∧ t ∉ C := by
@@ -491,9 +486,9 @@ theorem weightHybrid_withLengthZero : G.withLengthZero.weightHybrid = G.weightSu
   rw [weightHybrid, h0, neg_zero, Real.exp_zero, mul_one]
   rfl
 
-/-- A displayed quartet tree has a nonempty path between its anchors: the cluster meeting its taxa
-in a cherry is an edge. -/
-theorem anchorPath_nonempty {s : QuartetTree X} (hs : G.Displays s) : (G.anchorPath s).Nonempty := by
+/-- A displayed quartet tree has a nonempty path between its anchors. -/
+theorem anchorPath_nonempty {s : QuartetTree X} (hs : G.Displays s) :
+    (G.anchorPath s).Nonempty := by
   obtain ⟨hsub, C, hC, hCs⟩ := hs
   exact ⟨C, mem_filter.2 ⟨mem_erase.2 ⟨ne_leafSet_of_inter_mem hsub hCs, hC⟩, hCs⟩⟩
 
@@ -539,6 +534,212 @@ four taxa are not distinct. -/
 def quartetWeight (w : QuartetTree X → ℝ) (x y z t : X) : ℝ :=
   if h : ({x, y, z, t} : Finset X).card = 4 then w (quartetTree x y z t h) else 0
 
+/-- `w(xy|zt)`, for disjoint pairs, is the total weight of the quartet trees with these cherries. -/
+theorem quartetWeight_eq_sum (w : QuartetTree X → ℝ) {x y z t : X} (hxz : x ≠ z) (hxt : x ≠ t)
+    (hyz : y ≠ z) (hyt : y ≠ t) :
+    quartetWeight w x y z t = ∑ s : QuartetTree X,
+      if ({x, y} : Finset X) ∈ s.val ∧ ({z, t} : Finset X) ∈ s.val then w s else 0 := by
+  unfold quartetWeight
+  split_ifs with h
+  · rw [sum_eq_single (quartetTree x y z t h)]
+    · rw [ite_eq_left]
+      simp
+    · intro s _ hne
+      refine ite_eq_right fun ⟨h1, h2⟩ => hne ?_
+      refine QuartetTree.eq_of_taxa_eq_of_mem ?_ h1 (by simp)
+      rw [quartetTree_taxa]
+      refine (eq_of_subset_of_card_le ?_ ?_).symm
+      · intro u hu
+        simp only [mem_insert, mem_singleton] at hu
+        rcases hu with rfl | rfl | rfl | rfl
+        · exact s.subset_taxa h1 (mem_insert_self _ _)
+        · exact s.subset_taxa h1 (mem_insert_of_mem (mem_singleton_self _))
+        · exact s.subset_taxa h2 (mem_insert_self _ _)
+        · exact s.subset_taxa h2 (mem_insert_of_mem (mem_singleton_self _))
+      · rw [s.card_taxa, h]
+    · exact fun hnot => absurd (mem_univ _) hnot
+  · refine (sum_eq_zero fun s _ => ite_eq_right ?_).symm
+    rintro ⟨h1, h2⟩
+    apply h
+    have hxy : x ≠ y := by
+      rintro rfl
+      have := s.card_of_mem h1
+      rw [pair_eq_singleton, card_singleton] at this
+      omega
+    have hzt : z ≠ t := by
+      rintro rfl
+      have := s.card_of_mem h2
+      rw [pair_eq_singleton, card_singleton] at this
+      omega
+    rw [card_insert_of_notMem (by simp [hxy, hxz, hxt]),
+      card_insert_of_notMem (by simp [hyz, hyt]), card_pair hzt]
+
+omit [Fintype X] in
+/-- For disjoint `P, Q, R`, the taxa in each part of a quartet tree `pq|·` split by `P, Q, R`. -/
+theorem taxa_inter_of_cherry_of_disjoint {P Q R : Finset X} (hPQ : Disjoint P Q)
+    (hQR : Disjoint Q R) (hPR : Disjoint P R) {s : QuartetTree X} {p q : X} (hp : p ∈ P)
+    (hq : q ∈ Q) (hpq : ({p, q} : Finset X) ∈ s.val) (hR : s.taxa \ {p, q} ⊆ R) :
+    s.taxa ∩ P = {p} ∧ s.taxa ∩ Q = {q} ∧ s.taxa ∩ R = s.taxa \ {p, q} := by
+  have hpt : p ∈ s.taxa := s.subset_taxa hpq (mem_insert_self _ _)
+  have hqt : q ∈ s.taxa := s.subset_taxa hpq (mem_insert_of_mem (mem_singleton_self _))
+  have hout : ∀ x ∈ s.taxa, x ≠ p → x ≠ q → x ∈ R := fun x hx h1 h2 =>
+    hR (mem_sdiff.2 ⟨hx, by simp [h1, h2]⟩)
+  refine ⟨?_, ?_, ?_⟩
+  · ext x
+    simp only [mem_inter, mem_singleton]
+    constructor
+    · rintro ⟨hx, hxP⟩
+      by_contra hxp
+      by_cases hxq : x = q
+      · subst hxq
+        exact disjoint_left.1 hPQ hxP hq
+      · exact disjoint_left.1 hPR hxP (hout x hx hxp hxq)
+    · rintro rfl
+      exact ⟨hpt, hp⟩
+  · ext x
+    simp only [mem_inter, mem_singleton]
+    constructor
+    · rintro ⟨hx, hxQ⟩
+      by_contra hxq
+      by_cases hxp : x = p
+      · subst hxp
+        exact disjoint_left.1 hPQ hp hxQ
+      · exact disjoint_left.1 hQR hxQ (hout x hx hxp hxq)
+    · rintro rfl
+      exact ⟨hqt, hq⟩
+  · ext x
+    simp only [mem_inter, mem_sdiff, mem_insert, mem_singleton, not_or]
+    constructor
+    · rintro ⟨hx, hxR⟩
+      refine ⟨hx, ?_, ?_⟩
+      · rintro rfl
+        exact disjoint_left.1 hPR hp hxR
+      · rintro rfl
+        exact disjoint_left.1 hQR hq hxR
+    · rintro ⟨hx, h1, h2⟩
+      exact ⟨hx, hout x hx h1 h2⟩
+
+omit [Fintype X] in
+/-- For disjoint parts, a quartet tree split by `P, Q, R` has one taxon in `Q` and two in `R`. -/
+theorem card_taxa_inter_of_isSplitBy {P Q R : Finset X} (hPQ : Disjoint P Q) (hQR : Disjoint Q R)
+    (hPR : Disjoint P R) {s : QuartetTree X} (h : IsSplitBy P Q R s) :
+    (s.taxa ∩ Q).card = 1 ∧ (s.taxa ∩ R).card = 2 := by
+  obtain ⟨p, hp, q, hq, hpq, hR⟩ := h
+  obtain ⟨-, hQ', hR'⟩ := taxa_inter_of_cherry_of_disjoint hPQ hQR hPR hp hq hpq hR
+  rw [hQ', hR', card_singleton, card_sdiff_of_subset (s.subset_taxa hpq), s.card_taxa,
+    s.card_of_mem hpq]
+  exact ⟨rfl, rfl⟩
+
+omit [Fintype X] in
+/-- For a quartet tree with taxa in `L`, splitting by `P, Q, R` or by their traces on `L` agree. -/
+theorem isSplitBy_inter_iff {L P Q R : Finset X} {s : QuartetTree X} (hL : s.taxa ⊆ L) :
+    IsSplitBy (P ∩ L) (Q ∩ L) (R ∩ L) s ↔ IsSplitBy P Q R s := by
+  constructor
+  · rintro ⟨p, hp, q, hq, hpq, hR⟩
+    exact ⟨p, (mem_inter.1 hp).1, q, (mem_inter.1 hq).1, hpq, hR.trans inter_subset_left⟩
+  · rintro ⟨p, hp, q, hq, hpq, hR⟩
+    exact ⟨p, mem_inter.2 ⟨hp, hL (s.subset_taxa hpq (mem_insert_self _ _))⟩, q,
+      mem_inter.2 ⟨hq, hL (s.subset_taxa hpq (mem_insert_of_mem (mem_singleton_self _)))⟩, hpq,
+      subset_inter hR (sdiff_subset.trans hL)⟩
+
+omit [Fintype X] in
+/-- For disjoint `P, Q, R`, the number of `(p, q, r, d) ∈ P × Q × R × P` with `s = pd|qr`. -/
+theorem card_filter_cherries_eq {P Q R : Finset X} (hPQ : Disjoint P Q) (hQR : Disjoint Q R)
+    (hPR : Disjoint P R) (s : QuartetTree X) :
+    ((P ×ˢ (Q ×ˢ (R ×ˢ P))).filter (fun x => ({x.1, x.2.2.2} : Finset X) ∈ s.val ∧
+      ({x.2.1, x.2.2.1} : Finset X) ∈ s.val)).card = if IsSplitBy Q R P s then 2 else 0 := by
+  split_ifs with h
+  · obtain ⟨q0, hq0, r0, hr0, h1, h2⟩ := h
+    obtain ⟨hQ', hR', hP'⟩ := taxa_inter_of_cherry_of_disjoint hQR hPR.symm hPQ.symm hq0 hr0 h1 h2
+    have hE := s.sdiff_mem h1
+    obtain ⟨p0, d0, hpd, hE'⟩ := card_eq_two.1 (s.card_of_mem hE)
+    rw [hE'] at hE h2 hP'
+    have hp0 : p0 ∈ P := h2 (mem_insert_self _ _)
+    have hd0 : d0 ∈ P := h2 (mem_insert_of_mem (mem_singleton_self _))
+    rw [card_eq_two]
+    refine ⟨(p0, q0, r0, d0), (d0, q0, r0, p0), by simp [hpd], ?_⟩
+    ext ⟨p, q, r, d⟩
+    simp only [mem_filter, mem_product, mem_insert, mem_singleton, Prod.mk.injEq]
+    constructor
+    · rintro ⟨⟨hp, hq, hr, hd⟩, hpd', hqr'⟩
+      have hmem : ∀ {x : X} {B : Finset X}, B ∈ s.val → x ∈ B → x ∈ s.taxa :=
+        fun hB hx => s.subset_taxa hB hx
+      have hqq : q = q0 := by
+        have : q ∈ s.taxa ∩ Q := mem_inter.2 ⟨hmem hqr' (mem_insert_self _ _), hq⟩
+        rwa [hQ', mem_singleton] at this
+      have hrr : r = r0 := by
+        have : r ∈ s.taxa ∩ R :=
+          mem_inter.2 ⟨hmem hqr' (mem_insert_of_mem (mem_singleton_self _)), hr⟩
+        rwa [hR', mem_singleton] at this
+      have hpP : p ∈ ({p0, d0} : Finset X) := by
+        rw [← hP']
+        exact mem_inter.2 ⟨hmem hpd' (mem_insert_self _ _), hp⟩
+      have hdP : d ∈ ({p0, d0} : Finset X) := by
+        rw [← hP']
+        exact mem_inter.2 ⟨hmem hpd' (mem_insert_of_mem (mem_singleton_self _)), hd⟩
+      have hpd2 : p ≠ d := by
+        rintro rfl
+        have := s.card_of_mem hpd'
+        rw [pair_eq_singleton, card_singleton] at this
+        omega
+      simp only [mem_insert, mem_singleton] at hpP hdP
+      rcases hpP with rfl | rfl <;> rcases hdP with rfl | rfl
+      · exact absurd rfl hpd2
+      · exact Or.inl ⟨rfl, hqq, hrr, rfl⟩
+      · exact Or.inr ⟨rfl, hqq, hrr, rfl⟩
+      · exact absurd rfl hpd2
+    · rintro (⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩)
+      · exact ⟨⟨hp0, hq0, hr0, hd0⟩, hE, h1⟩
+      · exact ⟨⟨hd0, hq0, hr0, hp0⟩, by rw [pair_comm]; exact hE, h1⟩
+  · rw [card_eq_zero, filter_eq_empty_iff]
+    rintro ⟨p, q, r, d⟩ hx ⟨hpd, hqr⟩
+    simp only [mem_product] at hx
+    obtain ⟨hp, hq, hr, hd⟩ := hx
+    refine h ⟨q, hq, r, hr, hqr, ?_⟩
+    have hne : ({p, d} : Finset X) ≠ {q, r} := by
+      intro he
+      have : p ∈ ({q, r} : Finset X) := he ▸ mem_insert_self p {d}
+      rcases mem_insert.1 this with rfl | hpr
+      · exact disjoint_left.1 hPQ hp hq
+      · rw [mem_singleton] at hpr
+        subst hpr
+        exact disjoint_left.1 hPR hp hr
+    have hval := s.eq_pair_of_mem hqr
+    rw [hval, mem_insert, mem_singleton] at hpd
+    rw [← hpd.resolve_left hne]
+    intro x hx
+    rcases mem_insert.1 hx with rfl | hx
+    · exact hp
+    · rw [mem_singleton] at hx
+      subst hx
+      exact hd
+
+/-- For disjoint parts, `Σ_{p, q, r, d ∈ P - p} w(pd|qr)` is twice the weight split by `Q, R, P`. -/
+theorem sum_quartetWeight_eq_two_mul (w : QuartetTree X → ℝ) {P Q R : Finset X}
+    (hPQ : Disjoint P Q) (hQR : Disjoint Q R) (hPR : Disjoint P R) :
+    ∑ p ∈ P, ∑ q ∈ Q, ∑ r ∈ R, ∑ d ∈ P.erase p, quartetWeight w p d q r =
+      2 * ∑ s, if IsSplitBy Q R P s then w s else 0 := by
+  have hpp : ∀ p q r, ∑ d ∈ P.erase p, quartetWeight w p d q r =
+      ∑ d ∈ P, quartetWeight w p d q r :=
+    fun p q r => sum_erase _ (dite_eq_right fun h => (ne_of_card_four h).1 rfl)
+  have hprod : ∑ p ∈ P, ∑ q ∈ Q, ∑ r ∈ R, ∑ d ∈ P, quartetWeight w p d q r =
+      ∑ x ∈ P ×ˢ (Q ×ˢ (R ×ˢ P)), quartetWeight w x.1 x.2.2.2 x.2.1 x.2.2.1 := by
+    simp only [sum_product]
+  have hexp : ∀ x ∈ P ×ˢ (Q ×ˢ (R ×ˢ P)), quartetWeight w x.1 x.2.2.2 x.2.1 x.2.2.1 =
+      ∑ s : QuartetTree X, if ({x.1, x.2.2.2} : Finset X) ∈ s.val ∧
+        ({x.2.1, x.2.2.1} : Finset X) ∈ s.val then w s else 0 := by
+    intro x hx
+    simp only [mem_product] at hx
+    obtain ⟨hp, hq, hr, hd⟩ := hx
+    exact quartetWeight_eq_sum w (disjoint_iff_ne.1 hPQ _ hp _ hq)
+      (disjoint_iff_ne.1 hPR _ hp _ hr) (disjoint_iff_ne.1 hPQ _ hd _ hq)
+      (disjoint_iff_ne.1 hPR _ hd _ hr)
+  simp only [hpp]
+  rw [hprod, sum_congr rfl hexp, sum_comm, mul_sum]
+  refine sum_congr rfl fun s _ => ?_
+  rw [← sum_filter, sum_const, nsmul_eq_mul, card_filter_cherries_eq hPQ hQR hPR s]
+  split_ifs <;> simp
+
 /-- **The tripartition weight** (`eq:W-tri`). For a weighting `w` that vanishes on the quartet trees
 whose taxa are not all in `L` (the leaves `L_G` of a gene tree,
 `weightHybrid_eq_zero_of_not_subset`), and pairwise disjoint parts, the total weight
@@ -553,7 +754,52 @@ theorem tripartitionWeight_eq_half_sum (w : QuartetTree X → ℝ) (L : Finset X
       (∑ d ∈ (A ∩ L).erase a, quartetWeight w a d b c +
         ∑ d ∈ (B ∩ L).erase b, quartetWeight w b d a c +
         ∑ d ∈ (C ∩ L).erase c, quartetWeight w c d a b) := by
-  sorry
+  have hAB' : Disjoint (A ∩ L) (B ∩ L) := hAB.mono inter_subset_left inter_subset_left
+  have hBC' : Disjoint (B ∩ L) (C ∩ L) := hBC.mono inter_subset_left inter_subset_left
+  have hAC' : Disjoint (A ∩ L) (C ∩ L) := hAC.mono inter_subset_left inter_subset_left
+  -- the three sums count the quartet trees split by `B, C`, by `A, C` and by `A, B` twice each
+  have hTA := sum_quartetWeight_eq_two_mul w hAB' hBC' hAC'
+  have hTB : ∑ a ∈ A ∩ L, ∑ b ∈ B ∩ L, ∑ c ∈ C ∩ L, ∑ d ∈ (B ∩ L).erase b,
+      quartetWeight w b d a c =
+        2 * ∑ s, if IsSplitBy (A ∩ L) (C ∩ L) (B ∩ L) s then w s else 0 := by
+    rw [sum_comm]
+    exact sum_quartetWeight_eq_two_mul w hAB'.symm hAC' hBC'
+  have hTC : ∑ a ∈ A ∩ L, ∑ b ∈ B ∩ L, ∑ c ∈ C ∩ L, ∑ d ∈ (C ∩ L).erase c,
+      quartetWeight w c d a b =
+        2 * ∑ s, if IsSplitBy (A ∩ L) (B ∩ L) (C ∩ L) s then w s else 0 := by
+    calc _ = ∑ a ∈ A ∩ L, ∑ c ∈ C ∩ L, ∑ b ∈ B ∩ L, ∑ d ∈ (C ∩ L).erase c,
+          quartetWeight w c d a b := sum_congr rfl fun _ _ => sum_comm
+      _ = ∑ c ∈ C ∩ L, ∑ a ∈ A ∩ L, ∑ b ∈ B ∩ L, ∑ d ∈ (C ∩ L).erase c,
+          quartetWeight w c d a b := sum_comm
+      _ = _ := sum_quartetWeight_eq_two_mul w hAC'.symm hAB' hBC'.symm
+  -- a quartet tree anchored at `A|B|C` is split in exactly one of the three ways
+  have hs : ∀ s : QuartetTree X, (if IsAnchoredAt A B C s then w s else 0) =
+      (if IsSplitBy (B ∩ L) (C ∩ L) (A ∩ L) s then w s else 0) +
+      (if IsSplitBy (A ∩ L) (C ∩ L) (B ∩ L) s then w s else 0) +
+      (if IsSplitBy (A ∩ L) (B ∩ L) (C ∩ L) s then w s else 0) := by
+    intro s
+    by_cases hL : s.taxa ⊆ L
+    · rw [isSplitBy_inter_iff hL, isSplitBy_inter_iff hL, isSplitBy_inter_iff hL,
+        isSplitBy_comm A C B, IsAnchoredAt]
+      have h12 : ¬ (IsSplitBy A B C s ∧ IsSplitBy B C A s) := fun ⟨h1, h2⟩ => by
+        have := (card_taxa_inter_of_isSplitBy hAB hBC hAC h1).2
+        have := (card_taxa_inter_of_isSplitBy hBC hAC.symm hAB.symm h2).1
+        omega
+      have h13 : ¬ (IsSplitBy A B C s ∧ IsSplitBy C A B s) := fun ⟨h1, h3⟩ => by
+        have := (card_taxa_inter_of_isSplitBy hAB hBC hAC h1).1
+        have := (card_taxa_inter_of_isSplitBy hAC.symm hAB hBC.symm h3).2
+        omega
+      have h23 : ¬ (IsSplitBy B C A s ∧ IsSplitBy C A B s) := fun ⟨h2, h3⟩ => by
+        have := (card_taxa_inter_of_isSplitBy hBC hAC.symm hAB.symm h2).2
+        have := (card_taxa_inter_of_isSplitBy hAC.symm hAB hBC.symm h3).1
+        omega
+      by_cases h1 : IsSplitBy A B C s <;> by_cases h2 : IsSplitBy B C A s <;>
+        by_cases h3 : IsSplitBy C A B s <;> simp_all
+    · simp [hw s hL]
+  rw [tripartitionWeight, sum_congr rfl fun s _ => hs s, sum_add_distrib, sum_add_distrib]
+  simp only [sum_add_distrib]
+  rw [hTA, hTB, hTC]
+  ring
 
 /-- **The score as a sum over the nodes** (`eq:W-tri`): for a binary rooted tree `H` with children
 `l U`, `r U` at each internal node, `W(S, 𝒢) = (1/2) Σ_{A|B|C ∈ T_S} Σ_G W(A|B|C, G)`, the
