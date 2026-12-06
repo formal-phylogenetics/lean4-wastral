@@ -442,17 +442,104 @@ theorem naive_variance (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ} (hl
 
 /-! ### The moments of `Y_G` (`thm2:Y`) -/
 
+/-- The number `δ_G(s)` is the length weight of `s` with all lengths multiplied by `0`. -/
+theorem delta_eq_weightLength_scaleLength_zero (G : GeneTreeData (Fin 4))
+    (s : QuartetTree (Fin 4)) : G.delta s = (G.scaleLength 0).weightLength s := by
+  have : (G.scaleLength 0).cherryLength s = 0 := by
+    simp [GeneTreeData.cherryLength, GeneTreeData.pairLength, GeneTreeData.scaleLength]
+  rw [GeneTreeData.weightLength, this, neg_zero, Real.exp_zero, one_mul]
+  rfl
+
+/-- The expectation of `δ_G(ab|cd)` is the probability that the gene tree displays `ab|cd`. -/
+theorem integral_delta_abcd {S : QuartetSpeciesTree} (hS : S.IsValid) :
+    ∫ ω, (S.geneTree ω).toGeneTreeData.delta quartetABCD ∂sourcesLaw =
+      sourcesLaw.real {ω | (S.geneTree ω).toGeneTreeData.Displays quartetABCD} := by
+  have hm : AEMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetABCD) sourcesLaw :=
+    (aestronglyMeasurable_naiveW hS 0).aemeasurable.congr (ae_of_all _ fun ω =>
+      (delta_eq_weightLength_scaleLength_zero _ _).symm)
+  have hs := hm.nullMeasurable (measurableSet_singleton (1 : ℝ))
+  have hset : (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetABCD) ⁻¹' {1} =
+      {ω | (S.geneTree ω).toGeneTreeData.Displays quartetABCD} := by
+    ext ω
+    simp [GeneTreeData.delta]
+  rw [hset] at hs
+  have : (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetABCD) =
+      {ω | (S.geneTree ω).toGeneTreeData.Displays quartetABCD}.indicator 1 := by
+    funext ω
+    simp [GeneTreeData.delta, Set.indicator]
+  rw [this, integral_indicator₀ hs]
+  simp
+
+/-- The expectation of `δ_G(ac|bd)` is the probability that the gene tree displays `ac|bd`. -/
+theorem integral_delta_acbd {S : QuartetSpeciesTree} (hS : S.IsValid) :
+    ∫ ω, (S.geneTree ω).toGeneTreeData.delta quartetACBD ∂sourcesLaw =
+      sourcesLaw.real {ω | (S.geneTree ω).toGeneTreeData.Displays quartetACBD} := by
+  have hm : AEMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetACBD) sourcesLaw :=
+    (aestronglyMeasurable_weight_acbd hS 0).aemeasurable.congr (ae_of_all _ fun ω =>
+      (delta_eq_weightLength_scaleLength_zero _ _).symm)
+  have hs := hm.nullMeasurable (measurableSet_singleton (1 : ℝ))
+  have hset : (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetACBD) ⁻¹' {1} =
+      {ω | (S.geneTree ω).toGeneTreeData.Displays quartetACBD} := by
+    ext ω
+    simp [GeneTreeData.delta]
+  rw [hset] at hs
+  have : (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetACBD) =
+      {ω | (S.geneTree ω).toGeneTreeData.Displays quartetACBD}.indicator 1 := by
+    funext ω
+    simp [GeneTreeData.delta, Set.indicator]
+  rw [this, integral_indicator₀ hs]
+  simp
+
+theorem integrable_delta_abcd {S : QuartetSpeciesTree} (hS : S.IsValid) :
+    Integrable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetABCD) sourcesLaw := by
+  simpa [naiveW, naiveGeneTree, ← delta_eq_weightLength_scaleLength_zero] using
+    integrable_naiveW_pow hS le_rfl 1
+
+theorem integrable_delta_acbd {S : QuartetSpeciesTree} (hS : S.IsValid) :
+    Integrable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetACBD) sourcesLaw := by
+  simpa [naiveGeneTree, ← delta_eq_weightLength_scaleLength_zero] using
+    integrable_weight_acbd_pow hS le_rfl 1
+
 /-- **The mean of `Y_G`** (`thm2:Y`, proof of Theorem 2):
 `E[Y_G] = E[δ_G(ab|cd) - δ_G(ac|bd)] = 1 - e^{-f}`. -/
 theorem topoY_mean (S : QuartetSpeciesTree) (hS : S.IsValid) :
     ∫ ω, S.topoY ω ∂sourcesLaw = 1 - exp (-S.f) := by
-  sorry
+  simp only [topoY, deltaGap]
+  rw [integral_sub (integrable_delta_abcd hS) (integrable_delta_acbd hS), integral_delta_abcd hS,
+    integral_delta_acbd hS, prob_displays_abcd S hS, prob_displays_acbd S hS]
+  ring
 
 /-- **The variance of `Y_G`** (`thm2:Y`, proof of Theorem 2):
 `Var[Y_G] = (5/3) e^{-f} - e^{-2f}`. -/
 theorem topoY_variance (S : QuartetSpeciesTree) (hS : S.IsValid) :
     variance S.topoY sourcesLaw = 5 / 3 * exp (-S.f) - exp (-2 * S.f) := by
-  sorry
+  have hYm : AEStronglyMeasurable S.topoY sourcesLaw :=
+    (integrable_delta_abcd hS).aestronglyMeasurable.sub (integrable_delta_acbd hS).aestronglyMeasurable
+  have hY : MemLp S.topoY 2 sourcesLaw := by
+    refine MemLp.of_bound hYm 2 (ae_of_all _ fun ω => ?_)
+    simp only [topoY, deltaGap, GeneTreeData.delta, Real.norm_eq_abs]
+    split_ifs <;> norm_num
+  rw [variance_eq_sub hY]
+  have h2 : ∫ ω, (S.topoY ^ 2) ω ∂sourcesLaw = ∫ ω, ((S.geneTree ω).toGeneTreeData.delta quartetABCD +
+      (S.geneTree ω).toGeneTreeData.delta quartetACBD) ∂sourcesLaw := by
+    refine integral_congr_ae ((ae_naiveW_mul_weight_acbd hS 0).mono fun ω h => ?_)
+    simp only [naiveW, naiveGeneTree, ← delta_eq_weightLength_scaleLength_zero] at h
+    have ha : (S.geneTree ω).toGeneTreeData.delta quartetABCD ^ 2 =
+        (S.geneTree ω).toGeneTreeData.delta quartetABCD := by
+      simp only [GeneTreeData.delta]; split_ifs <;> norm_num
+    have hc : (S.geneTree ω).toGeneTreeData.delta quartetACBD ^ 2 =
+        (S.geneTree ω).toGeneTreeData.delta quartetACBD := by
+      simp only [GeneTreeData.delta]; split_ifs <;> norm_num
+    simp only [Pi.pow_apply, topoY, deltaGap]
+    linear_combination ha + hc - 2 * h
+  rw [h2, integral_add (integrable_delta_abcd hS) (integrable_delta_acbd hS),
+    integral_delta_abcd hS, integral_delta_acbd hS, prob_displays_abcd S hS,
+    prob_displays_acbd S hS]
+  have hmean := topoY_mean S hS
+  simp only [topoY, deltaGap] at hmean
+  rw [show (∫ ω, S.topoY ω ∂sourcesLaw) = _ from hmean]
+  rw [show -2 * S.f = -S.f + -S.f by ring, Real.exp_add]
+  ring
 
 /-- **Equation (16)** (`thm2:Y`): `E[Y_G]/sqrt(Var[Y_G]) = sqrt(3/2) f + O(f²)` as `f → 0`,
 uniformly over the species trees. -/
