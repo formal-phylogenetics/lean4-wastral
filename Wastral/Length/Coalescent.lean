@@ -331,6 +331,270 @@ theorem numMerges_three (wait : ℕ → ℝ) (top : WithTop ℝ) (t : ℝ) :
 
 end Topology
 
+/-! ### Heights grow towards the root -/
+
+section Heights
+
+variable {X : Type*} [DecidableEq X]
+
+/-- A gene tree has a leaf. -/
+theorem geneTree_leafSet_nonempty (t : GeneTree X) : t.leafSet.Nonempty := by
+  obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _ t.leaves_ne_nil
+  exact ⟨x, GeneTree.mem_leafSet.2 hx⟩
+
+/-- The clusters of a gene tree are nonempty. -/
+theorem geneTree_nonempty_of_mem_clusters {t : GeneTree X} {C : Finset X} (hC : C ∈ t.clusters) :
+    C.Nonempty := by
+  induction t with
+  | leaf x =>
+    rw [GeneTree.clusters, Finset.mem_singleton] at hC
+    exact hC ▸ Finset.singleton_nonempty x
+  | node l r ihl ihr =>
+    rw [GeneTree.clusters, Finset.mem_insert, Finset.mem_union] at hC
+    rcases hC with rfl | hC | hC
+    · exact (geneTree_leafSet_nonempty l).mono Finset.subset_union_left
+    · exact ihl hC
+    · exact ihr hC
+
+namespace TimedTree
+
+/-- The heights of the nodes of `T` grow towards the root: a cluster contained in another one is
+not higher. -/
+def Mono (T : TimedTree X) : Prop :=
+  ∀ C ∈ T.tree.clusters, ∀ D ∈ T.tree.clusters, C ⊆ D → T.height C ≤ T.height D
+
+/-- The height of the root of `T`. -/
+def rootHeight (T : TimedTree X) : ℝ := T.height T.tree.leafSet
+
+theorem mono_leaf (x : X) (h : ℝ) : (leaf x h).Mono := fun _ _ _ _ _ => le_rfl
+
+theorem rootHeight_leaf (x : X) (h : ℝ) : (leaf x h).rootHeight = h := rfl
+
+theorem Mono.le_rootHeight {T : TimedTree X} (hT : T.Mono) {C : Finset X}
+    (hC : C ∈ T.tree.clusters) : T.height C ≤ T.rootHeight :=
+  hT C hC _ (T.tree.leafSet_mem_clusters) (GeneTree.subset_leafSet_of_mem_clusters hC)
+
+theorem rootHeight_join (u v : TimedTree X) (t : ℝ) : (u.join v t).rootHeight = t := by
+  simp [rootHeight, join, GeneTree.leafSet_node]
+
+/-- Joining two lineages with disjoint taxa, no higher than `t`, at `t`. -/
+theorem Mono.join {u v : TimedTree X} (hu : u.Mono) (hv : v.Mono)
+    (huv : Disjoint u.tree.leafSet v.tree.leafSet) {t : ℝ} (hut : u.rootHeight ≤ t)
+    (hvt : v.rootHeight ≤ t) : (u.join v t).Mono := by
+  have hW : ∀ C ∈ u.tree.clusters ∪ v.tree.clusters, C ≠ u.tree.leafSet ∪ v.tree.leafSet := by
+    intro C hC hCW
+    rcases Finset.mem_union.1 hC with hC | hC
+    · have hsub := GeneTree.subset_leafSet_of_mem_clusters hC
+      rw [hCW] at hsub
+      obtain ⟨y, hy⟩ := geneTree_leafSet_nonempty v.tree
+      exact Finset.disjoint_left.1 huv (hsub (Finset.mem_union_right _ hy)) hy
+    · have hsub := GeneTree.subset_leafSet_of_mem_clusters hC
+      rw [hCW] at hsub
+      obtain ⟨y, hy⟩ := geneTree_leafSet_nonempty u.tree
+      exact Finset.disjoint_left.1 huv hy (hsub (Finset.mem_union_left _ hy))
+  have hUV : ∀ C ∈ u.tree.clusters, C ∉ v.tree.clusters := by
+    intro C hCu hCv
+    obtain ⟨y, hy⟩ := geneTree_nonempty_of_mem_clusters hCu
+    exact Finset.disjoint_left.1 huv (GeneTree.subset_leafSet_of_mem_clusters hCu hy)
+      (GeneTree.subset_leafSet_of_mem_clusters hCv hy)
+  intro C hC D hD hCD
+  simp only [TimedTree.join] at hC hD ⊢
+  rw [GeneTree.clusters, Finset.mem_insert] at hC hD
+  -- the height of a cluster of the joined tree is at most `t`
+  have hle : ∀ E, E = u.tree.leafSet ∪ v.tree.leafSet ∨ E ∈ u.tree.clusters ∪ v.tree.clusters →
+      (if E = u.tree.leafSet ∪ v.tree.leafSet then t
+        else if E ∈ u.tree.clusters then u.height E else v.height E) ≤ t := by
+    intro E hE
+    split_ifs with h1 h2
+    · exact le_rfl
+    · exact (hu.le_rootHeight h2).trans hut
+    · rcases hE with hE | hE
+      · exact absurd hE h1
+      · rcases Finset.mem_union.1 hE with hE | hE
+        · exact absurd hE h2
+        · exact (hv.le_rootHeight hE).trans hvt
+  rcases hD with rfl | hD
+  · rw [ite_eq_left rfl]
+    exact hle C hC
+  · have hDW := hW D hD
+    rw [ite_eq_right hDW]
+    have hCW : C ≠ u.tree.leafSet ∪ v.tree.leafSet := by
+      rintro rfl
+      exact hDW (Finset.Subset.antisymm (by
+        rcases Finset.mem_union.1 hD with hD | hD
+        · exact (GeneTree.subset_leafSet_of_mem_clusters hD).trans Finset.subset_union_left
+        · exact (GeneTree.subset_leafSet_of_mem_clusters hD).trans Finset.subset_union_right)
+        hCD)
+    rw [ite_eq_right hCW]
+    have hC' : C ∈ u.tree.clusters ∪ v.tree.clusters := hC.resolve_left hCW
+    rcases Finset.mem_union.1 hD with hDu | hDv
+    · rw [ite_eq_left hDu]
+      have hCu : C ∈ u.tree.clusters := by
+        rcases Finset.mem_union.1 hC' with h | h
+        · exact h
+        · exfalso
+          obtain ⟨y, hy⟩ := geneTree_nonempty_of_mem_clusters h
+          exact Finset.disjoint_left.1 huv
+            (GeneTree.subset_leafSet_of_mem_clusters hDu (hCD hy))
+            (GeneTree.subset_leafSet_of_mem_clusters h hy)
+      rw [ite_eq_left hCu]
+      exact hu C hCu D hDu hCD
+    · rw [ite_eq_right (fun h => hUV D h hDv)]
+      have hCu : C ∉ u.tree.clusters := by
+        intro h
+        obtain ⟨y, hy⟩ := geneTree_nonempty_of_mem_clusters h
+        exact Finset.disjoint_left.1 huv (GeneTree.subset_leafSet_of_mem_clusters h hy)
+          (GeneTree.subset_leafSet_of_mem_clusters hDv (hCD hy))
+      rw [ite_eq_right hCu]
+      have hCv : C ∈ v.tree.clusters := (Finset.mem_union.1 hC').resolve_left hCu
+      exact hv C hCv D hDv hCD
+
+/-- In a tree whose heights grow towards the root, every edge has a nonnegative length. -/
+theorem Mono.parentHeight_sub_nonneg {T : TimedTree X} (hT : T.Mono) {C : Finset X}
+    (hC : C ∈ T.tree.clusters) (hCr : C ≠ T.tree.leafSet) :
+    0 ≤ T.parentHeight C - T.height C := by
+  rw [sub_nonneg, parentHeight]
+  refine le_csInf ⟨_, T.tree.leafSet, ⟨T.tree.leafSet_mem_clusters,
+    Finset.ssubset_iff_subset_ne.2 ⟨GeneTree.subset_leafSet_of_mem_clusters hC, hCr⟩⟩, rfl⟩ ?_
+  rintro _ ⟨D, ⟨hD, hCD⟩, rfl⟩
+  exact hT C hC D hD hCD.subset
+
+end TimedTree
+
+open TimedTree
+
+/-- The taxa of the lineages `ls`, with repetitions. -/
+def lineageTaxa (ls : List (TimedTree X)) : List X := ls.flatMap fun T => T.tree.leaves
+
+/-- The lineages `ls` are present at height `t`: the heights in each grow towards its root, which
+is no higher than `t`, and their taxa are distinct. -/
+def LineagesAt (ls : List (TimedTree X)) (t : ℝ) : Prop :=
+  (∀ T ∈ ls, T.Mono ∧ T.rootHeight ≤ t) ∧ (lineageTaxa ls).Nodup
+
+theorem LineagesAt.mono_time {ls : List (TimedTree X)} {t s : ℝ} (h : LineagesAt ls t)
+    (hts : t ≤ s) : LineagesAt ls s :=
+  ⟨fun T hT => ⟨(h.1 T hT).1, (h.1 T hT).2.trans hts⟩, h.2⟩
+
+theorem LineagesAt.append_leaf {ls : List (TimedTree X)} {t : ℝ} (h : LineagesAt ls t) {x : X}
+    (hx : x ∉ lineageTaxa ls) {hx' : ℝ} (hxt : hx' ≤ t) : LineagesAt (ls ++ [leaf x hx']) t := by
+  refine ⟨fun T hT => ?_, ?_⟩
+  · rcases List.mem_append.1 hT with hT | hT
+    · exact h.1 T hT
+    · rw [List.mem_singleton] at hT
+      subst hT
+      exact ⟨mono_leaf x hx', hxt⟩
+  · simp only [lineageTaxa, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
+      List.append_nil]
+    rw [List.nodup_append]
+    refine ⟨h.2, List.nodup_singleton x, ?_⟩
+    intro a ha b hb
+    simp only [leaf, GeneTree.leaves, List.mem_singleton] at hb
+    subst hb
+    rintro rfl
+    exact hx ha
+
+theorem mergeLineages_eq {ls : List (TimedTree X)} {i j : ℕ} (hij : i < j) (hj : j < ls.length)
+    (t : ℝ) : mergeLineages ls i j t =
+      (ls.eraseIdx j).eraseIdx i ++ [ls[i].join ls[j] t] := by
+  unfold mergeLineages
+  rw [List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem hj]
+
+omit [DecidableEq X] in
+theorem perm_eraseIdx_eraseIdx {ls : List (TimedTree X)} {i j : ℕ} (hij : i < j)
+    (hj : j < ls.length) :
+    List.Perm ls (ls[j] :: ls[i] :: (ls.eraseIdx j).eraseIdx i) := by
+  have h1 := List.getElem_cons_eraseIdx_perm hj
+  have hi : i < (ls.eraseIdx j).length := by rw [List.length_eraseIdx_of_lt hj]; omega
+  have h2 := List.getElem_cons_eraseIdx_perm hi
+  rw [List.getElem_eraseIdx_of_lt hi hij] at h2
+  exact h1.symm.trans (List.Perm.cons _ h2.symm)
+
+theorem lineageTaxa_mergeLineages_perm {ls : List (TimedTree X)} {i j : ℕ} (hij : i < j)
+    (hj : j < ls.length) (t : ℝ) :
+    List.Perm (lineageTaxa (mergeLineages ls i j t)) (lineageTaxa ls) := by
+  have hp := (perm_eraseIdx_eraseIdx hij hj).flatMap_right fun T : TimedTree X => T.tree.leaves
+  rw [lineageTaxa, lineageTaxa, mergeLineages_eq hij hj]
+  refine List.Perm.trans ?_ hp.symm
+  simp only [List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, join,
+    GeneTree.leaves]
+  rw [List.perm_iff_count]
+  intro a
+  simp only [List.count_append]
+  omega
+
+theorem LineagesAt.mergeLineages {ls : List (TimedTree X)} {t t' : ℝ} (h : LineagesAt ls t)
+    {i j : ℕ} (hij : i < j) (hj : j < ls.length) (htt' : t ≤ t') :
+    LineagesAt (Wastral.mergeLineages ls i j t') t' := by
+  have hnd := (perm_eraseIdx_eraseIdx hij hj).flatMap_right
+    (fun T : TimedTree X => T.tree.leaves) |>.nodup_iff.1 h.2
+  simp only [List.flatMap_cons] at hnd
+  rw [List.nodup_append, List.nodup_append] at hnd
+  have hdisj : Disjoint ls[i].tree.leafSet ls[j].tree.leafSet := by
+    rw [Finset.disjoint_left]
+    intro a hai haj
+    rw [GeneTree.mem_leafSet] at hai haj
+    exact hnd.2.2 a haj a (List.mem_append_left _ hai) rfl
+  refine ⟨fun T hT => ?_, (lineageTaxa_mergeLineages_perm hij hj t').nodup_iff.2 h.2⟩
+  rw [mergeLineages_eq hij hj] at hT
+  rcases List.mem_append.1 hT with hT | hT
+  · have hT' : T ∈ ls := List.mem_of_mem_eraseIdx (List.mem_of_mem_eraseIdx hT)
+    exact ⟨(h.1 T hT').1, (h.1 T hT').2.trans htt'⟩
+  · rw [List.mem_singleton] at hT
+    subst hT
+    have hi := h.1 ls[i] (List.getElem_mem _)
+    have hj' := h.1 ls[j] (List.getElem_mem _)
+    exact ⟨hi.1.join hj'.1 hdisj (hi.2.trans htt') (hj'.2.trans htt'), (rootHeight_join _ _ _).le⟩
+
+theorem LineagesAt.append {l₁ l₂ : List (TimedTree X)} {t : ℝ} (h₁ : LineagesAt l₁ t)
+    (h₂ : LineagesAt l₂ t) (h : ∀ a ∈ lineageTaxa l₁, a ∉ lineageTaxa l₂) :
+    LineagesAt (l₁ ++ l₂) t := by
+  refine ⟨fun T hT => ?_, ?_⟩
+  · rcases List.mem_append.1 hT with hT | hT
+    · exact h₁.1 T hT
+    · exact h₂.1 T hT
+  · rw [lineageTaxa, List.flatMap_append, List.nodup_append]
+    exact ⟨h₁.2, h₂.2, fun a ha b hb hab => h a ha (hab ▸ hb)⟩
+
+theorem lineagesAt_nil (t : ℝ) : LineagesAt ([] : List (TimedTree X)) t :=
+  ⟨fun _ h => absurd h List.not_mem_nil, List.nodup_nil⟩
+
+/-- Kingman's coalescent in one population keeps the lineages valid: they leave the population
+no higher than its top, with the same taxa. -/
+theorem coalesceIn_lineagesAt {wait : ℕ → ℝ} (hw : ∀ n, 0 ≤ wait n) (pick : ℕ → ℕ)
+    (top : WithTop ℝ) (steps : ℕ) {t : ℝ} {ls : List (TimedTree X)} (h : LineagesAt ls t)
+    (ht : (t : WithTop ℝ) ≤ top) :
+    ∃ t' : ℝ, (t' : WithTop ℝ) ≤ top ∧ LineagesAt (coalesceIn wait pick top steps t ls) t' ∧
+      List.Perm (lineageTaxa (coalesceIn wait pick top steps t ls)) (lineageTaxa ls) := by
+  induction steps generalizing t ls with
+  | zero => exact ⟨t, ht, h, List.Perm.refl _⟩
+  | succ s ih =>
+    rw [coalesceIn]
+    split_ifs with hc
+    · have hp := pairOf_lt pick hc.1
+      obtain ⟨t', ht', h', hperm⟩ := ih (h.mergeLineages hp.1 hp.2 (le_add_of_nonneg_right
+        (hw _))) hc.2.le
+      exact ⟨t', ht', h', hperm.trans (lineageTaxa_mergeLineages_perm hp.1 hp.2 _)⟩
+    · exact ⟨t, ht, h, List.Perm.refl _⟩
+
+/-- `coalesceIn_lineagesAt` for `coalescePopulation`. -/
+theorem coalescePopulation_lineagesAt {wait : ℕ → ℝ} (hw : ∀ n, 0 ≤ wait n) (pick : ℕ → ℕ)
+    (top : WithTop ℝ) {t : ℝ} {ls : List (TimedTree X)} (h : LineagesAt ls t)
+    (ht : (t : WithTop ℝ) ≤ top) :
+    ∃ t' : ℝ, (t' : WithTop ℝ) ≤ top ∧ LineagesAt (coalescePopulation wait pick top t ls) t' ∧
+      List.Perm (lineageTaxa (coalescePopulation wait pick top t ls)) (lineageTaxa ls) :=
+  coalesceIn_lineagesAt hw pick top ls.length h ht
+
+/-- The tree of the first lineage of a list of valid lineages (or a leaf) has heights growing
+towards its root. -/
+theorem LineagesAt.mono_headD {ls : List (TimedTree X)} {t : ℝ} (h : LineagesAt ls t) (x : X)
+    (s : ℝ) : (ls.headD (leaf x s)).Mono := by
+  cases ls with
+  | nil => exact mono_leaf x s
+  | cons T ls => exact (h.1 T List.mem_cons_self).1
+
+end Heights
+
+
 /-! ### The random sources and their law -/
 
 /-- The rate `C(n, 2)` at which `n` lineages coalesce in a population (equation (10)). -/
@@ -566,6 +830,13 @@ theorem indepFun_clocks_picks :
     simp [Sources.clock, Prod.forall]
   rw [hpre, sourcesLaw_eq_prod, Measure.prod_prod, measure_univ, mul_one, clocksLaw_pi,
     Fintype.prod_prod_type]
+
+/-- The waiting times are nonnegative almost surely. -/
+theorem ae_clock_nonneg : ∀ᵐ ω ∂sourcesLaw, ∀ P k, 0 ≤ ω.clock P k := by
+  refine ae_all_iff.2 fun P => ae_all_iff.2 fun k => ?_
+  have h := ae_nonneg_expMeasure (coalescenceRate ((k : ℕ) + 2))
+  rw [← sourcesLaw_clock P k] at h
+  exact ae_of_ae_map (measurable_clock P k).aemeasurable h
 
 /-! ### The quartet trees on `a, b, c, d` -/
 
@@ -962,13 +1233,84 @@ theorem prob_bal_event {x₀ y₀ : ℝ} (hx : 0 ≤ x₀) (hy : 0 ≤ y₀)
     expMeasure_real_Iio one_pos hy, expMeasure_real_Ici one_pos hy, one_mul]
   ring
 
+theorem lineagesAt_pair (x y : Fin 4) (hxy : x ≠ y) {t hx hy : ℝ} (hxt : hx ≤ t) (hyt : hy ≤ t) :
+    LineagesAt [TimedTree.leaf x hx, TimedTree.leaf y hy] t := by
+  have h := ((lineagesAt_nil t).append_leaf (x := x) (by simp [lineageTaxa]) hxt).append_leaf
+    (x := y) (by simpa [lineageTaxa, TimedTree.leaf, GeneTree.leaves] using hxy.symm) hyt
+  simpa using h
+
+/-- Heights grow towards the root of the gene tree, when the waiting times are nonnegative. -/
+theorem geneTree_mono (S : QuartetSpeciesTree) (hS : S.IsValid) {ω : Sources}
+    (hω : ∀ P k, 0 ≤ ω.clock P k) : (S.geneTree ω).Mono := by
+  have hw : ∀ P n, 0 ≤ ω.wait P n := fun P n => hω P _
+  cases S with
+  | caterpillar f y₀ la lb lc ld =>
+    obtain ⟨hf, hy, hla, hlb, hlc, hld⟩ := hS
+    simp only [geneTree]
+    obtain ⟨t₁, ht₁, h₁, hp₁⟩ := coalescePopulation_lineagesAt (hw 0) (ω.pick 0) (f : WithTop ℝ)
+      (lineagesAt_pair 0 1 (by decide) (by linarith : -la ≤ 0) (by linarith : -lb ≤ 0))
+      (WithTop.coe_le_coe.2 hf)
+    have h₁' := (h₁.mono_time (WithTop.coe_le_coe.1 ht₁)).append_leaf (x := 2)
+      (fun h => by simpa [lineageTaxa, TimedTree.leaf, GeneTree.leaves] using hp₁.mem_iff.1 h)
+      (by linarith : f - lc ≤ f)
+    obtain ⟨t₂, ht₂, h₂, hp₂⟩ := coalescePopulation_lineagesAt (hw 1) (ω.pick 1)
+      ((f + y₀ : ℝ) : WithTop ℝ) h₁' (WithTop.coe_le_coe.2 (by linarith))
+    have h₂' := (h₂.mono_time (WithTop.coe_le_coe.1 ht₂)).append_leaf (x := 3)
+      (fun h => by
+        have := hp₂.mem_iff.1 h
+        simp only [lineageTaxa, List.flatMap_append, List.mem_append] at this
+        rcases this with h' | h'
+        · simpa [lineageTaxa, TimedTree.leaf, GeneTree.leaves] using hp₁.mem_iff.1 h'
+        · simp [TimedTree.leaf, GeneTree.leaves] at h')
+      (by linarith : f + y₀ - ld ≤ f + y₀)
+    obtain ⟨t₃, -, h₃, -⟩ := coalescePopulation_lineagesAt (hw 2) (ω.pick 2) ⊤ h₂' le_top
+    exact h₃.mono_headD 0 0
+  | balanced x₀ y₀ la lb lc ld =>
+    obtain ⟨hx, hy, hla, hlb, hlc, hld⟩ := hS
+    simp only [geneTree]
+    obtain ⟨t₁, ht₁, h₁, hp₁⟩ := coalescePopulation_lineagesAt (hw 0) (ω.pick 0) (x₀ : WithTop ℝ)
+      (lineagesAt_pair 0 1 (by decide) (by linarith : -la ≤ 0) (by linarith : -lb ≤ 0))
+      (WithTop.coe_le_coe.2 hx)
+    obtain ⟨t₂, ht₂, h₂, hp₂⟩ := coalescePopulation_lineagesAt (hw 1) (ω.pick 1) (x₀ : WithTop ℝ)
+      (lineagesAt_pair 2 3 (by decide) (by linarith : x₀ - y₀ - lc ≤ x₀ - y₀)
+        (by linarith : x₀ - y₀ - ld ≤ x₀ - y₀))
+      (WithTop.coe_le_coe.2 (by linarith))
+    have h₁₂ := (h₁.mono_time (WithTop.coe_le_coe.1 ht₁)).append
+      (h₂.mono_time (WithTop.coe_le_coe.1 ht₂)) (fun a ha hb => by
+        have ha' := hp₁.mem_iff.1 ha
+        have hb' := hp₂.mem_iff.1 hb
+        simp only [lineageTaxa, TimedTree.leaf, GeneTree.leaves, List.flatMap_cons, List.flatMap_nil,
+          List.singleton_append, List.mem_cons, List.not_mem_nil, or_false]
+          at ha' hb'
+        rcases ha' with rfl | rfl <;> rcases hb' with h | h <;> exact absurd h (by decide))
+    obtain ⟨t₃, -, h₃, -⟩ := coalescePopulation_lineagesAt (hw 2) (ω.pick 2) ⊤ h₁₂ le_top
+    exact h₃.mono_headD 0 0
+
 /-- **The gene tree is a valid gene tree on the four taxa**: its leaves are `a, b, c, d`, each
 once, and almost surely its branch lengths are nonnegative (the waiting times are nonnegative
 almost surely). -/
 theorem geneTree_isValid (S : QuartetSpeciesTree) (hS : S.IsValid) :
     (∀ ω, (S.geneTree ω).tree.leafSet = univ ∧ (S.geneTree ω).tree.leaves.Nodup) ∧
       ∀ᵐ ω ∂sourcesLaw, (S.geneTree ω).toGeneTreeData.IsValid := by
-  sorry
+  have hleaves : ∀ ω, (S.geneTree ω).tree.leafSet = univ ∧ (S.geneTree ω).tree.leaves.Nodup := by
+    intro ω
+    cases S with
+    | caterpillar f y₀ la lb lc ld =>
+      rw [geneTree_caterpillar_tree]
+      exact catTopology_leaves _ _ _ _ _
+    | balanced x₀ y₀ la lb lc ld =>
+      rw [geneTree_balanced_tree]
+      exact balTopology_leaves _ _ _ _
+  refine ⟨hleaves, ?_⟩
+  filter_upwards [ae_clock_nonneg] with ω hω
+  have hmono := S.geneTree_mono hS hω
+  exact
+    { nodup := (hleaves ω).2
+      len_nonneg := fun C hC => by
+        rw [GeneTreeData.edges, Finset.mem_erase] at hC
+        exact hmono.parentHeight_sub_nonneg hC.2 hC.1
+      supp_nonneg := fun _ _ => le_rfl
+      supp_le_one := fun _ _ => zero_le_one }
 
 /-- `σ` is the collection's species tree (`Phylogenetics.SpeciesTree`) with the rooted topology of
 `S` and the lengths of its internal branches below the root (the lengths of pendant branches do
