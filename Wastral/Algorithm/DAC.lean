@@ -1322,6 +1322,59 @@ theorem subsampleProb_exists_pathSpecies_le (n : ℕ) (H : Finset (Finset (Fin n
     have : (P.card : ℝ) ≤ (H.card : ℝ) ^ 2 := by exact_mod_cast this
     exact mul_le_mul_of_nonneg_right this (pow_nonneg hq0 _)
 
+/-- A round of `NaivePlacement` on at most three species records no table entry. -/
+theorem naiveRound_table_of_length_le {k : ℕ} (𝒢 : Fin k → GeneTreeData X) {π : List X}
+    (hπ : π.length ≤ 3) : (naiveRound 𝒢 π).table = fun _ => none := by
+  rcases π with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, rest⟩⟩⟩⟩
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+  · simp only [List.length_cons] at hπ
+    omega
+
+omit [Fintype X] in
+/-- The dynamic program on an empty table returns the one-node tree. -/
+theorem optimalTreeDP_of_forall_none {W : Table X} (hW : ∀ t, W t = none) (L P : Finset X) :
+    optimalTreeDP W L P = {P} := by
+  rw [optimalTreeDP, dite_eq_right_iff]
+  intro h
+  exfalso
+  obtain ⟨A, hA⟩ := h
+  have := (mem_filter.1 (mem_filter.1 hA).1).2.2.2
+  rw [hW] at this
+  simp at this
+
+/-- On fewer than four species, the backbone of a round of Algorithm S3 has no edge. -/
+theorem edgesOf_backbone_of_card_lt {k : ℕ} (𝒢 : Fin k → GeneTreeData X) (T : Finset X)
+    {Ti : Finset X} (hTi : Ti.card < 4) {r' : ℕ} (π : Fin r' → List X)
+    (hπ : ∀ j, (π j).Nodup ∧ (π j).toFinset = Ti) :
+    edgesOf (dacRound 𝒢 T Ti r' π).backbone Ti = ∅ := by
+  have hnone : ∀ t, collectTables (fun i => (naiveRound 𝒢 (π i)).table) t = none := by
+    intro t
+    by_contra h
+    obtain ⟨i, hi⟩ := collectTables_isSome _ (Option.ne_none_iff_isSome.1 h)
+    have hlen : (π i).length ≤ 3 := by
+      rw [← List.toFinset_card_of_nodup (hπ i).1, (hπ i).2]
+      omega
+    rw [naiveRound_table_of_length_le 𝒢 hlen] at hi
+    simp at hi
+  change edgesOf (optimalTreeDP _ Ti Ti) Ti = ∅
+  rw [optimalTreeDP_of_forall_none hnone]
+  simp [edgesOf]
+
+/-- A binary hierarchy on `n ≥ 1` species has `2 n - 1` clusters. -/
+theorem card_add_one_of_isHierarchy {H : Finset (Finset X)} (hH : IsHierarchy H)
+    (hbin : ∀ A ∈ H, 2 ≤ A.card → (childClusters H A).card = 2) [Nonempty X] :
+    H.card + 1 = 2 * Fintype.card X := by
+  have hR := isBinaryClusterTree_restrict hH hbin univ univ_nonempty
+  have : ((H.filter fun U => (U ∩ univ).Nonempty).image (· ∩ univ)) = H := by
+    ext U
+    simp only [mem_image, mem_filter, inter_univ]
+    exact ⟨fun ⟨V, ⟨hV, _⟩, hVU⟩ => hVU ▸ hV, fun hU => ⟨U, ⟨hU, hH.2.2.1 U hU⟩, rfl⟩⟩
+  rw [this] at hR
+  rw [card_add_one_of_isBinaryClusterTree hR, card_univ]
+
 /-- **Proposition 8** (`supp:prop8`): with high probability `max_e |C_e| ≤ 2√n log n + O(√n)`. For
 every `g → ∞` and `ε > 0`, for all large `n`, for every instance on `n` species satisfying (6) (gene
 trees with distinct leaf labels, `S*` binary), the probability over the subsample `T_i` that some
@@ -1336,7 +1389,72 @@ theorem pathSpecies_prob_tendsto (g : ℕ → ℝ) (hg : Tendsto g atTop atTop) 
           ∃ e ∈ edgesOf (dacRound 𝒢 univ Ti (dacRounds n) π).backbone Ti,
             2 * Real.sqrt n * Real.log n + g n * Real.sqrt n ≤
               ((dacRound 𝒢 univ Ti (dacRounds n) π).groups e).length) ≤ ε := by
-  sorry
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 (hg.eventually_ge_atTop (Real.log (4 / ε)))
+  refine ⟨max N 1, fun n hn k 𝒢 Sstar hG hS h6 => ?_⟩
+  have hn1 : 1 ≤ n := le_of_max_le_right hn
+  have hgn := hN n (le_of_max_le_left hn)
+  have : Nonempty (Fin n) := ⟨⟨0, hn1⟩⟩
+  obtain ⟨H, hH, hHS, hbin⟩ := hS
+  set x := 2 * Real.sqrt n * Real.log n + g n * Real.sqrt n
+  set m := ⌈x⌉₊
+  have hsq : 0 < Real.sqrt n := Real.sqrt_pos.2 (by exact_mod_cast hn1)
+  have hr' : 0 < dacRounds n := by
+    unfold dacRounds
+    exact Nat.ceil_pos.2 hsq
+  -- the event lies in the union bound's event
+  have hsub : ∀ Ti, (∃ π : Fin (dacRounds n) → List (Fin n),
+      (∀ j, (π j).Nodup ∧ (π j).toFinset = Ti) ∧
+      ∃ e ∈ edgesOf (dacRound 𝒢 univ Ti (dacRounds n) π).backbone Ti,
+        x ≤ ((dacRound 𝒢 univ Ti (dacRounds n) π).groups e).length) →
+      ∃ U ∈ H, ∃ V ∈ H, m ≤ (pathSpecies H U V).card ∧ Disjoint (pathSpecies H U V) Ti := by
+    rintro Ti ⟨π, hπ, e, he, hxe⟩
+    by_cases hTi : 4 ≤ Ti.card
+    swap
+    · rw [edgesOf_backbone_of_card_lt 𝒢 univ (not_le.1 hTi) π hπ] at he
+      simp at he
+    obtain ⟨U, hU, V, hV, hUV⟩ := dacRound_groups_eq_pathSpecies hG ⟨H, hH, hHS, hbin⟩ h6 hTi
+      hr' π hπ hH hbin hHS e he
+    have hgr : ((dacRound 𝒢 univ Ti (dacRounds n) π).groups e).Nodup ∧
+        ∀ j ∈ (dacRound 𝒢 univ Ti (dacRounds n) π).groups e, j ∈ univ ∧ j ∉ Ti ∧ _ :=
+      groupSpecies_spec (𝒢 := 𝒢) (naivePlacement 𝒢 Ti (dacRounds n) π).1 univ Ti e
+    refine ⟨U, hU, V, hV, ?_, ?_⟩
+    · rw [← hUV, List.toFinset_card_of_nodup hgr.1]
+      exact Nat.ceil_le.2 hxe
+    · rw [← hUV, disjoint_left]
+      intro j hj
+      exact (hgr.2 j (List.mem_toFinset.1 hj)).2.1
+  refine (subsampleProb_mono n hsub).trans ((subsampleProb_exists_pathSpecies_le n H m).trans ?_)
+  -- `|H|² (1 - 1/√n)^m ≤ 4 e^{-g(n)} ≤ ε`
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn1
+  have hH2 : (H.card : ℝ) ≤ 2 * n := by
+    have := card_add_one_of_isHierarchy hH hbin
+    rw [Fintype.card_fin] at this
+    have : H.card ≤ 2 * n := by omega
+    exact_mod_cast this
+  set p := 1 / Real.sqrt n
+  have hp0 : 0 ≤ p := by positivity
+  have hq0 : 0 ≤ 1 - p := by have := one_div_sqrt_le_one n; linarith
+  have h1 : (1 - p) ^ m ≤ Real.exp (-(p * m)) := by
+    rw [neg_mul_eq_neg_mul, Real.exp_mul_natCast]
+    exact pow_le_pow_left₀ hq0 (by linarith [Real.add_one_le_exp (-p)]) m
+  have hpx : p * x = 2 * Real.log n + g n := by
+    simp only [p, x]
+    field_simp
+  have h2 : Real.exp (-(p * m)) ≤ Real.exp (-(2 * Real.log n + g n)) := by
+    rw [Real.exp_le_exp, neg_le_neg_iff, ← hpx]
+    exact mul_le_mul_of_nonneg_left (Nat.le_ceil x) hp0
+  have h3 : Real.exp (-(2 * Real.log n + g n)) * n ^ 2 = Real.exp (-g n) := by
+    rw [neg_add, Real.exp_add, mul_comm, ← mul_assoc, Real.exp_neg (2 * Real.log n),
+      Real.exp_ofNat_mul, Real.exp_log hn0]
+    field_simp
+  have h4 : Real.exp (-g n) ≤ ε / 4 := by
+    calc Real.exp (-g n) ≤ Real.exp (-Real.log (4 / ε)) := Real.exp_le_exp.2 (by linarith)
+      _ = ε / 4 := by rw [Real.exp_neg, Real.exp_log (by positivity), inv_div]
+  calc (H.card : ℝ) ^ 2 * (1 - p) ^ m ≤ (2 * n) ^ 2 * Real.exp (-(2 * Real.log n + g n)) := by
+        gcongr
+        exact h1.trans h2
+    _ = 4 * Real.exp (-g n) := by rw [← h3]; ring
+    _ ≤ ε := by linarith
 
 /-! ### Theorem 5 -/
 
