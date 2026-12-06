@@ -505,4 +505,169 @@ theorem eq_childClusters_root {𝒞 R : Finset (Finset X)} {C : Finset X}
     · exact absurd (h₁B h) (disjoint_left.1 hAB hy)
     · exact absurd (h₂B h) (disjoint_left.1 hAB hy)
 
+/-! ### Restrictions of a binary hierarchy -/
+
+/-- The two children of a cluster of a binary hierarchy: disjoint clusters covering it, below which
+every smaller cluster lies. -/
+theorem exists_two_children_of_isHierarchy {H : Finset (Finset X)} (hH : IsHierarchy H)
+    (hbin : ∀ A ∈ H, 2 ≤ A.card → (childClusters H A).card = 2) {M : Finset X} (hM : M ∈ H)
+    (h2 : 2 ≤ M.card) :
+    ∃ c₁ ∈ H, ∃ c₂ ∈ H, c₁ ⊂ M ∧ c₂ ⊂ M ∧ Disjoint c₁ c₂ ∧ c₁ ∪ c₂ = M ∧
+      ∀ U ∈ H, U ⊂ M → U ⊆ c₁ ∨ U ⊆ c₂ := by
+  obtain ⟨c₁, c₂, hne, hch⟩ := card_eq_two.1 (hbin M hM h2)
+  have h₁ : c₁ ∈ childClusters H M := hch ▸ mem_insert_self _ _
+  have h₂ : c₂ ∈ childClusters H M := hch ▸ mem_insert_of_mem (mem_singleton_self _)
+  have hsup := hH.sup_childClusters h2
+  rw [hch, sup_insert, sup_singleton] at hsup
+  refine ⟨c₁, (mem_childClusters.1 h₁).1, c₂, (mem_childClusters.1 h₂).1,
+    (mem_childClusters.1 h₁).2.1, (mem_childClusters.1 h₂).2.1,
+    hH.disjoint_of_mem_childClusters h₁ h₂ hne, hsup, fun U hU hUM => ?_⟩
+  obtain ⟨D, hD, hUD⟩ := hH.exists_subset_child h2 hU hUM
+  rw [hch, mem_insert, mem_singleton] at hD
+  rcases hD with rfl | rfl
+  · exact Or.inl hUD
+  · exact Or.inr hUD
+
+/-- **The restriction of a binary hierarchy** to a nonempty set `Y`,
+`{U ∩ Y | U ∈ H, U ∩ Y ≠ ∅}`, is a rooted binary tree on `Y`. -/
+theorem isBinaryClusterTree_restrict {H : Finset (Finset X)} (hH : IsHierarchy H)
+    (hbin : ∀ A ∈ H, 2 ≤ A.card → (childClusters H A).card = 2) :
+    ∀ (Y : Finset X), Y.Nonempty →
+      IsBinaryClusterTree univ Y ((H.filter fun U => (U ∩ Y).Nonempty).image (· ∩ Y)) := by
+  intro Y hY
+  obtain ⟨n, hn⟩ : ∃ n, Y.card = n := ⟨_, rfl⟩
+  induction n using Nat.strong_induction_on generalizing Y with | _ n ih =>
+  by_cases h1 : Y.card = 1
+  · obtain ⟨y, rfl⟩ := card_eq_one.1 h1
+    have : ((H.filter fun U => (U ∩ {y}).Nonempty).image (· ∩ {y})) = {{y}} := by
+      ext K
+      simp only [mem_image, mem_filter, mem_singleton]
+      constructor
+      · rintro ⟨U, ⟨-, hU⟩, rfl⟩
+        obtain ⟨z, hz⟩ := hU
+        rw [mem_inter, mem_singleton] at hz
+        rw [inter_singleton_of_mem (hz.2 ▸ hz.1)]
+      · rintro rfl
+        exact ⟨univ, ⟨hH.1, by simp⟩, by simp⟩
+    rw [this]
+    exact .leaf y
+  have h2 : 2 ≤ Y.card := by have := card_pos.2 hY; omega
+  set M := lca H Y
+  have hM : M ∈ H := hH.lca_mem hY
+  have hYM : Y ⊆ M := subset_lca H Y
+  have hM2 : 2 ≤ M.card := h2.trans (card_le_card hYM)
+  obtain ⟨c₁, hc₁, c₂, hc₂, hc₁M, hc₂M, hd, hu, hsub⟩ := exists_two_children_of_isHierarchy hH hbin hM hM2
+  have hmeet : ∀ c ∈ H, c ⊂ M → ¬ Y ⊆ c := fun c hc hcM hYc =>
+    not_subset_of_ssubset hcM (lca_subset hc hYc)
+  have hY₁ : (Y ∩ c₁).Nonempty := by
+    by_contra h
+    rw [not_nonempty_iff_eq_empty] at h
+    refine hmeet c₂ hc₂ hc₂M fun y hy => ?_
+    have : y ∈ c₁ ∪ c₂ := hu ▸ hYM hy
+    rcases mem_union.1 this with h' | h'
+    · exact absurd (mem_inter.2 ⟨hy, h'⟩) (h ▸ notMem_empty y)
+    · exact h'
+  have hY₂ : (Y ∩ c₂).Nonempty := by
+    by_contra h
+    rw [not_nonempty_iff_eq_empty] at h
+    refine hmeet c₁ hc₁ hc₁M fun y hy => ?_
+    have : y ∈ c₁ ∪ c₂ := hu ▸ hYM hy
+    rcases mem_union.1 this with h' | h'
+    · exact h'
+    · exact absurd (mem_inter.2 ⟨hy, h'⟩) (h ▸ notMem_empty y)
+  have hYu : Y ∩ c₁ ∪ Y ∩ c₂ = Y := by
+    rw [← inter_union_distrib_left, hu, inter_eq_left.2 hYM]
+  have hdY : Disjoint (Y ∩ c₁) (Y ∩ c₂) := hd.mono inter_subset_right inter_subset_right
+  have hlt : ∀ {A B : Finset X}, B.Nonempty → Disjoint A B → A ∪ B = Y → A.card < n := by
+    intro A B hB hAB hABY
+    rw [← hn, ← hABY, card_union_of_disjoint hAB]
+    have := card_pos.2 hB
+    omega
+  have t₁ := ih _ (hlt hY₂ hdY hYu) (Y ∩ c₁) hY₁ rfl
+  have t₂ := ih _ (hlt hY₁ hdY.symm (by rw [union_comm]; exact hYu)) (Y ∩ c₂) hY₂ rfl
+  have hnode := IsBinaryClusterTree.node (mem_univ _) (mem_univ _) hdY t₁ t₂
+  rw [hYu] at hnode
+  convert hnode using 1
+  -- the clusters of the restriction to `Y`
+  have hc : ∀ {c : Finset X}, c ∈ H → ∀ U ∈ H, U ⊆ c → U ∩ Y = U ∩ (Y ∩ c) := by
+    intro c _ U _ hUc
+    ext x
+    simp only [mem_inter]
+    exact ⟨fun ⟨hx, hy⟩ => ⟨hx, hy, hUc hx⟩, fun ⟨hx, hy, _⟩ => ⟨hx, hy⟩⟩
+  have hc' : ∀ {c : Finset X}, c ∈ H → ∀ U ∈ H, c ⊆ U → (U ∩ (Y ∩ c)) = Y ∩ c := by
+    intro c _ U _ hcU
+    ext x
+    simp only [mem_inter]
+    exact ⟨fun ⟨_, hy, hc⟩ => ⟨hy, hc⟩, fun ⟨hy, hc⟩ => ⟨hcU hc, hy, hc⟩⟩
+  ext K
+  simp only [mem_insert, mem_union, mem_image, mem_filter]
+  constructor
+  · rintro ⟨U, ⟨hU, hUY⟩, rfl⟩
+    rcases hH.2.2.2 U hU M hM with h | h | h
+    · rcases eq_or_ne U M with rfl | hne
+      · left
+        exact inter_eq_right.2 hYM
+      · rcases hsub U hU (h.ssubset_of_ne hne) with h' | h'
+        · exact Or.inr (Or.inl ⟨U, ⟨hU, hc hc₁ U hU h' ▸ hUY⟩, (hc hc₁ U hU h').symm⟩)
+        · exact Or.inr (Or.inr ⟨U, ⟨hU, hc hc₂ U hU h' ▸ hUY⟩, (hc hc₂ U hU h').symm⟩)
+    · left
+      exact inter_eq_right.2 (hYM.trans h)
+    · exfalso
+      obtain ⟨x, hx⟩ := hUY
+      exact disjoint_left.1 h (mem_inter.1 hx).1 (hYM (mem_inter.1 hx).2)
+  · rintro (rfl | ⟨U, ⟨hU, hUY⟩, rfl⟩ | ⟨U, ⟨hU, hUY⟩, rfl⟩)
+    · exact ⟨M, ⟨hM, by rwa [inter_eq_right.2 hYM]⟩, inter_eq_right.2 hYM⟩
+    · rcases hH.2.2.2 U hU c₁ hc₁ with h | h | h
+      · exact ⟨U, ⟨hU, hc hc₁ U hU h ▸ hUY⟩, hc hc₁ U hU h⟩
+      · exact ⟨c₁, ⟨hc₁, by rw [inter_comm]; exact hY₁⟩, by
+          rw [hc' hc₁ U hU h, inter_comm]⟩
+      · exfalso
+        obtain ⟨x, hx⟩ := hUY
+        exact disjoint_left.1 h (mem_inter.1 hx).1 (mem_inter.1 (mem_inter.1 hx).2).2
+    · rcases hH.2.2.2 U hU c₂ hc₂ with h | h | h
+      · exact ⟨U, ⟨hU, hc hc₂ U hU h ▸ hUY⟩, hc hc₂ U hU h⟩
+      · exact ⟨c₂, ⟨hc₂, by rw [inter_comm]; exact hY₂⟩, by
+          rw [hc' hc₂ U hU h, inter_comm]⟩
+      · exfalso
+        obtain ⟨x, hx⟩ := hUY
+        exact disjoint_left.1 h (mem_inter.1 hx).1 (mem_inter.1 (mem_inter.1 hx).2).2
+
+/-- On quartets of `Y`, the restriction of a hierarchy to `Y` displays what its unrooted tree
+displays. -/
+theorem displays_restrict_iff {H : Finset (Finset X)} {Y : Finset X} {s : QuartetTree X}
+    (hs : s.taxa ⊆ Y) :
+    Displays ((H.filter fun U => (U ∩ Y).Nonempty).image (· ∩ Y)) s ↔ Displays (unroot H) s := by
+  have hne : ∀ {B : Finset X}, B ∈ s.val → B ≠ s.taxa := fun hB h => by
+    have h1 := s.card_of_mem hB
+    have h2 := s.card_taxa
+    rw [h] at h1
+    omega
+  have hnemp : ∀ {B : Finset X}, B ∈ s.val → B.Nonempty := fun hB =>
+    card_pos.1 (by rw [s.card_of_mem hB]; omega)
+  have htr : ∀ U : Finset X, U ∩ Y ∩ s.taxa = U ∩ s.taxa := fun U => by
+    rw [inter_assoc, inter_eq_right.2 hs]
+  constructor
+  · rintro ⟨K, hK, hKs⟩
+    obtain ⟨U, hU, rfl⟩ := mem_image.1 hK
+    rw [htr] at hKs
+    refine ⟨U, mem_unroot.2 (Or.inl ⟨(mem_filter.1 hU).1, fun h => ?_⟩), hKs⟩
+    rw [h, univ_inter] at hKs
+    exact hne hKs rfl
+  · rintro ⟨A, hA, hAs⟩
+    have hmem : ∀ B ∈ H, B ∩ s.taxa ∈ s.val → Displays
+        ((H.filter fun U => (U ∩ Y).Nonempty).image (· ∩ Y)) s := by
+      intro B hB hBs
+      refine ⟨B ∩ Y, mem_image.2 ⟨B, mem_filter.2 ⟨hB, ?_⟩, rfl⟩, by rwa [htr]⟩
+      obtain ⟨x, hx⟩ := hnemp hBs
+      exact ⟨x, mem_inter.2 ⟨(mem_inter.1 hx).1, hs (mem_inter.1 hx).2⟩⟩
+    rcases mem_unroot.1 hA with ⟨hA, -⟩ | ⟨hA, -⟩
+    · exact hmem A hA hAs
+    · refine hmem _ hA ?_
+      have : Aᶜ ∩ s.taxa = s.taxa \ (A ∩ s.taxa) := by
+        ext x
+        simp only [mem_inter, mem_compl, Finset.mem_sdiff, not_and]
+        tauto
+      rw [this]
+      exact s.sdiff_mem hAs
+
 end Wastral
