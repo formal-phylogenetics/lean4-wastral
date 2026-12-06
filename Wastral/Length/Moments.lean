@@ -1560,24 +1560,118 @@ def naiveSecondMoment (lam L f : ℝ) : ℝ :=
   exp (-2 * lam * L) * ((1 - exp (-(1 + 4 * lam) * f)) / (1 + 4 * lam) ^ 2 +
     2 * exp (-(1 + 4 * lam) * f) / ((1 + 4 * lam) * (3 + 4 * lam)))
 
+/-- `X_G` is square integrable under the naive model. -/
+theorem memLp_naiveX {S : QuartetSpeciesTree} (hS : S.IsValid) {lam : ℝ} (hlam : 0 ≤ lam) :
+    MemLp (S.naiveX lam) 2 sourcesLaw := by
+  refine MemLp.of_bound ((aestronglyMeasurable_naiveW hS lam).sub
+    (aestronglyMeasurable_weight_acbd hS lam)) 2 ?_
+  filter_upwards [ae_abs_naiveW_le hS hlam, ae_abs_weight_acbd_le hS hlam] with ω h1 h2
+  rw [naiveX_eq, Real.norm_eq_abs]
+  exact (abs_sub _ _).trans (by linarith)
+
+/-- Linearity of the expectation of a combination of the scenario indicators times a power of the
+length weight. -/
+theorem integral_scenario_mul_naiveW {S : QuartetSpeciesTree} (hS : S.IsValid) {lam : ℝ}
+    (hlam : 0 ≤ lam) (c₁ c₂ c₃ : ℝ) (k : ℕ) :
+    ∫ ω, (c₁ * S.scenarioIndicator 1 ω + c₂ * S.scenarioIndicator 2 ω +
+        c₃ * S.scenarioIndicator 3 ω) * S.naiveW lam ω ^ k ∂sourcesLaw =
+      c₁ * ∫ ω, S.scenarioIndicator 1 ω * S.naiveW lam ω ^ k ∂sourcesLaw +
+        c₂ * ∫ ω, S.scenarioIndicator 2 ω * S.naiveW lam ω ^ k ∂sourcesLaw +
+        c₃ * ∫ ω, S.scenarioIndicator 3 ω * S.naiveW lam ω ^ k ∂sourcesLaw := by
+  have i : ∀ n : ℕ, n ∈ ({1, 2, 3} : Finset ℕ) →
+      Integrable (fun ω => S.scenarioIndicator n ω * S.naiveW lam ω ^ k) sourcesLaw := by
+    intro n hn
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hn
+    rcases hn with rfl | rfl | rfl
+    · exact (integrable_scenario_mul_naiveW hS hlam 1 0 0 k).congr
+        (Filter.Eventually.of_forall fun ω => by simp)
+    · exact (integrable_scenario_mul_naiveW hS hlam 0 1 0 k).congr
+        (Filter.Eventually.of_forall fun ω => by simp)
+    · exact (integrable_scenario_mul_naiveW hS hlam 0 0 1 k).congr
+        (Filter.Eventually.of_forall fun ω => by simp)
+  have h : ∀ ω, (c₁ * S.scenarioIndicator 1 ω + c₂ * S.scenarioIndicator 2 ω +
+      c₃ * S.scenarioIndicator 3 ω) * S.naiveW lam ω ^ k =
+      c₁ * (S.scenarioIndicator 1 ω * S.naiveW lam ω ^ k) +
+        c₂ * (S.scenarioIndicator 2 ω * S.naiveW lam ω ^ k) +
+        c₃ * (S.scenarioIndicator 3 ω * S.naiveW lam ω ^ k) := fun ω => by ring
+  simp_rw [h]
+  have i1 : Integrable (fun ω => c₁ * (S.scenarioIndicator 1 ω * S.naiveW lam ω ^ k))
+      sourcesLaw := (i 1 (by simp)).const_mul c₁
+  have i2 : Integrable (fun ω => c₂ * (S.scenarioIndicator 2 ω * S.naiveW lam ω ^ k))
+      sourcesLaw := (i 2 (by simp)).const_mul c₂
+  have i3 : Integrable (fun ω => c₃ * (S.scenarioIndicator 3 ω * S.naiveW lam ω ^ k))
+      sourcesLaw := (i 3 (by simp)).const_mul c₃
+  have i12 : Integrable (fun ω => c₁ * (S.scenarioIndicator 1 ω * S.naiveW lam ω ^ k) +
+      c₂ * (S.scenarioIndicator 2 ω * S.naiveW lam ω ^ k)) sourcesLaw := i1.add i2
+  rw [integral_add i12 i3, integral_add i1 i2, integral_const_mul, integral_const_mul,
+    integral_const_mul]
+
 /-- **The mean of `X_G` under the naive model** (proof of Proposition 2, (11) and (13) with
 `supp:prop2:integrals`), for both shapes: `E[X_G] = e^{-λL}(1 - e^{-(1+2λ)f})/(1+2λ)²`. -/
 theorem naive_mean (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ} (hlam : 0 ≤ lam) :
     ∫ ω, S.naiveX lam ω ∂sourcesLaw = naiveMean lam S.L S.f := by
-  sorry
+  cases S with
+  | caterpillar f y₀ la lb lc ld =>
+    rw [eq11 _ rfl hS hlam, (integrals_caterpillar _ rfl hS hlam).1, naiveMean]
+    rfl
+  | balanced x₀ y₀ la lb lc ld =>
+    have h := integral_scenario_mul_naiveW hS hlam 1 1 0 1
+    simp only [one_mul, zero_mul, add_zero, pow_one] at h
+    rw [eq13 _ rfl hS hlam, h, (integrals_balanced _ rfl hS hlam).1,
+      (integrals_balanced _ rfl hS hlam).2.1, naiveMean]
+    simp only [QuartetSpeciesTree.f]
+    rw [show -(1 + 2 * lam) * (x₀ + y₀) = -(1 + 2 * lam) * x₀ + -(1 + 2 * lam) * y₀ by ring,
+      exp_add]
+    ring
 
 /-- **The second moment of `X_G` under the naive model** (proof of Proposition 2, (12) and (14)
 with `supp:prop2:integrals`), for both shapes. -/
 theorem naive_second_moment (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ} (hlam : 0 ≤ lam) :
     ∫ ω, S.naiveX lam ω ^ 2 ∂sourcesLaw = naiveSecondMoment lam S.L S.f := by
-  sorry
+  have hv := variance_eq_sub (memLp_naiveX hS hlam)
+  simp only [Pi.pow_apply] at hv
+  cases S with
+  | caterpillar f y₀ la lb lc ld =>
+    have e := eq12 _ rfl hS hlam
+    rw [hv] at e
+    have h := integral_scenario_mul_naiveW hS hlam 1 2 2 2
+    simp only [one_mul] at h
+    obtain ⟨-, h1, h2, h3⟩ := integrals_caterpillar _ rfl hS hlam
+    rw [h, h1, h2, h3, sub_left_inj] at e
+    rw [e, naiveSecondMoment]
+    simp only [QuartetSpeciesTree.f]
+    rw [show -(1 + 4 * lam) * f - 2 * lam * (caterpillar f y₀ la lb lc ld).L =
+        -(1 + 4 * lam) * f + -2 * lam * (caterpillar f y₀ la lb lc ld).L by ring,
+      show -(1 + 4 * lam) * f - (3 + 4 * lam) * y₀ - 2 * lam * (caterpillar f y₀ la lb lc ld).L =
+        -(1 + 4 * lam) * f + -(3 + 4 * lam) * y₀ + -2 * lam * (caterpillar f y₀ la lb lc ld).L by
+        ring]
+    simp only [exp_add]
+    field_simp
+    ring
+  | balanced x₀ y₀ la lb lc ld =>
+    have e := eq14 _ rfl hS hlam
+    rw [hv] at e
+    have h := integral_scenario_mul_naiveW hS hlam 1 1 2 2
+    simp only [one_mul] at h
+    obtain ⟨-, -, h1, h2, h3⟩ := integrals_balanced _ rfl hS hlam
+    rw [h, h1, h2, h3, sub_left_inj] at e
+    rw [e, naiveSecondMoment]
+    simp only [QuartetSpeciesTree.f]
+    rw [show -(1 + 4 * lam) * (x₀ + y₀) - 2 * lam * (balanced x₀ y₀ la lb lc ld).L =
+        -(1 + 4 * lam) * x₀ + -(1 + 4 * lam) * y₀ + -2 * lam * (balanced x₀ y₀ la lb lc ld).L by
+        ring, show -(1 + 4 * lam) * (x₀ + y₀) = -(1 + 4 * lam) * x₀ + -(1 + 4 * lam) * y₀ by ring]
+    simp only [exp_add]
+    field_simp
+    ring
 
 /-- **The variance of `X_G` under the naive model**, for both shapes:
 `Var[X_G] = E[X_G²] - E[X_G]²` with the closed forms above. -/
 theorem naive_variance (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ} (hlam : 0 ≤ lam) :
     variance (S.naiveX lam) sourcesLaw =
       naiveSecondMoment lam S.L S.f - naiveMean lam S.L S.f ^ 2 := by
-  sorry
+  rw [variance_eq_sub (memLp_naiveX hS hlam), ← naive_second_moment S hS hlam,
+    ← naive_mean S hS hlam]
+  rfl
 
 /-! ### The moments of `Y_G` (`thm2:Y`) -/
 
