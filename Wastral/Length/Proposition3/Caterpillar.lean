@@ -73,6 +73,9 @@ variable (f y₀ la lb lc ld) (r : RateField)
 def catPrim (C : Finset (Fin 4)) (t : ℝ) : ℝ :=
   ∫ h in (f + y₀)..t, r ((caterpillar f y₀ la lb lc ld).branchAt C h) h
 
+/-- `catPrim` at the heights of the leaves and below `p`, kept apart from the heights above `q`. -/
+def catLow (C : Finset (Fin 4)) (t : ℝ) : ℝ := catPrim f y₀ la lb lc ld r C t
+
 /-- The SU length above `q`, common to all lineages there, counted from the height of `r`. -/
 def catK (t : ℝ) : ℝ := catPrim f y₀ la lb lc ld r {0, 1, 2} t
 
@@ -101,6 +104,18 @@ theorem catPrim_upper (hr : CatIntegrable f y₀ la lb lc ld r) (hy : 0 ≤ y₀
   have hfh : f ≤ h := (le_min (by linarith) ht).trans hh'
   rw [branchAt_caterpillar_upper hC hfh (fun h3C => (le_min le_rfl (h3 h3C)).trans hh'),
     branchAt_caterpillar_upper (by decide) hfh (fun h => absurd h (by decide))]
+
+theorem catPrim_leaf_a :
+    catPrim f y₀ la lb lc ld r {0} (-la) = catLow f y₀ la lb lc ld r {0} (-la) := rfl
+theorem catPrim_leaf_b :
+    catPrim f y₀ la lb lc ld r {1} (-lb) = catLow f y₀ la lb lc ld r {1} (-lb) := rfl
+theorem catPrim_leaf_c :
+    catPrim f y₀ la lb lc ld r {2} (f - lc) = catLow f y₀ la lb lc ld r {2} (f - lc) := rfl
+theorem catPrim_leaf_d :
+    catPrim f y₀ la lb lc ld r {3} (f + y₀ - ld) = catLow f y₀ la lb lc ld r {3} (f + y₀ - ld) :=
+  rfl
+theorem catPrim_low (C : Finset (Fin 4)) (ω : Sources) :
+    catPrim f y₀ la lb lc ld r C (ω.clock 0 0) = catLow f y₀ la lb lc ld r C (ω.clock 0 0) := rfl
 
 end QuartetSpeciesTree
 

@@ -83,6 +83,13 @@ def merge3 (m : Fin 3) (u v x : TimedTree X) (t : ℝ) : List (TimedTree X) :=
   | 1 => [v, u.join x t]
   | 2 => [u, v.join x t]
 
+@[simp] theorem merge3_zero (u v x : TimedTree X) (t : ℝ) :
+    merge3 0 u v x t = [x, u.join v t] := rfl
+@[simp] theorem merge3_one (u v x : TimedTree X) (t : ℝ) :
+    merge3 1 u v x t = [v, u.join x t] := rfl
+@[simp] theorem merge3_two (u v x : TimedTree X) (t : ℝ) :
+    merge3 2 u v x t = [u, v.join x t] := rfl
+
 /-- Merging a pair of three lineages. -/
 theorem mergeLineages_three (m : Fin 3) (u v x : TimedTree X) (t : ℝ) :
     mergeLineages [u, v, x] ((lineagePairs 3).getD m (0, 1)).1
@@ -98,6 +105,19 @@ def merge4 (m : Fin 6) (u v x y : TimedTree X) (t : ℝ) : List (TimedTree X) :=
   | 3 => [v, x, u.join y t]
   | 4 => [u, x, v.join y t]
   | 5 => [u, v, x.join y t]
+
+@[simp] theorem merge4_zero (u v x y : TimedTree X) (t : ℝ) :
+    merge4 0 u v x y t = [x, y, u.join v t] := rfl
+@[simp] theorem merge4_one (u v x y : TimedTree X) (t : ℝ) :
+    merge4 1 u v x y t = [v, y, u.join x t] := rfl
+@[simp] theorem merge4_two (u v x y : TimedTree X) (t : ℝ) :
+    merge4 2 u v x y t = [u, y, v.join x t] := rfl
+@[simp] theorem merge4_three (u v x y : TimedTree X) (t : ℝ) :
+    merge4 3 u v x y t = [v, x, u.join y t] := rfl
+@[simp] theorem merge4_four (u v x y : TimedTree X) (t : ℝ) :
+    merge4 4 u v x y t = [u, x, v.join y t] := rfl
+@[simp] theorem merge4_five (u v x y : TimedTree X) (t : ℝ) :
+    merge4 5 u v x y t = [u, v, x.join y t] := rfl
 
 /-- Merging a pair of four lineages. -/
 theorem mergeLineages_four (m : Fin 6) (u v x y : TimedTree X) (t : ℝ) :
@@ -259,5 +279,27 @@ theorem mrcaHeight_join (u v : TimedTree X) (t : ℝ)
     rw [hset, Set.image_singleton, csInf_singleton, hjoin]
 
 end TimedTree
+
+theorem GeneTreeData.displays_iff (G : GeneTreeData (Fin 4)) (q : QuartetTree (Fin 4)) :
+    G.Displays q ↔ q.taxa ⊆ G.tree.leafSet ∧ ∃ C ∈ G.tree.clusters, C ∩ q.taxa ∈ q.val :=
+  Iff.rfl
+
+theorem quartetABCD_val : quartetABCD.val = {{0, 1}, {2, 3}} := rfl
+theorem quartetACBD_val : quartetACBD.val = {{0, 2}, {1, 3}} := rfl
+theorem quartetADBC_val : quartetADBC.val = {{0, 3}, {1, 2}} := rfl
+
+theorem fin3_cases (m : Fin 3) : m = 0 ∨ m = 1 ∨ m = 2 := by fin_cases m <;> simp
+theorem fin6_cases (m : Fin 6) : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 := by
+  fin_cases m <;> simp
+
+/-- The scenario `1` among `1, 2, 3`. -/
+theorem ite_scenario_eq_one (p q : Prop) [Decidable p] [Decidable q] :
+    ((if p then 1 else if q then 2 else 3 : ℕ) = 1) ↔ p := by
+  split_ifs <;> simp_all
+
+/-- The scenario `3` among `1, 2, 3`. -/
+theorem ite_scenario_eq_three (p q : Prop) [Decidable p] [Decidable q] :
+    ((if p then 1 else if q then 2 else 3 : ℕ) = 3) ↔ ¬ p ∧ ¬ q := by
+  split_ifs <;> simp_all
 
 end Wastral
