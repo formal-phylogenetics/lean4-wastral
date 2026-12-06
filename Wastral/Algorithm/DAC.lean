@@ -745,7 +745,7 @@ theorem placeSpecies_spec (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBinar
   have hnode : (placeSpecies 𝒢 R LS i).node = U := by
     change attachNode (placeSpecies 𝒢 R LS i).tree {i} = U
     rw [← hUeq]
-    exact attachNode_place hR hU hi
+    exact attachNode_place_of_mem hR hU hi
   exact ⟨hnode ▸ hU, heq, hbin, hagr⟩
 
 omit [Fintype X] in
@@ -877,7 +877,7 @@ theorem eq_edgeAt_of_hasSplitOn_place {Si : Finset (Finset X)} {Ti U Xs : Finset
   have htr : ∀ D ∈ place Si U j, D = {j} ∨ (D = U) ∨
       (∃ V ∈ Si, U ⊆ V ∧ D = insert j V) ∨ (∃ V ∈ Si, ¬ U ⊆ V ∧ D = V) := by
     intro D hD
-    rcases mem_place.1 hD with h | h | ⟨V, hV, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩
+    rcases mem_place_iff.1 hD with h | h | ⟨V, hV, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩
     · exact Or.inl h
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr (Or.inl ⟨V, hV, h1, h2⟩))
@@ -1430,7 +1430,7 @@ theorem edgesOf_backbone_of_card_lt {k : ℕ} (𝒢 : Fin k → GeneTreeData X) 
   have hnone : ∀ t, collectTables (fun i => (naiveRound 𝒢 (π i)).table) t = none := by
     intro t
     by_contra h
-    obtain ⟨i, hi⟩ := collectTables_isSome _ (Option.ne_none_iff_isSome.1 h)
+    obtain ⟨i, hi⟩ := exists_isSome_of_collectTables_isSome _ (Option.ne_none_iff_isSome.1 h)
     have hlen : (π i).length ≤ 3 := by
       rw [← List.toFinset_card_of_nodup (hπ i).1, (hπ i).2]
       omega

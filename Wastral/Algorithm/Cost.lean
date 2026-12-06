@@ -657,7 +657,7 @@ theorem card_tableDom_placeSpecies_le (𝒢 : Fin k → GeneTreeData X) {R : Fin
 each call to `Place` costs at most `B = Σ_G (H_G + 1) · 11 |T| (log |T| + 1) + 8 |T|` (Corollary 2),
 the tree stays a rooted binary tree on species of `T`, and the last table has at most `8 |T|`
 entries. -/
-theorem placeAll_spec (𝒢 : Fin k → GeneTreeData X) {T : Finset X}
+theorem placeAll_cost_spec (𝒢 : Fin k → GeneTreeData X) {T : Finset X}
     (hcov : ∀ j ∈ T, ∃ g, j ∈ (𝒢 g).leafSet) :
     ∀ (rest : List X) (ρ : RoundState X), IsBinaryClusterTree univ ρ.taxa ρ.tree →
       ρ.taxa ⊆ T → rest.Nodup → (∀ j ∈ rest, j ∈ T ∧ j ∉ ρ.taxa) →
@@ -679,7 +679,7 @@ theorem placeAll_spec (𝒢 : Fin k → GeneTreeData X) {T : Finset X}
     have hρT : ρ.taxa.card ≤ T.card := card_le_card hT
     have hc := placeSpecies_cost_le 𝒢 hR j
     have hW := card_tableDom_placeSpecies_le 𝒢 hR j
-    have ih := placeAll_spec 𝒢 hcov rest
+    have ih := placeAll_cost_spec 𝒢 hcov rest
       ⟨(placeSpecies 𝒢 ρ.tree ρ.taxa j).tree, insert j ρ.taxa,
         (placeSpecies 𝒢 ρ.tree ρ.taxa j).table, ρ.cost + (placeSpecies 𝒢 ρ.tree ρ.taxa j).cost⟩
       hbin (insert_subset hjT hT) hnd.2
@@ -710,7 +710,7 @@ theorem placeAll_spec (𝒢 : Fin k → GeneTreeData X) {T : Finset X}
 
 /-- One round of Algorithm S2 on a shuffle of `T` costs at most `|T| B` and its table has at most
 `8 |T|` entries. -/
-theorem naiveRound_spec (𝒢 : Fin k → GeneTreeData X) {T : Finset X}
+theorem naiveRound_cost_spec (𝒢 : Fin k → GeneTreeData X) {T : Finset X}
     (hcov : ∀ j ∈ T, ∃ g, j ∈ (𝒢 g).leafSet) {π : List X} (hπ : π.Nodup ∧ π.toFinset = T) :
     ((naiveRound 𝒢 π).cost : ℝ) ≤ T.card *
         ((∑ g, ((treeHeight (𝒢 g).tree : ℝ) + 1)) * (11 * T.card * (Real.log T.card + 1)) +
@@ -735,7 +735,7 @@ theorem naiveRound_spec (𝒢 : Fin k → GeneTreeData X) {T : Finset X}
   simp only [List.nodup_cons, List.mem_cons, not_or] at hnd
   have hsub : ∀ x ∈ a :: b :: c :: rest, x ∈ T := fun x hx => hT ▸ List.mem_toFinset.2 hx
   have hR := isBinaryClusterTree_threeLeafTree hnd.1.1 hnd.1.2.1 hnd.2.1.1
-  have := placeAll_spec 𝒢 hcov rest ⟨threeLeafTree a b c, {a, b, c}, fun _ => none, 0⟩ hR
+  have := placeAll_cost_spec 𝒢 hcov rest ⟨threeLeafTree a b c, {a, b, c}, fun _ => none, 0⟩ hR
     (by
       intro x hx
       simp only [mem_insert, mem_singleton] at hx
@@ -755,7 +755,7 @@ theorem naiveRound_spec (𝒢 : Fin k → GeneTreeData X) {T : Finset X}
 
 omit [DecidableEq X] [Fintype X] in
 /-- The entries of `W*` are entries of the tables of the rounds. -/
-theorem collectTables_isSome {r : ℕ} (W : Fin r → Table X) {t : Tripartition X}
+theorem exists_isSome_of_collectTables_isSome {r : ℕ} (W : Fin r → Table X) {t : Tripartition X}
     (h : (collectTables W t).isSome) : ∃ i, (W i t).isSome := by
   unfold collectTables at h
   suffices ∀ (l : List (Fin r)) (acc : Table X),
@@ -781,7 +781,7 @@ theorem card_tableDom_collectTables_le {r : ℕ} (W : Fin r → Table X) :
     (tableDom (collectTables W)).card ≤ ∑ i, (tableDom (W i)).card := by
   calc (tableDom (collectTables W)).card ≤ (univ.biUnion fun i => tableDom (W i)).card := by
         refine card_le_card fun t ht => ?_
-        obtain ⟨i, hi⟩ := collectTables_isSome W (mem_filter.1 ht).2
+        obtain ⟨i, hi⟩ := exists_isSome_of_collectTables_isSome W (mem_filter.1 ht).2
         exact mem_biUnion.2 ⟨i, mem_univ _, mem_filter.2 ⟨mem_univ _, hi⟩⟩
     _ ≤ ∑ i, (tableDom (W i)).card := card_biUnion_le
 
@@ -800,7 +800,7 @@ theorem naivePlacement_cost_le (𝒢 : Fin k → GeneTreeData X) {T : Finset X}
   have hlog := Real.log_natCast_nonneg T.card
   have hrounds : ∀ i, ((naiveRound 𝒢 (π i)).cost : ℝ) ≤ (T.card : ℝ) * (S * (11 * (T.card : ℝ) * (Real.log (T.card : ℝ) + 1)) +
       8 * (T.card : ℝ)) ∧ (tableDom (naiveRound 𝒢 (π i)).table).card ≤ 8 * T.card :=
-    fun i => naiveRound_spec 𝒢 hcov (hπ i)
+    fun i => naiveRound_cost_spec 𝒢 hcov (hπ i)
   have hdp : (dpCost (collectTables fun i => (naiveRound 𝒢 (π i)).table) T : ℝ) ≤ r * (8 * (T.card : ℝ)) := by
     have h1 := dpCost_le_card_dom (collectTables fun i => (naiveRound 𝒢 (π i)).table) T
     have h2 := card_tableDom_collectTables_le fun i => (naiveRound 𝒢 (π i)).table

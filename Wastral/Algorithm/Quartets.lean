@@ -16,7 +16,7 @@ analysis of Algorithm S3 (`Wastral.Algorithm.DAC`).
 * `exists_hasSplit_of_displays_imp`: the splits on `Y` of a rooted binary tree include the splits on
   `Y` of every tree whose quartet trees on `Y` it displays.
 * The clusters of a placement `place R U i`, and the node above which `Place` puts the new species
-  (`attachNode_place`).
+  (`attachNode_place_of_mem`).
 -/
 
 @[expose] public noncomputable section
@@ -32,7 +32,7 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 
 omit [Fintype X] in
 /-- Four pairwise distinct taxa form a set of four. -/
-theorem card_four_of_ne {a b c d : X} (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c)
+theorem card_insert_four_of_ne {a b c d : X} (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c)
     (hbd : b ≠ d) (hcd : c ≠ d) : ({a, b, c, d} : Finset X).card = 4 := by
   rw [card_insert_of_notMem (by simp [hab, hac, had]), card_insert_of_notMem (by simp [hbc, hbd]),
     card_pair hcd]
@@ -274,7 +274,7 @@ theorem exists_hasSplit_of_forall_displays {𝒞 R : Finset (Finset X)} {C Y S :
   have had : a ≠ d := fun h => (mem_sdiff.1 hd).2 (h ▸ ha)
   have hbc : b ≠ c := fun h => (mem_sdiff.1 hc).2 (h ▸ hb)
   have hbd : b ≠ d := fun h => (mem_sdiff.1 hd).2 (h ▸ hb)
-  have h4 := card_four_of_ne hab hac had hbc hbd hcd
+  have h4 := card_insert_four_of_ne hab hac had hbc hbd hcd
   exact (displays_quartetTree_iff h4).1 (hq a b c d h4 ha hb hc hd)
 
 omit [Fintype X] in
@@ -333,7 +333,7 @@ theorem exists_hasSplit_of_displays_imp {𝒞 R₁ R₂ : Finset (Finset X)} {C�
 omit [Fintype X] in
 /-- The clusters of the placement of `i` above the node `U` of `R`: `{i}`, `U`, the clusters `V`
 of `R` not containing `U`, and `V ∪ {i}` for the clusters `V` of `R` containing `U`. -/
-theorem mem_place {R : Finset (Finset X)} {U : Finset X} {i : X} {K : Finset X} :
+theorem mem_place_iff {R : Finset (Finset X)} {U : Finset X} {i : X} {K : Finset X} :
     K ∈ place R U i ↔
       K = {i} ∨ K = U ∨ ∃ V ∈ R, (U ⊆ V ∧ K = insert i V) ∨ (¬ U ⊆ V ∧ K = V) := by
   unfold place
@@ -348,25 +348,25 @@ theorem mem_place {R : Finset (Finset X)} {U : Finset X} {i : X} {K : Finset X} 
 
 omit [Fintype X] in
 theorem singleton_mem_place (R : Finset (Finset X)) (U : Finset X) (i : X) :
-    {i} ∈ place R U i := mem_place.2 (Or.inl rfl)
+    {i} ∈ place R U i := mem_place_iff.2 (Or.inl rfl)
 
 omit [Fintype X] in
 theorem self_mem_place (R : Finset (Finset X)) (U : Finset X) (i : X) : U ∈ place R U i :=
-  mem_place.2 (Or.inr (Or.inl rfl))
+  mem_place_iff.2 (Or.inr (Or.inl rfl))
 
 omit [Fintype X] in
 theorem insert_mem_place {R : Finset (Finset X)} {U V : Finset X} (i : X) (hV : V ∈ R)
     (h : U ⊆ V) : insert i V ∈ place R U i :=
-  mem_place.2 (Or.inr (Or.inr ⟨V, hV, Or.inl ⟨h, rfl⟩⟩))
+  mem_place_iff.2 (Or.inr (Or.inr ⟨V, hV, Or.inl ⟨h, rfl⟩⟩))
 
 omit [Fintype X] in
 theorem mem_place_of_not_subset {R : Finset (Finset X)} {U V : Finset X} (i : X) (hV : V ∈ R)
     (h : ¬ U ⊆ V) : V ∈ place R U i :=
-  mem_place.2 (Or.inr (Or.inr ⟨V, hV, Or.inr ⟨h, rfl⟩⟩))
+  mem_place_iff.2 (Or.inr (Or.inr ⟨V, hV, Or.inr ⟨h, rfl⟩⟩))
 
 /-- `Place` reports the node above which the new species hangs: the sibling of `{i}` in
 `place R U i` is `U`. -/
-theorem attachNode_place {𝒞 R : Finset (Finset X)} {LS U : Finset X} {i : X}
+theorem attachNode_place_of_mem {𝒞 R : Finset (Finset X)} {LS U : Finset X} {i : X}
     (hR : IsBinaryClusterTree 𝒞 LS R) (hU : U ∈ R) (hi : i ∉ LS) :
     attachNode (place R U i) {i} = U := by
   have hiU : i ∉ U := fun h => hi (hR.subset U hU h)
@@ -382,7 +382,7 @@ theorem attachNode_place {𝒞 R : Finset (Finset X)} {LS U : Finset X} {i : X}
   have hinf : ((place R U i).filter fun V => {i} ⊂ V).inf id = insert i U := by
     refine le_antisymm (Finset.inf_le (f := id) hmem) (Finset.le_inf fun V hV => ?_)
     obtain ⟨hV, hiV⟩ := mem_filter.1 hV
-    rcases mem_place.1 hV with rfl | rfl | ⟨W, hW, ⟨hUW, hK⟩ | ⟨-, hK⟩⟩
+    rcases mem_place_iff.1 hV with rfl | rfl | ⟨W, hW, ⟨hUW, hK⟩ | ⟨-, hK⟩⟩
     · exact absurd hiV (ssubset_irrefl _)
     · exact absurd (hiV.subset (mem_singleton_self i)) hiU
     · subst hK
