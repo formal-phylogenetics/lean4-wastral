@@ -94,6 +94,36 @@ theorem indepFun_eval_update {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι
     simp [G]
   · simp [G, hik]
 
+/-- Under a product measure, functions of disjoint sets of coordinates are independent. -/
+theorem indepFun_of_dependsOn {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {ν : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (ν i)]
+    {β γ : Type*} [MeasurableSpace β] [MeasurableSpace γ] {f : (∀ i, α i) → β}
+    {g : (∀ i, α i) → γ} (hf : Measurable f) (hg : Measurable g) {S T : Finset ι}
+    (hST : Disjoint S T) (hfS : ∀ x y, (∀ i ∈ S, x i = y i) → f x = f y)
+    (hgT : ∀ x y, (∀ i ∈ T, x i = y i) → g x = g y) : IndepFun f g (Measure.pi ν) := by
+  have x0 : ∀ i, α i := fun i => (nonempty_of_isProbabilityMeasure (ν i)).some
+  have hi : iIndepFun (fun i (s : ∀ i, α i) => s i) (Measure.pi ν) :=
+    iIndepFun_pi (X := fun _ x => x) fun _ => aemeasurable_id
+  have h := hi.indepFun_finset S T hST fun i => measurable_pi_apply i
+  let ext : (U : Finset ι) → (∀ j : U, α j) → ∀ i, α i := fun U z i =>
+    if h : i ∈ U then z ⟨i, h⟩ else x0 i
+  have hext : ∀ U, Measurable (ext U) := by
+    intro U
+    refine measurable_pi_iff.2 fun i => ?_
+    by_cases h : i ∈ U
+    · simp only [ext, h, dite_true]
+      exact measurable_pi_apply _
+    · simp only [ext, h, dite_false]
+      exact measurable_const
+  have h2 := h.comp (hf.comp (hext S)) (hg.comp (hext T))
+  convert h2 using 1
+  · funext x
+    refine hfS _ _ fun i hi => ?_
+    simp [ext, hi]
+  · funext x
+    refine hgT _ _ fun i hi => ?_
+    simp [ext, hi]
+
 end ProbabilityTheory
 
 namespace MeasureTheory
