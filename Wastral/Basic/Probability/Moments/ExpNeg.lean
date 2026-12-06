@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Wastral.Basic.Analysis.SpecialFunctions.ExpBounds
 
 /-!
 # An upper bound for `E[e^{-Y}]` from the mean and the variance of `Y ≥ 0`
@@ -25,6 +26,32 @@ theorem exp_neg_le_of_mean_var {Ω : Type*} [MeasurableSpace Ω] {μ : Measure �
     (hm : 0 < ∫ ω, Y ω ∂μ) :
     ∫ ω, Real.exp (-Y ω) ∂μ ≤
       Real.exp (-∫ ω, Y ω ∂μ) + variance Y μ / (∫ ω, Y ω ∂μ) ^ 2 := by
-  sorry
+  set m := ∫ ω, Y ω ∂μ with hm_def
+  have hYi : Integrable Y μ := hY.integrable one_le_two
+  have hsq : Integrable (fun ω => (Y ω - m) ^ 2) μ :=
+    (hY.sub (memLp_const m)).integrable_sq
+  have hexp : Integrable (fun ω => Real.exp (-Y ω)) μ := by
+    refine Integrable.of_bound (C := 1)
+      (Real.continuous_exp.comp_aestronglyMeasurable hYi.1.neg) ?_
+    filter_upwards [hY0] with ω hω
+    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+    exact Real.exp_le_one_iff.2 (by simpa using hω)
+  have hvar : variance Y μ = ∫ ω, (Y ω - m) ^ 2 ∂μ := variance_eq_integral hYi.aemeasurable
+  calc ∫ ω, Real.exp (-Y ω) ∂μ
+      ≤ ∫ ω, (Real.exp (-m) - Real.exp (-m) * (Y ω - m) + (Y ω - m) ^ 2 / m ^ 2) ∂μ := by
+        refine integral_mono_ae hexp ?_ ?_
+        · exact ((integrable_const _).sub ((hYi.sub (integrable_const m)).const_mul _)).add
+            (hsq.div_const _)
+        · filter_upwards [hY0] with ω hω
+          exact Real.exp_neg_le_quadratic hω hm
+    _ = Real.exp (-m) + variance Y μ / m ^ 2 := by
+        rw [integral_add, integral_sub, integral_const_mul, integral_sub, integral_div, hvar]
+        · simp [← hm_def]
+        all_goals first
+          | exact integrable_const _
+          | exact hYi
+          | exact hsq.div_const _
+          | exact (hYi.sub (integrable_const m)).const_mul _
+          | exact (integrable_const _).sub ((hYi.sub (integrable_const m)).const_mul _)
 
 end ProbabilityTheory
