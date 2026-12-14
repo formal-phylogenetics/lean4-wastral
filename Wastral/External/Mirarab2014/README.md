@@ -13,7 +13,7 @@ maximization over all binary trees is MQSST.
 | --- | --- |
 | [`External.Mirarab2014.mqsst_npHard`](NPHard.lean#L24) | the decision version of MQSST over all bipartitions is NP-hard |
 
-It is proved from lean4-astral ([`Astral.mqsst_npHard`](https://github.com/formal-phylogenetics/lean4-astral/blob/c11115348625d6d5ef6ddac4ccaf24526cc93424/Astral/Approach/NPHard.lean#L375), its routes label `np-hard`), which uses
+It is proved from lean4-astral ([`Astral.mqsst_npHard`](https://github.com/formal-phylogenetics/lean4-astral/blob/453397afa0eefdaa97c90135fdc6456ec14335ce/Astral/Approach/NPHard.lean#L375), its routes label `np-hard`), which uses
 Lafond and Scornavacca's reduction (2019) from Cyclic Ordering and Galil and Megiddo's
 NP-completeness of Cyclic Ordering (1977), through the package lean4-complexity on the CSLib
 frontier library.
