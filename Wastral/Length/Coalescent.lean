@@ -1,7 +1,7 @@
 module
 
 public import Wastral.Score.Defs
-public import Wastral.Basic.Probability.Distributions.Exponential
+public import Phylogenetics.ForMathlib.Probability.Distributions.Exponential
 public import Wastral.Basic.MeasureTheory.Measure.Prod
 public import Wastral.Basic.Algebra.BigOperators.List
 public import Phylogenetics.Computation.Toolkit

@@ -1,7 +1,7 @@
 module
 
 public import Wastral.Length.MSCTimes.GoodForest
-public import Wastral.Basic.Probability.ExponentialMixture
+public import Phylogenetics.ForMathlib.Probability.Distributions.Exponential
 
 /-!
 # Kingman's coalescent on the marked lineages

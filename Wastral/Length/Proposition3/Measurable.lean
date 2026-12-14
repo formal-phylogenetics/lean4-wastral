@@ -2,7 +2,7 @@ module
 
 public import Wastral.Length.Model
 public import Wastral.Length.TimedTree
-public import Wastral.Basic.MeasureTheory.CountablePiecewise
+public import Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise
 public import Wastral.Basic.MeasureTheory.IntervalIntegralParam
 public import Mathlib.Data.List.InsertIdx
 

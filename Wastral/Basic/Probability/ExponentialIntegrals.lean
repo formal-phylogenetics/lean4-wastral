@@ -1,6 +1,6 @@
 module
 
-public import Wastral.Basic.Probability.Distributions.Exponential
+public import Phylogenetics.ForMathlib.Probability.Distributions.Exponential
 public import Wastral.Basic.MeasureTheory.Integral.PiFinThree
 
 /-!
@@ -41,31 +41,6 @@ theorem setIntegral_Ici_eq_add {E : Type*} [NormedAddCommGroup E] [NormedSpace �
 end MeasureTheory
 
 namespace ProbabilityTheory
-
-/-- Two independent exponential times are almost surely nonnegative. -/
-theorem ae_nonneg_prod_expMeasure {r s : ℝ} (hr : 0 < r) (hs : 0 < s) :
-    ∀ᵐ p ∂(expMeasure r).prod (expMeasure s), 0 ≤ p.1 ∧ 0 ≤ p.2 := by
-  have := isProbabilityMeasure_expMeasure hr
-  have := isProbabilityMeasure_expMeasure hs
-  rw [ae_iff]
-  refine measure_mono_null (t := (Iio 0 ×ˢ univ) ∪ (univ ×ˢ Iio 0)) ?_ ?_
-  · intro p hp
-    simp only [mem_ofPred_eq, not_and_or, not_le] at hp
-    rcases hp with hp | hp
-    · exact Or.inl ⟨hp, mem_univ _⟩
-    · exact Or.inr ⟨mem_univ _, hp⟩
-  · refine measure_union_null ?_ ?_ <;> rw [Measure.prod_prod] <;> simp [expMeasure_Iio_zero]
-
-/-- An exponential time is at least `a ≤ 0` almost surely. -/
-theorem expMeasure_real_Ici_of_nonpos {r : ℝ} (hr : 0 < r) {a : ℝ} (ha : a ≤ 0) :
-    (expMeasure r).real (Ici a) = 1 := by
-  have := isProbabilityMeasure_expMeasure hr
-  have : Ici a =ᵐ[expMeasure r] (univ : Set ℝ) := by
-    refine ae_eq_univ.2 (measure_mono_null (t := Iio 0) ?_ (expMeasure_Iio_zero r))
-    intro x hx
-    simp only [mem_compl_iff, mem_Ici, not_le] at hx
-    exact lt_of_lt_of_le hx ha
-  rw [measureReal_def, measure_congr this, measure_univ, ENNReal.toReal_one]
 
 /-- **Among three lineages, a given pair coalesces after an exponential time of rate `1`.** The
 exponential law of rate `1` is the mixture, with weights `1/3` and `2/3`, of the exponential law of

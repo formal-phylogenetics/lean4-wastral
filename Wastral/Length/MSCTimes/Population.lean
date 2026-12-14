@@ -1,8 +1,8 @@
 module
 
 public import Wastral.Length.MSCTimes.Sources
-public import Wastral.Basic.Probability.IndepSplit
-public import Wastral.Basic.MeasureTheory.CountablePiecewise
+public import Phylogenetics.ForMathlib.Probability.Independence.Pi
+public import Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise
 public import Wastral.Length.Proposition3.Measurable
 
 /-!

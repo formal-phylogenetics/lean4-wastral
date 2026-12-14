@@ -1089,7 +1089,8 @@ search for wASTRAL in Lean, and web search). What exists for the results it uses
   library's `rootedDist` on `n` taxa, and pendant branches of length zero, which the root library's
   species trees exclude. Kingman's coalescent restricted to a subset of lineages
   ([`Wastral/Length/MSCTimes/Kingman.lean`](../../Wastral/Length/MSCTimes/Kingman.lean)) and the thinning of exponential laws
-  ([`Wastral/Basic/Probability/ExponentialMixture.lean`](../../Wastral/Basic/Probability/ExponentialMixture.lean)) are the reusable steps.
+  ([`Phylogenetics.ForMathlib.Probability.Distributions.Exponential`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/ForMathlib/Probability/Distributions/Exponential.lean), in lean4-phylogenetics) are the
+  reusable steps.
 - **[`Wastral/Basic/`](../../Wastral/Basic)** holds general mathematics, filed as Mathlib would file it:
   - the exponential law's integrals (`Probability/ExponentialIntegrals.lean`), the derivative of a
     Laplace transform (`Probability/LaplaceDerivative.lean`) and the bound on `E[e^{-Y}]`
@@ -1102,14 +1103,20 @@ search for wASTRAL in Lean, and web search). What exists for the results it uses
     (`Probability/ConcentratedIcc.lean`), identically distributed families
     (`Probability/IdentDistrib.lean`), and the mean and variance of the integral of a random field
     (`Probability/Moments/IntegralOfField.lean`);
-  - products with Dirac masses (`MeasureTheory/ProdDirac.lean`), measurability of functions that
-    are constant on countably many measurable pieces (`MeasureTheory/CountablePiecewise.lean`),
-    interval integrals depending on a parameter (`MeasureTheory/IntervalIntegralParam.lean`), and
-    the sign-change inequality `∫ f φ ≥ 0` for monotone `f` and `φ` of integral `0` changing sign
-    once (`MeasureTheory/Integral/SignChange.lean`);
+  - products with Dirac masses (`MeasureTheory/ProdDirac.lean`), interval integrals depending on
+    a parameter (`MeasureTheory/IntervalIntegralParam.lean`), and the sign-change inequality
+    `∫ f φ ≥ 0` for monotone `f` and `φ` of integral `0` changing sign once
+    (`MeasureTheory/Integral/SignChange.lean`);
   - bounds on the exponential (`Analysis/SpecialFunctions/ExpBounds.lean`);
   - lemmas on folds and big operators over lists and powersets (`Data/List/Foldl.lean`,
     `Algebra/BigOperators/`).
+
+  The rest of the general mathematics that the formalization uses comes from the root library's
+  `Phylogenetics/ForMathlib/`: the tails, memorylessness and thinning of exponential laws
+  ([`Phylogenetics.ForMathlib.Probability.Distributions.Exponential`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/ForMathlib/Probability/Distributions/Exponential.lean)), independence under product
+  measures ([`Phylogenetics.ForMathlib.Probability.Independence.Pi`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/ForMathlib/Probability/Independence/Pi.lean)), and the measurability of
+  functions defined piecewise on countably many measurable pieces
+  ([`Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/ForMathlib/MeasureTheory/CountablePiecewise.lean)).
 - **[`Wastral/External/BerryEsseen/`](../../Wastral/External/BerryEsseen)** is the Berry–Esseen theorem with an explicit constant, for
   independent summands, from Stein's method. Mathlib has the central limit theorem but not its rate;
   this is the part of the project that other formalizations citing Berry and Esseen could reuse,
