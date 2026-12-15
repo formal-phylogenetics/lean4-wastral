@@ -1,6 +1,7 @@
 module
 
 public import Wastral.Length.MSCTimes.QuartetSide
+public import Phylogenetics.MSC.Times.Marginal
 
 /-!
 # The forests of the quartet under the coalescent on a species tree on `n` taxa
@@ -10,7 +11,7 @@ Under the multispecies coalescent on a species tree `σ` on `X`, the lineages of
 relabelled `0, …, 3` and with heights measured from `c` (the most recent common ancestor of `e 0`
 and `e 1`), form a forest with the law of the forest of the taxa `A ∩ e(univ)` on the quartet
 species tree `S` that `σ` induces on the quartet, at the top of the population of `A`
-(`map_forestObs_restrictForest_mscLineages`, `msc-times:marginal`, step 3). The proof is by
+(`quartetForestLaw_eq`, `msc-times:marginal`, step 3). The proof is by
 induction on the clusters of `σ`:
 
 * in the population of a leaf of the quartet the lineage is a leaf of `S`;
@@ -113,8 +114,8 @@ theorem disjoint_quartetTrace (e : Fin 4 ↪ X) {A B : Finset X} (h : Disjoint A
 /-- The lineages leaving a population with no taxon of the quartet restrict to nothing. -/
 theorem restrictForest_eq_nil_of_quartetTrace (e : Fin 4 ↪ X) (c : ℝ) (σ : SpeciesTree X)
     (ω : MSCSources X) {A : Finset X} (hA : A ∈ σ.clusters) (h : quartetTrace e A = ∅) :
-    restrictForest (quartetLabel e) c (mscLineages σ ω A) = [] := by
-  refine restrictForest_mscLineages_eq_nil c σ ω hA fun x hx => ?_
+    restrictLineages (quartetLabel e) c (mscLineages σ ω A) = [] := by
+  refine restrictLineages_mscLineages_eq_nil c σ ω hA fun x hx => ?_
   rcases hq : quartetLabel e x with _ | i
   · rfl
   · rw [quartetLabel_eq_some] at hq
@@ -201,8 +202,8 @@ omit [Fintype X] in
 /-- The restriction of a concatenation of forests. -/
 theorem restrictForest_flatMap {Y α : Type*} [DecidableEq Y] (g : X → Option Y) (c : ℝ)
     (l : List α) (F : α → List (TimedTree X)) :
-    restrictForest g c (l.flatMap F) = l.flatMap fun a => restrictForest g c (F a) := by
-  simp only [restrictForest, List.filterMap_flatMap]
+    restrictLineages g c (l.flatMap F) = l.flatMap fun a => restrictLineages g c (F a) := by
+  simp only [restrictLineages, List.filterMap_flatMap]
 
 /-- In a list without repetition, a concatenation where only the entry of `b` is not empty is a
 permutation of that entry. -/
@@ -239,20 +240,7 @@ variable (σ : SpeciesTree X) (e : Fin 4 ↪ X)
 `0, 1, 2, 3`, heights measured from `c`. -/
 def quartetForestLaw (c : ℝ) (A : Finset X) : Measure (ForestObs (Fin 4)) :=
   (Measure.pi fun _ : Finset X => popLaw (Fintype.card X)).map fun η =>
-    forestObs (restrictForest (quartetLabel e) c (mscLineages σ (ofPopSources η) A))
-
-omit [Fintype X] [DecidableEq X] in
-/-- Measuring heights from `c` lowers a finite top by `c`. -/
-theorem shiftTop_coe (x c : ℝ) : shiftTop (x : WithTop ℝ) c = ((x - c : ℝ) : WithTop ℝ) := rfl
-
-/-- The population of a cluster starts below its top. -/
-theorem coe_sub_le_shiftTop_populationTop {A : Finset X} (hA : A ∈ σ.clusters) (c : ℝ) :
-    ((speciesHeight σ A - c : ℝ) : WithTop ℝ) ≤ shiftTop (populationTop σ A) c := by
-  unfold populationTop
-  split_ifs with h
-  · exact le_top
-  · rw [shiftTop_coe, WithTop.coe_le_coe]
-    linarith [σ.length_pos A hA h]
+    forestObs (restrictLineages (quartetLabel e) c (mscLineages σ (ofPopSources η) A))
 
 /-- **The forest of the quartet leaving the population of a cluster** (`msc-times:marginal`,
 step 3): it has the law of the forest of the taxa of the quartet in the cluster on the quartet
@@ -292,7 +280,7 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
         cases S <;> fin_cases i <;> simp (config := {decide := true}) [QuartetSpeciesTree.clusters]
       rw [htr, QuartetSpeciesTree.forestLaw_singleton, hS.nodeHeight {i} hi, Finset.map_singleton]
       congr 1
-      simp only [restrictForest, List.filterMap_cons, List.filterMap_nil]
+      simp only [restrictLineages, List.filterMap_cons, List.filterMap_nil]
       have : restrictLineage (quartetLabel e) c (TimedTree.leaf (e i) (speciesHeight σ {e i})) =
           some (TimedTree.leaf i (speciesHeight σ {e i} - c)) := by
         show (quartetLabel e (e i)).map _ = _
@@ -306,7 +294,7 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
         simp [quartetTrace, hx j]
       rw [htr, QuartetSpeciesTree.forestLaw_empty]
       congr 1
-      simp only [restrictForest, List.filterMap_cons, List.filterMap_nil]
+      simp only [restrictLineages, List.filterMap_cons, List.filterMap_nil]
       have : restrictLineage (quartetLabel e) c (TimedTree.leaf x (speciesHeight σ {x})) =
           none := by
         show (quartetLabel e x).map _ = _
@@ -318,23 +306,23 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
       have := (σ.nonempty_of_mem A hA).card_pos
       omega
     set cs := childClusters σ.clusters A with hcs
-    have hstep : quartetForestLaw σ e c A = (μ.map fun η => forestObs (restrictForest
+    have hstep : quartetForestLaw σ e c A = (μ.map fun η => forestObs (restrictLineages
         (quartetLabel e) c (enteringLineages σ (ofPopSources η) A))).bind
         (kingmanLaw (speciesHeight σ A - c) (shiftTop (populationTop σ A) c)) := by
       unfold quartetForestLaw
       simp_rw [mscLineages_eq_popRun σ _ A, popSources_ofPopSources]
-      refine pi_map_forestObs_restrictForest_popRun A (goodForest_mscLineages σ _ rfl hA).1
+      refine pi_map_forestObs_restrictLineages_popRun A (goodForest_mscLineages σ _ rfl hA).1
         (fun η d => enteringLineages_congr σ fun B _ hBA => ?_)
         (fun η => validForest_enteringLineages σ _ hA)
         (fun η => (validForest_enteringLineages σ _ hA).length_le.trans (Nat.le_succ _)) hg c _ _
       simp only [popSources_ofPopSources]
       exact Function.update_of_ne (ne_of_lt hBA) _ _
-    have hent : ∀ ω, restrictForest (quartetLabel e) c (enteringLineages σ ω A) =
-        cs.toList.flatMap fun B => restrictForest (quartetLabel e) c (mscLineages σ ω B) := by
+    have hent : ∀ ω, restrictLineages (quartetLabel e) c (enteringLineages σ ω A) =
+        cs.toList.flatMap fun B => restrictLineages (quartetLabel e) c (mscLineages σ ω B) := by
       intro ω
       rw [enteringLineages, ite_eq_right (by omega), List.nil_append, restrictForest_flatMap]
     have hnil : ∀ ω, ∀ B ∈ cs, quartetTrace e B = ∅ →
-        restrictForest (quartetLabel e) c (mscLineages σ ω B) = [] := fun ω B hB h =>
+        restrictLineages (quartetLabel e) c (mscLineages σ ω B) = [] := fun ω B hB h =>
       restrictForest_eq_nil_of_quartetTrace e c σ ω (mem_childClusters.1 hB).1 h
     set NE := cs.filter fun B => (quartetTrace e B).Nonempty with hNE
     have htrA : quartetTrace e A = NE.biUnion fun B => quartetTrace e B := by
@@ -355,13 +343,13 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
       rw [ih B.card (hn ▸ Finset.card_lt_card hBc.2.1) rfl hBc.1,
         populationTop_of_mem_childClusters σ hA hB, shiftTop_coe]
     have hout : ∀ B ∈ cs, Measurable fun η : Finset X → PopSources (Fintype.card X) =>
-        forestObs (restrictForest (quartetLabel e) c (mscLineages σ (ofPopSources η) B)) :=
-      fun B hB => GoodForest.measurable_forestObs_restrictForest
+        forestObs (restrictLineages (quartetLabel e) c (mscLineages σ (ofPopSources η) B)) :=
+      fun B hB => GoodForest.measurable_forestObs_restrictLineages
         (goodForest_mscLineages σ _ rfl (mem_childClusters.1 hB).1).2 _ c
     rw [hstep]
     by_cases hNE0 : NE = ∅
     · -- no taxon of the quartet below `A`
-      have hR : ∀ ω, restrictForest (quartetLabel e) c (enteringLineages σ ω A) = [] := by
+      have hR : ∀ ω, restrictLineages (quartetLabel e) c (enteringLineages σ ω A) = [] := by
         intro ω
         rw [hent, List.flatMap_eq_nil_iff]
         intro B hB
@@ -387,7 +375,7 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
         have : B' ∈ NE := Finset.mem_filter.2 ⟨hB', Finset.nonempty_of_ne_empty h⟩
         rw [hNEB, Finset.mem_singleton] at this
         exact hne this
-      have hlaw : (μ.map fun η => forestObs (restrictForest (quartetLabel e) c
+      have hlaw : (μ.map fun η => forestObs (restrictLineages (quartetLabel e) c
           (enteringLineages σ (ofPopSources η) A))) = quartetForestLaw σ e c B := by
         unfold quartetForestLaw
         congr 1
@@ -495,15 +483,16 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
             (hDB hjD)
         · exact hAC
       -- the two children are independent
-      have hlaw : (μ.map fun η => forestObs (restrictForest (quartetLabel e) c
+      have hlaw : (μ.map fun η => forestObs (restrictLineages (quartetLabel e) c
           (enteringLineages σ (ofPopSources η) A))) =
           ((quartetForestLaw σ e c B₁).prod (quartetForestLaw σ e c B₂)).map
             fun p => p.1.union p.2 := by
         have hpath : ∀ η : Finset X → PopSources (Fintype.card X),
-            forestObs (restrictForest (quartetLabel e) c (enteringLineages σ (ofPopSources η) A)) =
-            (forestObs (restrictForest (quartetLabel e) c
+            forestObs (restrictLineages (quartetLabel e) c
+              (enteringLineages σ (ofPopSources η) A)) =
+            (forestObs (restrictLineages (quartetLabel e) c
               (mscLineages σ (ofPopSources η) B₁))).union
-              (forestObs (restrictForest (quartetLabel e) c
+              (forestObs (restrictLineages (quartetLabel e) c
                 (mscLineages σ (ofPopSources η) B₂))) := by
           intro η
           rw [hent, ← forestObs_append]
@@ -539,27 +528,12 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
 
 /-! ### The gene tree and its restriction to the quartet -/
 
-/-- Above the root of the species tree, the lineages of all the taxa coalesce into one. -/
-theorem mscLineages_univ_eq_singleton (σ : SpeciesTree X) [Nonempty X] (ω : MSCSources X) :
-    ∃ T, mscLineages σ ω univ = [T] := by
-  have hne : enteringLineages σ ω univ ≠ [] := by
-    intro h
-    have := (lineageTaxa_mscLineages_perm σ ω _ rfl σ.univ_mem).1
-    rw [h] at this
-    have hx := (Finset.mem_toList.2 (Finset.mem_univ (Classical.arbitrary X)))
-    exact List.not_mem_nil (this.mem_iff.2 hx)
-  have h1 : (mscLineages σ ω univ).length = 1 := by
-    rw [mscLineages_eq_popRun, populationTop, ite_eq_left rfl]
-    exact length_popRun_top _ hne _
-  match e : mscLineages σ ω univ, h1 with
-  | [T], _ => exact ⟨T, rfl⟩
-
 /-- The clusters and heights of the timed tree that the true gene tree induces on the quartet,
 from the restricted forest leaving the root population. -/
 theorem profile_restrictQuartet_mscGeneTree (σ : SpeciesTree X) (e : Fin 4 ↪ X) (c : ℝ)
     (ω : MSCSources X) :
-    ((mscGeneTree σ ω).restrictQuartet e c).profile =
-      toProfile (forestObs (restrictForest (quartetLabel e) c (mscLineages σ ω univ))) := by
+    (TimedTree.restrictQuartet (mscGeneTree σ ω) e c).profile =
+      toProfile (forestObs (restrictLineages (quartetLabel e) c (mscLineages σ ω univ))) := by
   have : Nonempty X := ⟨e 0⟩
   obtain ⟨T, hT⟩ := mscLineages_univ_eq_singleton σ ω
   have hgene : mscGeneTree σ ω = T := by
@@ -580,12 +554,12 @@ theorem profile_restrictQuartet_mscGeneTree (σ : SpeciesTree X) (e : Fin 4 ↪ 
       rw [← hl] at this
       exact absurd this (List.not_mem_nil)
     · exact ⟨T', rfl⟩
-  have hres : (mscGeneTree σ ω).restrictQuartet e c = T' := by
+  have hres : TimedTree.restrictQuartet (mscGeneTree σ ω) e c = T' := by
     rw [hgene, TimedTree.restrictQuartet]
     rw [show (T.lower c).induce (quartetLabel e) = restrictLineage (quartetLabel e) c T from rfl,
       hT']
     rfl
-  rw [hres, hT, restrictForest, List.filterMap_cons, hT', List.filterMap_nil,
+  rw [hres, hT, restrictLineages, List.filterMap_cons, hT', List.filterMap_nil,
     profile_eq_toProfile]
 
 /-- The clusters and heights of the true gene tree of the coalescent on a quartet species tree are
@@ -597,5 +571,13 @@ theorem QuartetSpeciesTree.measurable_profile_geneTree (S : QuartetSpeciesTree) 
       split_ifs
       · exact measurable_pi_apply C
       · exact measurable_const)
+
+/-! ### Deprecated aliases of declarations of `Phylogenetics` -/
+
+@[deprecated (since := "2026-12-14")] protected alias shiftTop_coe := Phylogenetics.shiftTop_coe
+@[deprecated (since := "2026-12-14")] protected alias coe_sub_le_shiftTop_populationTop :=
+  Phylogenetics.coe_sub_le_shiftTop_populationTop
+@[deprecated (since := "2026-12-14")] protected alias mscLineages_univ_eq_singleton :=
+  Phylogenetics.mscLineages_univ_eq_singleton
 
 end Wastral

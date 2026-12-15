@@ -243,26 +243,27 @@ namespace TimedTree
 variable {X : Type*} [DecidableEq X]
 
 /-- The timed tree of the library with the same tree and the same heights. -/
-def toLib (T : TimedTree X) : Wastral.TimedTree X := ⟨T.tree.toGeneTree, T.height⟩
+def toLib (T : TimedTree X) : Phylogenetics.TimedTree X := ⟨T.tree.toGeneTree, T.height⟩
 
 omit [DecidableEq X] in
 /-- A single lineage is the library's. -/
-theorem toLib_leaf (x : X) (h : ℝ) : (leaf x h).toLib = Wastral.TimedTree.leaf x h := rfl
+theorem toLib_leaf (x : X) (h : ℝ) : (leaf x h).toLib = Phylogenetics.TimedTree.leaf x h := rfl
 
 /-- Two lineages coalescing give the library's coalescence of the two. -/
 theorem toLib_join (u v : TimedTree X) (t : ℝ) :
     (u.join v t).toLib = u.toLib.join v.toLib t := by
-  simp only [toLib, join, Wastral.TimedTree.join, RootedTree.toGeneTree,
+  simp only [toLib, join, Phylogenetics.TimedTree.join, RootedTree.toGeneTree,
     RootedTree.toGeneTree_leafSet, RootedTree.toGeneTree_clusters]
 
 /-- The height of the parent of a node is the library's. -/
 theorem parentHeight_eq (T : TimedTree X) (C : Finset X) :
     T.parentHeight C = T.toLib.parentHeight C := by
-  simp only [parentHeight, Wastral.TimedTree.parentHeight, toLib, RootedTree.toGeneTree_clusters]
+  simp only [parentHeight, Phylogenetics.TimedTree.parentHeight, toLib,
+    RootedTree.toGeneTree_clusters]
 
 /-- The length of a branch is the library's, the parent height minus the height. -/
 theorem branchLength_eq (T : TimedTree X) (C : Finset X) :
-    T.branchLength C = T.toLib.toGeneTreeData.len C := by
+    T.branchLength C = (Wastral.TimedTree.toGeneTreeData T.toLib).len C := by
   simp only [branchLength, Wastral.TimedTree.toGeneTreeData, parentHeight_eq]
   rfl
 
@@ -273,13 +274,13 @@ section Population
 variable {X : Type*} [DecidableEq X]
 
 /-- The pairs of positions of lineages are the library's. -/
-theorem lineagePairs_eq (n : ℕ) : lineagePairs n = Wastral.lineagePairs n := rfl
+theorem lineagePairs_eq (n : ℕ) : lineagePairs n = Phylogenetics.lineagePairs n := rfl
 
 /-- Merging two lineages commutes with `TimedTree.toLib`. -/
 theorem map_toLib_mergeLineages (ls : List (TimedTree X)) (i j : ℕ) (t : ℝ) :
     (mergeLineages ls i j t).map TimedTree.toLib =
-      Wastral.mergeLineages (ls.map TimedTree.toLib) i j t := by
-  unfold mergeLineages Wastral.mergeLineages
+      Phylogenetics.mergeLineages (ls.map TimedTree.toLib) i j t := by
+  unfold mergeLineages Phylogenetics.mergeLineages
   rw [List.getElem?_map, List.getElem?_map]
   rcases hi : ls[i]? with _ | u <;> rcases hj : ls[j]? with _ | v <;>
     simp [List.eraseIdx_map, TimedTree.toLib_join]
@@ -288,11 +289,12 @@ theorem map_toLib_mergeLineages (ls : List (TimedTree X)) (i j : ℕ) (t : ℝ) 
 theorem map_toLib_coalesceIn (wait : ℕ → ℝ) (pick : ℕ → ℕ) (top : WithTop ℝ) (steps : ℕ)
     (t : ℝ) (ls : List (TimedTree X)) :
     (coalesceIn wait pick top steps t ls).map TimedTree.toLib =
-      Wastral.coalesceIn wait pick top steps t (ls.map TimedTree.toLib) := by
+      Phylogenetics.coalesceIn wait pick top steps t (ls.map TimedTree.toLib) := by
   induction steps generalizing t ls with
   | zero => rfl
   | succ n ih =>
-    simp only [coalesceIn, Wastral.coalesceIn, List.length_map, lineagePairs_eq]
+    simp only [coalesceIn, Phylogenetics.coalesceIn, Phylogenetics.pairAt, List.length_map,
+      lineagePairs_eq]
     split_ifs
     · rw [ih, map_toLib_mergeLineages]
     · rfl
@@ -301,8 +303,8 @@ theorem map_toLib_coalesceIn (wait : ℕ → ℝ) (pick : ℕ → ℕ) (top : Wi
 theorem map_toLib_coalescePopulation (wait : ℕ → ℝ) (pick : ℕ → ℕ) (top : WithTop ℝ) (t : ℝ)
     (ls : List (TimedTree X)) :
     (coalescePopulation wait pick top t ls).map TimedTree.toLib =
-      Wastral.coalescePopulation wait pick top t (ls.map TimedTree.toLib) := by
-  simp only [coalescePopulation, Wastral.coalescePopulation, map_toLib_coalesceIn,
+      Phylogenetics.coalescePopulation wait pick top t (ls.map TimedTree.toLib) := by
+  simp only [coalescePopulation, Phylogenetics.coalescePopulation, map_toLib_coalesceIn,
     List.length_map]
 
 end Population
@@ -310,7 +312,7 @@ end Population
 /-! ### The sources, the species trees and the gene tree -/
 
 /-- The coalescence rates are the library's. -/
-theorem coalescenceRate_eq (n : ℕ) : coalescenceRate n = Wastral.coalescenceRate n := rfl
+theorem coalescenceRate_eq (n : ℕ) : coalescenceRate n = Phylogenetics.coalescenceRate n := rfl
 
 /-- The law of the sources is the library's. -/
 theorem sourcesLaw_eq : sourcesLaw = Wastral.sourcesLaw := rfl
@@ -389,7 +391,7 @@ end QuartetSpeciesTree
 tree. -/
 theorem TimedTree.toGeneTreeData_scale {X : Type*} [DecidableEq X] (T : TimedTree X) (lam : ℝ) :
     T.tree.toGeneTreeData (fun C => lam * T.branchLength C) =
-      T.toLib.toGeneTreeData.scaleLength lam := by
+      (Wastral.TimedTree.toGeneTreeData T.toLib).scaleLength lam := by
   simp only [RootedTree.toGeneTreeData, Wastral.GeneTreeData.scaleLength,
     Wastral.TimedTree.toGeneTreeData, TimedTree.branchLength, TimedTree.parentHeight_eq]
   rfl

@@ -50,8 +50,8 @@ The theorems marked ✓ are compared with their statements in the Challenge
 | Proof of Theorem 1, the necessity of the gaps | [`Wastral.inconsistent_of_reversed_gap`](Wastral/Support/Consistency.lean#L280), [`Wastral.eq9_necessity_false`](Wastral/Support/Necessity.lean#L342) | On four taxa a reversed gap makes the estimator inconsistent; on five taxa, under the support model, a reversed gap on one quartet can coexist with a species tree of strictly largest expected score. |
 | Proposition 2 ✓ | [`Wastral.prop2`](Wastral/Length/Proposition2.lean#L199) | Under the naive model, `E[X_G]/sqrt(Var[X_G]) = sqrt(1 + (4λ + 4λ²)/(3(1 + 2λ)²)) sqrt(3/2) f + O(f²)` as `f → 0`. |
 | Proposition 3 ✓ | [`Wastral.prop3`](Wastral/Length/Proposition3.lean#L613) | Under the variable-rate model with the `ε` of the paper's proof, `E[X_G]/sqrt(Var[X_G]) ≥ sqrt(3/2)(1 - 4λ²/(1 + 4λ)²)^{-1/2} f + O(f²)`. |
-| Theorem 2 ✓ | [`Wastral.theorem2_naive`](Wastral/Length/Theorem2.lean#L553), [`Wastral.theorem2_variable`](Wastral/Length/Theorem2.lean#L639) | For `k = Θ(f^{-2})` genes and `f` small enough, weighting by length ranks the alternative `ac\|bd` at least as high as the species topology with probability at most that of unweighted ASTRAL. |
-| Theorem 3 | [`Wastral.placeSpecies_optimal`](Wastral/Algorithm/Place.lean#L1503) | `Place` returns a placement of the new species with the largest weighted score. |
+| Theorem 2 ✓ | [`Wastral.theorem2_naive`](Wastral/Length/Theorem2.lean#L554), [`Wastral.theorem2_variable`](Wastral/Length/Theorem2.lean#L640) | For `k = Θ(f^{-2})` genes and `f` small enough, weighting by length ranks the alternative `ac\|bd` at least as high as the species topology with probability at most that of unweighted ASTRAL. |
+| Theorem 3 | [`Wastral.placeSpecies_optimal`](Wastral/Algorithm/Place.lean#L1489) | `Place` returns a placement of the new species with the largest weighted score. |
 | Theorem 4 | [`Wastral.naivePlacement_eq`](Wastral/Algorithm/NaivePlacement.lean#L1316) | If condition (6) holds for the species tree, Algorithm S2 returns it. |
 | Proposition 4 | [`Wastral.naivePlacement_cost_le`](Wastral/Algorithm/Cost.lean#L792) | Algorithm S2 takes `O(r k H n² log n)` operations. |
 | Theorem 5 | [`Wastral.twoStepPlacement_cost`](Wastral/Algorithm/DAC.lean#L3505) | Under (6), Algorithm S3 takes `O(n^{1.5+ε} k H)` operations with arbitrarily high probability. |
@@ -102,8 +102,9 @@ proof follows the paper's argument except where the paper's argument fails; the 
 | Library | Provides |
 | --- | --- |
 | [Mathlib](https://github.com/leanprover-community/mathlib4) | Probability, the strong law of large numbers, the exponential and beta laws |
-| [lean4-phylogenetics](https://github.com/formal-phylogenetics/lean4-phylogenetics) | Trees as split families and hierarchies, quartet trees, the multispecies coalescent, tripartition weights |
+| [lean4-phylogenetics](https://github.com/formal-phylogenetics/lean4-phylogenetics) | Trees as split families and hierarchies, quartet trees, the multispecies coalescent on topologies and with coalescence times, tripartition weights |
 | [lean4-phylo-species-tree](https://github.com/formal-phylogenetics/lean4-phylo-species-tree) | The hub's library of species tree estimation |
+| [lean4-phylo-astral](https://github.com/formal-phylogenetics/lean4-phylo-astral) | The library of ASTRAL and the methods built on it: the placements of a species on a rooted tree, the weights restricted to a set of species |
 | [lean4-allman2011](https://github.com/formal-phylogenetics/lean4-allman2011) | Allman, Degnan, Rhodes 2011: the four-taxon gene tree probabilities |
 | [lean4-astral](https://github.com/formal-phylogenetics/lean4-astral) | ASTRAL: the four-taxon reduction of display probabilities, and the NP-hardness of MQSST |
 
@@ -130,7 +131,7 @@ python3 scripts/route_check.py check docs/Wastral/paper_routes.tsv --accept docs
 
 Lean and Mathlib `v4.37.0-rc1` ([`lean-toolchain`](lean-toolchain),
 [`lake-manifest.json`](lake-manifest.json)). The audit reads every module of the required
-libraries: build them first (`lake build Phylogenetics PhyloSpeciesTree Allman2011 Astral Complexity`).
+libraries: build them first (`lake build Phylogenetics PhyloSpeciesTree PhyloAstral Allman2011 Astral Complexity`).
 
 ## Layout
 
@@ -138,7 +139,7 @@ libraries: build them first (`lake build Phylogenetics PhyloSpeciesTree Allman20
 | --- | --- |
 | [`Wastral/Score/`](Wastral/Score) | The weights (1)-(5), their special cases and the tripartition score |
 | [`Wastral/Support/`](Wastral/Support) | The MSC+Error+Support model, Tables 1-2, Lemma 1, Proposition 1, Theorem 1, Figure 1, consistency |
-| [`Wastral/Length/`](Wastral/Length) | The coalescent with times on four taxa and, in `MSCTimes/`, on any number of taxa with its marginalization to quartets; the naive and variable-rate models; the moments of the supplement, Propositions 2-3, Theorem 2, Remarks 1-2 for weighting by length |
+| [`Wastral/Length/`](Wastral/Length) | The coalescent with times on four taxa and, in `MSCTimes/`, the marginalization to quartets of the coalescent with times of lean4-phylogenetics on any number of taxa; the naive and variable-rate models; the moments of the supplement, Propositions 2-3, Theorem 2, Remarks 1-2 for weighting by length |
 | [`Wastral/Algorithm/`](Wastral/Algorithm) | Algorithms S1-S3, the counters of Table S1, the dynamic program, Theorems 3-6, Propositions 4-8, consistency, NP-hardness |
 | [`Wastral/BranchSupport/`](Wastral/BranchSupport) | Equations (7)-(8) and localPP |
 | [`Wastral/External/`](Wastral/External) | The results the paper takes from other works, proved ([README](Wastral/External/README.md)) |

@@ -222,7 +222,7 @@ theorem mscSuLength_eq (σ : SpeciesTree X) {T : TimedTree X} (hT : T.Built)
     mscSuLength σ r T C = lineageRateIntegral σ r x (T.parentHeight C) -
       lineageRateIntegral σ r x (T.height C) := by
   have hle : T.height C ≤ T.parentHeight C := by
-    have := hT.len_nonneg C (mem_erase.2 ⟨hCr, hC⟩)
+    have := TimedTree.Built.len_nonneg hT C (mem_erase.2 ⟨hCr, hC⟩)
     simp only [TimedTree.toGeneTreeData, sub_nonneg] at this
     exact this
   unfold mscSuLength lineageRateIntegral
@@ -237,23 +237,25 @@ theorem exists_node_le_height (σ : SpeciesTree X) {T : TimedTree X} (hT : T.Bui
     (hl : T.tree.leafSet = univ)
     (hfit : ∀ C ∈ T.tree.clusters, speciesHeight σ C ≤ T.height C) {e : Fin 4 ↪ X}
     {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) {C : Finset (Fin 4)}
-    (hC : C ∈ (T.restrictQuartet e
+    (hC : C ∈ (TimedTree.restrictQuartet T e
       (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))).tree.clusters) :
     ∃ D ∈ S.clusters, C ⊆ D ∧ S.nodeHeight D ≤
-      (T.restrictQuartet e (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))).height C := by
+      (TimedTree.restrictQuartet T e
+        (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))).height C := by
   set c := speciesHeight σ (({0, 1} : Finset (Fin 4)).map e)
-  obtain ⟨hRb, -, -, hRm⟩ := hT.restrictQuartet_spec hl e c
-  have hCne : C.Nonempty := nonempty_of_mem_clusters hC
+  obtain ⟨hRb, -, -, hRm⟩ := TimedTree.Built.restrictQuartet_spec hT hl e c
+  have hCne : C.Nonempty := GeneTree.nonempty_of_mem_clusters hC
   have hne : (C.map e).Nonempty := hCne.map
   set B := lca σ.clusters (C.map e)
   have hB : B ∈ σ.clusters := σ.isHierarchy.lca_mem hne
   have hCB : C.map e ⊆ B := subset_lca _ _
-  have hCD : C ⊆ preimageEmb e B := (map_subset_iff_subset_preimageEmb e).1 hCB
-  have hD : preimageEmb e B ∈ S.clusters :=
+  have hCD : C ⊆ Finset.preimage B e e.injective.injOn :=
+    Finset.map_subset_iff_subset_preimage.1 hCB
+  have hD : Finset.preimage B e e.injective.injOn ∈ S.clusters :=
     (hS.mem_clusters _).2 ⟨hCne.mono hCD, B, hB, inter_map_univ e B⟩
   refine ⟨_, hD, hCD, ?_⟩
-  rw [hS.nodeHeight _ hD, ← hRb.mrcaHeight_of_mem hC, hRm C hCne]
-  have h1 : speciesHeight σ ((preimageEmb e B).map e) ≤ speciesHeight σ B :=
+  rw [hS.nodeHeight _ hD, ← TimedTree.Built.mrcaHeight_of_mem hRb hC, hRm C hCne]
+  have h1 : speciesHeight σ ((Finset.preimage B e e.injective.injOn).map e) ≤ speciesHeight σ B :=
     speciesHeight_mono σ (by rw [← inter_map_univ]; exact inter_subset_left)
   have h2 := speciesHeight_lca σ (C.map e)
   have h3 := speciesHeight_le_mrcaHeight σ hfit (S := C.map e) (by rw [hl]; exact subset_univ _)
@@ -268,24 +270,24 @@ theorem suLength_restrictQuartet_eq (σ : SpeciesTree X) {T : TimedTree X} (hT :
     {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) (r : MSCRateField X) {x : Fin 4}
     (hloc : ∀ a b, IntervalIntegrable (fun h => r (mscBranchAt σ {e x} h) h) volume a b)
     {C : Finset (Fin 4)}
-    (hC : C ∈ (T.restrictQuartet e
+    (hC : C ∈ (TimedTree.restrictQuartet T e
       (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))).tree.clusters)
-    (hCr : C ≠ (T.restrictQuartet e
+    (hCr : C ≠ (TimedTree.restrictQuartet T e
       (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))).tree.leafSet) (hx : x ∈ C) :
     S.suLength (inducedRate σ e (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e)) r)
-        (T.restrictQuartet e (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))) C =
-      lineageRateIntegral σ r (e x) ((T.restrictQuartet e
+        (TimedTree.restrictQuartet T e (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))) C =
+      lineageRateIntegral σ r (e x) ((TimedTree.restrictQuartet T e
           (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))).parentHeight C +
         speciesHeight σ (({0, 1} : Finset (Fin 4)).map e)) -
-      lineageRateIntegral σ r (e x) ((T.restrictQuartet e
+      lineageRateIntegral σ r (e x) ((TimedTree.restrictQuartet T e
           (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))).height C +
         speciesHeight σ (({0, 1} : Finset (Fin 4)).map e)) := by
   set c := speciesHeight σ (({0, 1} : Finset (Fin 4)).map e)
-  set R := T.restrictQuartet e c
-  obtain ⟨hRb, -, -, -⟩ := hT.restrictQuartet_spec hl e c
+  set R := TimedTree.restrictQuartet T e c
+  obtain ⟨hRb, -, -, -⟩ := TimedTree.Built.restrictQuartet_spec hT hl e c
   obtain ⟨D, hD, hCD, hDh⟩ := exists_node_le_height σ hT hl hfit hS hC
   have hle : R.height C ≤ R.parentHeight C := by
-    have := hRb.len_nonneg C (mem_erase.2 ⟨hCr, hC⟩)
+    have := TimedTree.Built.len_nonneg hRb C (mem_erase.2 ⟨hCr, hC⟩)
     simp only [TimedTree.toGeneTreeData, sub_nonneg] at this
     exact this
   unfold QuartetSpeciesTree.suLength lineageRateIntegral
@@ -310,11 +312,11 @@ theorem weightLength_mscSuGeneTree_restrictQuartet (σ : SpeciesTree X) {T : Tim
     (q : QuartetTree (Fin 4)) :
     (mscSuGeneTree σ r T).weightLength (q.map e.injective) =
       (S.suGeneTree (inducedRate σ e (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e)) r)
-        (T.restrictQuartet e (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e)))).weightLength
-        q := by
+        (TimedTree.restrictQuartet T e
+          (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e)))).weightLength q := by
   set c := speciesHeight σ (({0, 1} : Finset (Fin 4)).map e)
-  obtain ⟨hRb, hRl, -, hRm⟩ := hT.restrictQuartet_spec hl e c
-  set R := T.restrictQuartet e c
+  obtain ⟨hRb, hRl, -, hRm⟩ := TimedTree.Built.restrictQuartet_spec hT hl e c
+  set R := TimedTree.restrictQuartet T e c
   have hcherry : (mscSuGeneTree σ r T).cherryLength (q.map e.injective) =
       (S.suGeneTree (inducedRate σ e c r) R).cherryLength q := by
     unfold GeneTreeData.cherryLength
@@ -323,20 +325,20 @@ theorem weightLength_mscSuGeneTree_restrictQuartet (σ : SpeciesTree X) {T : Tim
     obtain ⟨x, y, hxy, rfl⟩ := card_eq_two.1 (q.card_of_mem hP)
     have hexy : e x ≠ e y := fun h => hxy (e.injective h)
     rw [image_insert, image_singleton,
-      hT.pairLength_eq hexy (by simp [hl]) (by simp [hl]) (mscSuGeneTree σ r T) rfl
+      TimedTree.Built.pairLength_eq hT hexy (by simp [hl]) (by simp [hl]) (mscSuGeneTree σ r T) rfl
         (lineageRateIntegral σ r (e x)) (lineageRateIntegral σ r (e y))
         (fun C hC hCr hxC _ => mscSuLength_eq σ hT hfit r (hloc _) hC hCr hxC)
         (fun C hC hCr hyC _ => mscSuLength_eq σ hT hfit r (hloc _) hC hCr hyC),
-      hRb.pairLength_eq hxy (by simp [hRl]) (by simp [hRl]) (S.suGeneTree (inducedRate σ e c r) R)
-        rfl (fun a => lineageRateIntegral σ r (e x) (a + c))
+      TimedTree.Built.pairLength_eq hRb hxy (by simp [hRl]) (by simp [hRl])
+        (S.suGeneTree (inducedRate σ e c r) R) rfl (fun a => lineageRateIntegral σ r (e x) (a + c))
         (fun a => lineageRateIntegral σ r (e y) (a + c))
         (fun C hC hCr hxC _ => suLength_restrictQuartet_eq σ hT hl hfit hS r (hloc _) hC hCr hxC)
         (fun C hC hCr hyC _ => suLength_restrictQuartet_eq σ hT hl hfit hS r (hloc _) hC hCr hyC),
-      ← hRb.mrcaHeight_singleton (by simp [hRl] : x ∈ R.tree.leafSet),
-      ← hRb.mrcaHeight_singleton (by simp [hRl] : y ∈ R.tree.leafSet),
+      ← TimedTree.Built.mrcaHeight_singleton hRb (by simp [hRl] : x ∈ R.tree.leafSet),
+      ← TimedTree.Built.mrcaHeight_singleton hRb (by simp [hRl] : y ∈ R.tree.leafSet),
       hRm _ (insert_nonempty _ _), hRm _ (singleton_nonempty _), hRm _ (singleton_nonempty _),
-      ← hT.mrcaHeight_singleton (by simp [hl] : e x ∈ T.tree.leafSet),
-      ← hT.mrcaHeight_singleton (by simp [hl] : e y ∈ T.tree.leafSet)]
+      ← TimedTree.Built.mrcaHeight_singleton hT (by simp [hl] : e x ∈ T.tree.leafSet),
+      ← TimedTree.Built.mrcaHeight_singleton hT (by simp [hl] : e y ∈ T.tree.leafSet)]
     simp only [map_insert, map_singleton, sub_add_cancel]
   have hdisp := displays_restrictQuartet_iff hT hl e c q (mscSuGeneTree σ r T)
     (S.suGeneTree (inducedRate σ e c r) R) rfl rfl

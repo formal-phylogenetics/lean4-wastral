@@ -13,7 +13,7 @@ species tree read, and an average over the coalescing pairs they read.
 
 @[expose] public noncomputable section
 
-open Finset MeasureTheory ProbabilityTheory
+open Finset MeasureTheory ProbabilityTheory Phylogenetics
 open scoped Classical
 
 namespace Wastral

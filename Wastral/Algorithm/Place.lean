@@ -16,9 +16,10 @@ with `IsBinaryClusterTree univ L_S R` (the collection's vocabulary); its nodes a
 root is `L_S`, and `childClusters R w` are the children of `w`. Its quartet trees are those of its
 unrooted tree: `Phylogenetics.Displays R s`, some cluster meets the four taxa in a cherry.
 `place R U i` is `R` with the species `i` placed above its node `U`, and `placements R i` the set
-`𝒮` of all of them (the definitions of the ASTRAL-Pro 2 formalization, word for word). The score of
-a tree `R` on the species `L` against the gene trees is `treeScore 𝒢 L R`, equation (1) for the
-hybrid weights restricted to the quartets on `L`.
+`𝒮` of all of them (`PhyloAstral.place`, `PhyloAstral.placements`, of the library
+lean4-phylo-astral, which the searches built on ASTRAL share). The score of a tree `R` on the
+species `L` against the gene trees is `treeScore 𝒢 L R`, equation (1) for the hybrid weights
+restricted to the quartets on `L`.
 
 ## The procedures
 
@@ -58,23 +59,14 @@ hybrid weights restricted to the quartets on `L`.
 
 @[expose] public noncomputable section
 
-open Finset Phylogenetics
+open Finset Phylogenetics PhyloAstral
 open scoped Classical
 
 namespace Wastral
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-/-! ### Placements -/
-
-/-- The tree `R` with the species `i` placed above its node `U`: the clusters containing `U` gain
-`i`, and `U` and `{i}` are the children of the new node `insert i U`. -/
-def place (R : Finset (Finset X)) (U : Finset X) (i : X) : Finset (Finset X) :=
-  insert {i} (insert U (R.image fun V => if U ⊆ V then insert i V else V))
-
-/-- The placements `𝒮` of the species `i` on `R`, one above each node. -/
-def placements (R : Finset (Finset X)) (i : X) : Finset (Finset (Finset X)) :=
-  R.image fun U => place R U i
+/-! ### The score of a tree -/
 
 /-- Equation (1) for a rooted tree `R` on the species `L`: `W(R, 𝒢) = Σ_G Σ_{Q ∈ Q(R)} w_G(R↾Q)`
 with the hybrid weights, the quartets being those on `L`. -/
@@ -299,12 +291,6 @@ end Structure
 section Placements
 
 variable {R : Finset (Finset X)} {LS : Finset X} {i : X}
-
-omit [Fintype X] in
-/-- The clusters of the tree with `i` placed above `U`. -/
-theorem mem_place {U E : Finset X} :
-    E ∈ place R U i ↔ E = {i} ∨ E = U ∨ ∃ V ∈ R, (if U ⊆ V then insert i V else V) = E := by
-  simp [place]
 
 /-- Placing `i` above a node under the larger child `u` of `w`. -/
 theorem place_filter_of_subset_fst (hR : IsBinaryClusterTree univ LS R) {w u v : Finset X}

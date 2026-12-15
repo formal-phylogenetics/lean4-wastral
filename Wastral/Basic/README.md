@@ -6,7 +6,7 @@ them, so that they can be contributed to Mathlib. They import only Mathlib and t
 mathematics of lean4-phylogenetics, `Phylogenetics/ForMathlib/`, which is in Mathlib's namespaces
 and imports only Mathlib too:
 [`Probability/ExponentialIntegrals.lean`](Probability/ExponentialIntegrals.lean) builds on the exponential law of
-[`Phylogenetics.ForMathlib.Probability.Distributions.Exponential`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/ForMathlib/Probability/Distributions/Exponential.lean).
+[`Phylogenetics.ForMathlib.Probability.Distributions.Exponential`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/ForMathlib/Probability/Distributions/Exponential.lean).
 
 Before adding one, search Mathlib and lean4-phylogenetics (`Phylogenetics/ForMathlib/`): a lemma
 that a second repository of the collection needs moves up the tree, to the lowest hub above both
@@ -37,8 +37,9 @@ The modules [`MeasureTheory/CountablePiecewise.lean`](MeasureTheory/CountablePie
 imports the module of lean4-phylogenetics that holds its lemmas, under the same names
 ([`Probability/ExponentialMixture.lean`](Probability/ExponentialMixture.lean) also imports [`Probability/ExponentialIntegrals.lean`](Probability/ExponentialIntegrals.lean)). Functions
 defined piecewise on countably many measurable pieces are in
-[`Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/ForMathlib/MeasureTheory/CountablePiecewise.lean), where [`Finset.measurable_inf'`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/ForMathlib/MeasureTheory/CountablePiecewise.lean#L73) holds for
+[`Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/ForMathlib/MeasureTheory/CountablePiecewise.lean), where [`Finset.measurable_inf'`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/ForMathlib/MeasureTheory/CountablePiecewise.lean#L73) holds for
 any measurable infimum (`Finset.measurable_inf'_real` is its deprecated alias); the tails,
-memorylessness and thinning of exponential laws are in
-[`Phylogenetics.ForMathlib.Probability.Distributions.Exponential`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/ForMathlib/Probability/Distributions/Exponential.lean); independence under product
-measures is in [`Phylogenetics.ForMathlib.Probability.Independence.Pi`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/ForMathlib/Probability/Independence/Pi.lean).
+memorylessness and thinning of exponential laws, and the integrals of `e^{-cE}` and of
+`1{t ≤ E} φ(E)` against them, are in
+[`Phylogenetics.ForMathlib.Probability.Distributions.Exponential`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/ForMathlib/Probability/Distributions/Exponential.lean); independence under product
+measures is in [`Phylogenetics.ForMathlib.Probability.Independence.Pi`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/ForMathlib/Probability/Independence/Pi.lean).

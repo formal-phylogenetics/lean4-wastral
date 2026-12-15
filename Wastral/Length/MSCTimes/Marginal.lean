@@ -9,15 +9,20 @@ public import Mathlib.Probability.IdentDistrib
 
 The law of the timed tree that the true gene tree on `X` induces on a quartet is the law of the
 true gene tree of the four-taxon coalescent (`QuartetSpeciesTree.geneTree`) on the induced quartet
-species tree (`marginal_quartet`, `msc-times:marginal`).
+species tree (`marginal_quartet`, `msc-times:marginal`). The true gene tree on `X` is that of the
+multispecies coalescent with coalescence times of lean4-phylogenetics (`Phylogenetics.mscGeneTree`),
+which proves the marginalization along any embedding of taxa
+(`Phylogenetics.SpeciesTree.IsInducedAlong.identDistrib_profile`); here it is stated and proved
+with the four-taxon construction of this repository.
 
 ## Proof
 
-Kingman's coalescent is consistent under sampling, population by population.
+Kingman's coalescent is consistent under sampling, population by population, by the lemmas of
+lean4-phylogenetics on one population (`Phylogenetics.Coalescent.Times.Kingman`).
 
 1. In one population, the lineages of the quartet leaving it, run with all the lineages, have the
    law of Kingman's coalescent run on the lineages of the quartet alone
-   (`popLaw_map_restrictForest_popRun`).
+   (`popLaw_map_restrictLineages_popRun`).
 2. Two populations one above the other, with no lineage of the quartet entering in between, run the
    coalescent of a single population for the total length (`kingmanLaw_bind_kingmanLaw`).
 3. The sources of distinct populations are independent (`measurePreserving_popSources`). By
@@ -45,20 +50,20 @@ heights of their clusters (`TimedTree.profile`) are identically distributed. -/
 theorem marginal_quartet (σ : SpeciesTree X) (e : Fin 4 ↪ X) (S : QuartetSpeciesTree)
     (hS : S.IsInducedBy σ e) :
     IdentDistrib
-      (fun ω => ((mscGeneTree σ ω).restrictQuartet e
+      (fun ω => (TimedTree.restrictQuartet (mscGeneTree σ ω) e
         (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))).profile)
       (fun ω => (S.geneTree ω).profile) (mscSourcesLaw X) sourcesLaw := by
   set c := speciesHeight σ (({0, 1} : Finset (Fin 4)).map e) with hc
   -- the restricted gene tree, from the sources of the populations
-  have hF : (fun ω => ((mscGeneTree σ ω).restrictQuartet e c).profile) =
-      (fun η => toProfile (forestObs (restrictForest (quartetLabel e) c
+  have hF : (fun ω => (TimedTree.restrictQuartet (mscGeneTree σ ω) e c).profile) =
+      (fun η => toProfile (forestObs (restrictLineages (quartetLabel e) c
         (mscLineages σ (ofPopSources η) univ)))) ∘ fun ω A => popSources ω A := by
     funext ω
     rw [Function.comp_apply, profile_restrictQuartet_mscGeneTree, ofPopSources_popSources]
   have hFm : Measurable fun η : Finset X → PopSources (Fintype.card X) =>
-      toProfile (forestObs (restrictForest (quartetLabel e) c
+      toProfile (forestObs (restrictLineages (quartetLabel e) c
         (mscLineages σ (ofPopSources η) univ))) :=
-    measurable_toProfile.comp (GoodForest.measurable_forestObs_restrictForest
+    measurable_toProfile.comp (GoodForest.measurable_forestObs_restrictLineages
       (goodForest_mscLineages σ _ rfl σ.univ_mem).2 _ c)
   refine ⟨?_, S.measurable_profile_geneTree.aemeasurable, ?_⟩
   · rw [hF]
@@ -69,7 +74,7 @@ theorem marginal_quartet (σ : SpeciesTree X) (e : Fin 4 ↪ X) (S : QuartetSpec
     rw [quartetTrace_univ, populationTop, ite_eq_left rfl] at h
     simp only [shiftTop, WithTop.map_top] at h
     rw [← h, quartetForestLaw, Measure.map_map measurable_toProfile
-      (GoodForest.measurable_forestObs_restrictForest
+      (GoodForest.measurable_forestObs_restrictLineages
         (goodForest_mscLineages σ _ rfl σ.univ_mem).2 _ c)]
     rfl
 

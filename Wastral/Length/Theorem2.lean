@@ -52,6 +52,7 @@ times its variance under the naive model with the multiplier `λ/(1 - q)`
 @[expose] public noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter Topology Real
+open Phylogenetics (TimedTree)
 
 namespace Wastral
 
@@ -356,7 +357,7 @@ theorem ae_abs_variableX_le_one (S : QuartetSpeciesTree) (hS : S.IsValid) {Ω' :
     [MeasurableSpace Ω'] {ν : Measure Ω'} [IsProbabilityMeasure ν] {ρ : Ω' → RateField}
     (hρ : ∀ᵐ ω ∂ν, ∀ D h, 0 ≤ ρ ω D h) :
     ∀ᵐ p ∂(sourcesLaw.prod ν), |S.variableX ρ p| ≤ 1 := by
-  have h1 : ∀ᵐ p ∂(sourcesLaw.prod ν), (S.geneTree p.1).toGeneTreeData.IsValid :=
+  have h1 : ∀ᵐ p ∂(sourcesLaw.prod ν), (TimedTree.toGeneTreeData (S.geneTree p.1)).IsValid :=
     Measure.quasiMeasurePreserving_fst.ae (geneTree_isValid S hS).2
   have h2 : ∀ᵐ p ∂(sourcesLaw.prod ν), ∀ D h, 0 ≤ ρ p.2 D h :=
     Measure.quasiMeasurePreserving_snd.ae hρ
@@ -602,7 +603,7 @@ theorem theorem2_variable_gap {lam L c₁ c₂ : ℝ} (hlam : 0 < lam) (hL : 0 �
     simp only [standardizedMean, hvY, hid.integral_eq]
   have hYv := variance_topoY_ge S hS hf hf12
   have hBY := abs_measureReal_pi_sum_nonpos_sub_cdf_le hid.aemeasurable_fst
-    (ae_of_all _ fun p => abs_deltaGap_le_one (S.geneTree p.1).toGeneTreeData)
+    (ae_of_all _ fun p => abs_deltaGap_le_one (TimedTree.toGeneTreeData (S.geneTree p.1)))
     (by rw [hvY]; linarith) hkpos
   rw [hvY, hsY] at hBY
   have hrY : standardizedMean S.topoY sourcesLaw ≤
@@ -728,7 +729,7 @@ theorem theorem2_printed_false :
     simp only [standardizedMean, hvY, hid.integral_eq]
   have hYv := variance_topoY_ge S hS hf hf12
   have hBY := abs_measureReal_pi_sum_nonpos_sub_cdf_le hid.aemeasurable_fst
-    (ae_of_all _ fun p => abs_deltaGap_le_one (S.geneTree p.1).toGeneTreeData)
+    (ae_of_all _ fun p => abs_deltaGap_le_one (TimedTree.toGeneTreeData (S.geneTree p.1)))
     (by rw [hvY]; linarith) hkpos
   rw [hvY, hsY] at hBY
   have hrY : Real.sqrt (3 / 2) * S.f - CY * S.f ^ 2 ≤ standardizedMean S.topoY sourcesLaw := by

@@ -1,7 +1,8 @@
 module
 
 public import Wastral.Length.Model
-public import Wastral.Length.TimedTree
+public import Wastral.Length.Coalescent
+public import Phylogenetics.Coalescent.Times.Measurable
 public import Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise
 public import Wastral.Basic.MeasureTheory.IntervalIntegralParam
 public import Mathlib.Data.List.InsertIdx
@@ -24,21 +25,6 @@ open Finset MeasureTheory Phylogenetics
 open scoped Classical
 
 namespace Wastral
-
-namespace TimedTree
-
-variable {X : Type*} [DecidableEq X]
-
-/-- The shape of a timed tree: its set of taxa and its clusters. -/
-def shape (T : TimedTree X) : Finset X × Finset (Finset X) := (T.tree.leafSet, T.tree.clusters)
-
-/-- The shape of a join. -/
-theorem shape_join (u v : TimedTree X) (t : ℝ) :
-    (u.join v t).shape = (u.shape.1 ∪ v.shape.1, insert (u.shape.1 ∪ v.shape.1)
-      (u.shape.2 ∪ v.shape.2)) := by
-  simp [shape, join, GeneTree.leafSet_node, GeneTree.clusters]
-
-end TimedTree
 
 open TimedTree
 
@@ -176,7 +162,7 @@ theorem join {u v : Ω → TimedTree X} (hu : GoodTree u) (hv : GoodTree v) {t :
   refine ⟨fun s => ?_, fun C => ?_⟩
   · have := measurableSet_preimage_of_countable_fibers hN
       {b | (b.1.1 ∪ b.2.1, insert (b.1.1 ∪ b.2.1) (b.1.2 ∪ b.2.2)) = s}
-    simpa [TimedTree.shape_join] using this
+    simpa [Phylogenetics.TimedTree.shape_join] using this
   · have := measurable_of_countable_fibers hN (g := fun b ω => if C = b.1.1 ∪ b.2.1 then t ω
       else if C ∈ b.1.2 then (u ω).height C else (v ω).height C) fun b => by
       by_cases h1 : C = b.1.1 ∪ b.2.1
@@ -192,18 +178,6 @@ theorem join {u v : Ω → TimedTree X} (hu : GoodTree u) (hv : GoodTree v) {t :
 
 end GoodTree
 
-omit [Countable X] in
-/-- `mergeLineages` as an alternative on the length of the list. -/
-theorem mergeLineages_eq_ite (ls : List (TimedTree X)) (i j : ℕ) (t : ℝ) (x : X) :
-    mergeLineages ls i j t =
-      if i < ls.length ∧ j < ls.length then
-        (ls.eraseIdx j).eraseIdx i ++ [(ls.getD i (.leaf x 0)).join (ls.getD j (.leaf x 0)) t]
-      else ls := by
-  unfold mergeLineages
-  by_cases hi : i < ls.length <;> by_cases hj : j < ls.length
-  · simp [hi, hj, List.getD_eq_getElem?_getD]
-  all_goals simp [hi, hj]
-
 namespace GoodLineages
 
 /-- Merging the lineages at two fixed positions at a measurable height keeps a list good. -/
@@ -215,21 +189,13 @@ theorem merge {L : Ω → List (TimedTree X)} (hL : GoodLineages L) (i j : ℕ) 
   exact GoodLineages.ite (p := fun ω => i < (L ω).length ∧ j < (L ω).length) hB
     (((hL.eraseIdx j).eraseIdx i).append ((hL.getD i x).join (hL.getD j x) ht).singleton) hL
 
-/-- The measurable set where the next coalescence comes before the top of the population. -/
-theorem _root_.Wastral.measurableSet_coe_lt_top {t : Ω → ℝ} (ht : Measurable t)
-    (top : WithTop ℝ) : MeasurableSet {ω | ((t ω : ℝ) : WithTop ℝ) < top} := by
-  cases top with
-  | top => simp
-  | coe y =>
-    simp only [WithTop.coe_lt_coe]
-    exact measurableSet_lt ht measurable_const
-
 /-- One population of the coalescent, run for at most `k` coalescences, keeps lists good. -/
 theorem coalesceIn {wait : Ω → ℕ → ℝ} (hw : ∀ n, Measurable fun ω => wait ω n)
     {pick : Ω → ℕ → ℕ} (hp : ∀ n m, MeasurableSet {ω | pick ω n = m}) (top : WithTop ℝ)
     (x : X) : ∀ (k : ℕ) {t : Ω → ℝ}, Measurable t → ∀ {L : Ω → List (TimedTree X)},
-      GoodLineages L → GoodLineages fun ω => Wastral.coalesceIn (wait ω) (pick ω) top k (t ω) (L ω)
-  | 0, t, ht, L, hL => by simpa [Wastral.coalesceIn] using hL
+      GoodLineages L →
+        GoodLineages fun ω => Phylogenetics.coalesceIn (wait ω) (pick ω) top k (t ω) (L ω)
+  | 0, t, ht, L, hL => by simpa [Phylogenetics.coalesceIn] using hL
   | k + 1, t, ht, L, hL => by
     have hN : ∀ b : ℕ × ℕ,
         MeasurableSet {ω | ((L ω).length, pick ω (L ω).length) = b} := by
@@ -245,26 +211,26 @@ theorem coalesceIn {wait : Ω → ℕ → ℝ} (hw : ∀ n, Measurable fun ω =>
       exact (hL.measurableSet_length _).inter (hp _ _)
     have key := GoodLineages.comp_countable hN
       (L := fun b ω => if 2 ≤ b.1 ∧ ((t ω + wait ω b.1 : ℝ) : WithTop ℝ) < top then
-        Wastral.coalesceIn (wait ω) (pick ω) top k (t ω + wait ω b.1)
+        Phylogenetics.coalesceIn (wait ω) (pick ω) top k (t ω + wait ω b.1)
           (mergeLineages (L ω) ((lineagePairs b.1).getD b.2 (0, 1)).1
             ((lineagePairs b.1).getD b.2 (0, 1)).2 (t ω + wait ω b.1))
       else L ω) fun b => by
         refine GoodLineages.ite ?_ ?_ hL
         · by_cases hb : 2 ≤ b.1
-          · simpa [hb] using measurableSet_coe_lt_top (ht.add (hw b.1)) top
+          · simpa [hb] using (ht.add (hw b.1)).measurableSet_coe_lt top
           · simp [hb]
         · exact coalesceIn hw hp top x k (ht.add (hw b.1)) (hL.merge _ _ (ht.add (hw b.1)) x)
     convert key using 2 with ω
-    simp [Wastral.coalesceIn]
+    simp [Phylogenetics.coalesceIn, pairAt]
 
 /-- One population of the coalescent keeps lists good. -/
 theorem coalescePopulation {wait : Ω → ℕ → ℝ} (hw : ∀ n, Measurable fun ω => wait ω n)
     {pick : Ω → ℕ → ℕ} (hp : ∀ n m, MeasurableSet {ω | pick ω n = m}) (top : WithTop ℝ)
     (x : X) {t : Ω → ℝ} (ht : Measurable t) {L : Ω → List (TimedTree X)}
     (hL : GoodLineages L) :
-    GoodLineages fun ω => Wastral.coalescePopulation (wait ω) (pick ω) top (t ω) (L ω) :=
+    GoodLineages fun ω => Phylogenetics.coalescePopulation (wait ω) (pick ω) top (t ω) (L ω) :=
   GoodLineages.comp_countable hL.measurableSet_length
-    (L := fun n ω => Wastral.coalesceIn (wait ω) (pick ω) top n (t ω) (L ω))
+    (L := fun n ω => Phylogenetics.coalesceIn (wait ω) (pick ω) top n (t ω) (L ω))
     fun n => coalesceIn hw hp top x n ht hL
 
 /-- The first lineage of a good list (a leaf at height `0` if it is empty) is good. -/
@@ -304,6 +270,8 @@ end GoodTree
 end Good
 
 namespace TimedTree
+
+open Phylogenetics.TimedTree
 
 variable {X : Type*} [DecidableEq X]
 
@@ -534,7 +502,7 @@ theorem measurable_naiveWeight (S : QuartetSpeciesTree) (lam : ℝ) (q : Quartet
 
 /-- `δ_G(q)` of the true gene tree is a measurable function of the sources. -/
 theorem measurable_delta (S : QuartetSpeciesTree) (q : QuartetTree (Fin 4)) :
-    Measurable fun ω => (S.geneTree ω).toGeneTreeData.delta q := by
+    Measurable fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta q := by
   have := S.measurable_naiveWeight 0 q
   convert this using 2 with ω
   rw [weightLength_naiveGeneTree]
@@ -544,5 +512,14 @@ theorem measurable_delta (S : QuartetSpeciesTree) (q : QuartetTree (Fin 4)) :
   split_ifs <;> rfl
 
 end QuartetSpeciesTree
+
+/-! ### Deprecated aliases of declarations of `Phylogenetics` -/
+
+@[deprecated (since := "2026-12-14")] protected alias TimedTree.shape_join :=
+  Phylogenetics.TimedTree.shape_join
+@[deprecated (since := "2026-12-14")] protected alias measurableSet_coe_lt_top :=
+  Measurable.measurableSet_coe_lt
+@[deprecated (since := "2026-12-14")] protected alias mergeLineages_eq_ite :=
+  Phylogenetics.mergeLineages_eq_ite
 
 end Wastral

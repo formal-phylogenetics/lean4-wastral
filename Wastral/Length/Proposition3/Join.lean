@@ -1,7 +1,8 @@
 module
 
 public import Wastral.Length.Proposition3.Weights
-public import Wastral.Length.TimedTree
+public import Wastral.Length.Coalescent
+public import Phylogenetics.Tree.GeneTree.Timed
 
 /-!
 # The SU lengths of the cherry paths of a tree built by joins
@@ -46,6 +47,8 @@ theorem ssubset_of_subset_of_ne' {X : Type*} {A B : Finset X} (h : A ⊆ B) (hne
   Finset.ssubset_iff_subset_ne.2 ⟨h, hne⟩
 
 namespace TimedTree
+
+open Phylogenetics.TimedTree
 
 variable {X : Type*} [DecidableEq X]
 

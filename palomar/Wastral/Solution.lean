@@ -131,16 +131,17 @@ theorem quartet_probabilities (S : QuartetSpeciesTree) (hS : S.IsValid) :
       sourcesLaw.real {ω | (S.geneTree ω).tree.Displays {0, 3} {1, 2}} =
         1 / 3 * Real.exp (-S.f) := by
   have hv := (QuartetSpeciesTree.isValid_iff S).1 hS
-  have hG : ∀ ω, (S.toLib.geneTree ω).toGeneTreeData.tree = (S.geneTree ω).tree.toGeneTree :=
+  have hG : ∀ ω, (Wastral.TimedTree.toGeneTreeData (S.toLib.geneTree ω)).tree =
+      (S.geneTree ω).tree.toGeneTree :=
     fun ω => by rw [← QuartetSpeciesTree.geneTree_toLib]; rfl
   have h1 : {ω | (S.geneTree ω).tree.Displays {0, 1} {2, 3}} =
-      {ω | (S.toLib.geneTree ω).toGeneTreeData.Displays Wastral.quartetABCD} :=
+      {ω | (Wastral.TimedTree.toGeneTreeData (S.toLib.geneTree ω)).Displays Wastral.quartetABCD} :=
     Set.ext fun ω => RootedTree.displays_abcd (hG ω)
   have h2 : {ω | (S.geneTree ω).tree.Displays {0, 2} {1, 3}} =
-      {ω | (S.toLib.geneTree ω).toGeneTreeData.Displays Wastral.quartetACBD} :=
+      {ω | (Wastral.TimedTree.toGeneTreeData (S.toLib.geneTree ω)).Displays Wastral.quartetACBD} :=
     Set.ext fun ω => RootedTree.displays_acbd (hG ω)
   have h3 : {ω | (S.geneTree ω).tree.Displays {0, 3} {1, 2}} =
-      {ω | (S.toLib.geneTree ω).toGeneTreeData.Displays Wastral.quartetADBC} :=
+      {ω | (Wastral.TimedTree.toGeneTreeData (S.toLib.geneTree ω)).Displays Wastral.quartetADBC} :=
     Set.ext fun ω => RootedTree.displays_adbc (hG ω)
   rw [h1, h2, h3, sourcesLaw_eq, QuartetSpeciesTree.f_eq]
   exact ⟨Wastral.QuartetSpeciesTree.prob_displays_abcd S.toLib hv,

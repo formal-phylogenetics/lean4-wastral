@@ -409,7 +409,7 @@ end DensityProofs
 choices of pairs. -/
 theorem cat_coalescesFirst_ae_eq {f y₀ la lb lc ld : ℝ}
     (hS : (caterpillar f y₀ la lb lc ld).IsValid) (h : ℝ → ℝ → ℝ) :
-    (fun ω => if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+    (fun ω => if TimedTree.CoalescesFirst ((caterpillar f y₀ la lb lc ld).geneTree ω) {0, 1} then
       h ((caterpillar f y₀ la lb lc ld).heightAB ω) ((caterpillar f y₀ la lb lc ld).heightCD ω)
       else 0) =ᵐ[sourcesLaw]
     fun ω => catFX h f y₀ (ω.clock 0 0) (ω.clock 1 0) (ω.clock 1 1) (ω.clock 2 0) (ω.clock 2 1)
@@ -430,8 +430,9 @@ theorem cat_coalescesFirst_ae_eq {f y₀ la lb lc ld : ℝ}
 theorem aestronglyMeasurable_cat_coalescesFirst {f y₀ la lb lc ld : ℝ}
     (hS : (caterpillar f y₀ la lb lc ld).IsValid) {h : ℝ → ℝ → ℝ}
     (hm : Measurable (Function.uncurry h)) :
-    AEStronglyMeasurable (fun ω => if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst
-      {0, 1} then h ((caterpillar f y₀ la lb lc ld).heightAB ω)
+    AEStronglyMeasurable (fun ω =>
+      if TimedTree.CoalescesFirst ((caterpillar f y₀ la lb lc ld).geneTree ω) {0, 1} then
+        h ((caterpillar f y₀ la lb lc ld).heightAB ω)
         ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) sourcesLaw := by
   refine AEStronglyMeasurable.congr ?_ (cat_coalescesFirst_ae_eq hS h).symm
   refine (measurable_from_prod_countable_left fun q => ?_).aestronglyMeasurable
@@ -444,8 +445,8 @@ and `b` coalesce first, is `f_X(x) f_{Z|X}(z; x)`: for every bounded measurable 
 theorem supp_fX_caterpillar {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
     (hcat : S = .caterpillar f y₀ la lb lc ld) (hS : S.IsValid) (h : ℝ → ℝ → ℝ)
     (hm : Measurable (Function.uncurry h)) (hb : ∃ M, ∀ x z, |h x z| ≤ M) :
-    ∫ ω, (if (S.geneTree ω).CoalescesFirst {0, 1} then h (S.heightAB ω) (S.heightCD ω) else 0)
-        ∂sourcesLaw =
+    ∫ ω, (if TimedTree.CoalescesFirst (S.geneTree ω) {0, 1} then h (S.heightAB ω) (S.heightCD ω)
+        else 0) ∂sourcesLaw =
       ∫ x in Set.Ioi 0, ∫ z in Set.Ioi 0, h x z * densityX f y₀ x * densityZGivenX f y₀ x z := by
   subst hcat
   obtain ⟨M, hM⟩ := hb
@@ -498,7 +499,7 @@ theorem supp_fX_balanced_shallow {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeci
 times and the choices of pairs. -/
 theorem bal_deep_ae_eq {x₀ y₀ la lb lc ld : ℝ} (hS : (balanced x₀ y₀ la lb lc ld).IsValid)
     (h : ℝ → ℝ → ℝ) :
-    (fun ω => if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} ∧
+    (fun ω => if TimedTree.CoalescesFirst ((balanced x₀ y₀ la lb lc ld).geneTree ω) {0, 1} ∧
       x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧ y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω
       then h ((balanced x₀ y₀ la lb lc ld).heightAB ω) ((balanced x₀ y₀ la lb lc ld).heightCD ω)
       else 0) =ᵐ[sourcesLaw]
@@ -519,11 +520,12 @@ theorem bal_deep_ae_eq {x₀ y₀ la lb lc ld : ℝ} (hS : (balanced x₀ y₀ l
 theorem aestronglyMeasurable_bal_deep {x₀ y₀ la lb lc ld : ℝ}
     (hS : (balanced x₀ y₀ la lb lc ld).IsValid) {h : ℝ → ℝ → ℝ}
     (hm : Measurable (Function.uncurry h)) :
-    AEStronglyMeasurable (fun ω => if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst
-      {0, 1} ∧ x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
-      y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
+    AEStronglyMeasurable (fun ω =>
+      if TimedTree.CoalescesFirst ((balanced x₀ y₀ la lb lc ld).geneTree ω) {0, 1} ∧
+        x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
+        y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
         h ((balanced x₀ y₀ la lb lc ld).heightAB ω) ((balanced x₀ y₀ la lb lc ld).heightCD ω)
-        else 0) sourcesLaw := by
+      else 0) sourcesLaw := by
   refine AEStronglyMeasurable.congr ?_ (bal_deep_ae_eq hS h).symm
   refine (measurable_from_prod_countable_left fun q => ?_).aestronglyMeasurable
   exact (measurable_balDeep hm x₀ y₀ (q.1 2) (q.2 2)).comp measurable_sixClocks
@@ -537,8 +539,8 @@ coalesce first is symmetric). -/
 theorem supp_fX_balanced_deep {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree)
     (hbal : S = .balanced x₀ y₀ la lb lc ld) (hS : S.IsValid) (h : ℝ → ℝ → ℝ)
     (hm : Measurable (Function.uncurry h)) (hb : ∃ M, ∀ x z, |h x z| ≤ M) :
-    ∫ ω, (if (S.geneTree ω).CoalescesFirst {0, 1} ∧ x₀ ≤ S.heightAB ω ∧ y₀ ≤ S.heightCD ω then
-          h (S.heightAB ω) (S.heightCD ω) else 0) ∂sourcesLaw =
+    ∫ ω, (if TimedTree.CoalescesFirst (S.geneTree ω) {0, 1} ∧ x₀ ≤ S.heightAB ω ∧
+          y₀ ≤ S.heightCD ω then h (S.heightAB ω) (S.heightCD ω) else 0) ∂sourcesLaw =
       ∫ x in Set.Ioi x₀, ∫ y in Set.Ioi (y₀ + (x - x₀)),
         h x y * exp (-x₀ - y₀) * exp (-6 * (x - x₀)) * exp (-((y - y₀) - (x - x₀))) := by
   subst hbal
@@ -547,7 +549,7 @@ theorem supp_fX_balanced_deep {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesT
   obtain ⟨hx, hy, hla, hlb, hlc, hld⟩ := hS'
   have hn : (balanced x₀ y₀ la lb lc ld).nodeHeight {2, 3} = x₀ - y₀ := by
     simp +decide [nodeHeight]
-  have hL : ∫ ω, (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} ∧
+  have hL : ∫ ω, (if TimedTree.CoalescesFirst ((balanced x₀ y₀ la lb lc ld).geneTree ω) {0, 1} ∧
       x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧ y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω
       then h ((balanced x₀ y₀ la lb lc ld).heightAB ω) ((balanced x₀ y₀ la lb lc ld).heightCD ω)
       else 0) ∂sourcesLaw =
@@ -892,23 +894,23 @@ theorem cat_scenario_mul_pow {f y₀ la lb lc ld : ℝ} (hS : (caterpillar f y�
     {ω : Sources} (hω : PosClocks ω) (lam : ℝ) {m : ℕ} (hm0 : m ≠ 0) :
     (caterpillar f y₀ la lb lc ld).scenarioIndicator 1 ω *
         (caterpillar f y₀ la lb lc ld).naiveW lam ω ^ m =
-      (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+      (if TimedTree.CoalescesFirst ((caterpillar f y₀ la lb lc ld).geneTree ω) {0, 1} then
         expH (fun x => 0 ≤ x ∧ x < f) (m * lam) (caterpillar f y₀ la lb lc ld).L
           ((caterpillar f y₀ la lb lc ld).heightAB ω) ((caterpillar f y₀ la lb lc ld).heightCD ω)
         else 0) ∧
     (caterpillar f y₀ la lb lc ld).scenarioIndicator 2 ω *
         (caterpillar f y₀ la lb lc ld).naiveW lam ω ^ m =
-      (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+      (if TimedTree.CoalescesFirst ((caterpillar f y₀ la lb lc ld).geneTree ω) {0, 1} then
         expH (fun x => f ≤ x ∧ x < f + y₀) (m * lam) (caterpillar f y₀ la lb lc ld).L
           ((caterpillar f y₀ la lb lc ld).heightAB ω) ((caterpillar f y₀ la lb lc ld).heightCD ω)
         else 0) ∧
     (caterpillar f y₀ la lb lc ld).scenarioIndicator 3 ω *
         (caterpillar f y₀ la lb lc ld).naiveW lam ω ^ m =
-      (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+      (if TimedTree.CoalescesFirst ((caterpillar f y₀ la lb lc ld).geneTree ω) {0, 1} then
         expH (fun x => f + y₀ ≤ x) (m * lam) (caterpillar f y₀ la lb lc ld).L
           ((caterpillar f y₀ la lb lc ld).heightAB ω) ((caterpillar f y₀ la lb lc ld).heightCD ω)
         else 0) +
-      (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {2, 3} then
+      (if TimedTree.CoalescesFirst ((caterpillar f y₀ la lb lc ld).geneTree ω) {2, 3} then
         expH (fun x => f + y₀ ≤ x) (m * lam) (caterpillar f y₀ la lb lc ld).L
           ((caterpillar f y₀ la lb lc ld).heightAB ω) ((caterpillar f y₀ la lb lc ld).heightCD ω)
         else 0) := by
@@ -952,10 +954,10 @@ lowest point of coalescence, and by symmetry the two cases must have the same PD
 the first coalescing pairs `ab ↔ cd` among four lineages above the root. -/
 theorem cat_deep_symm {f y₀ la lb lc ld : ℝ} (hS : (caterpillar f y₀ la lb lc ld).IsValid)
     (κ L : ℝ) :
-    ∫ ω, (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {2, 3} then
+    ∫ ω, (if TimedTree.CoalescesFirst ((caterpillar f y₀ la lb lc ld).geneTree ω) {2, 3} then
       expH (fun x => f + y₀ ≤ x) κ L ((caterpillar f y₀ la lb lc ld).heightAB ω)
         ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) ∂sourcesLaw =
-    ∫ ω, (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+    ∫ ω, (if TimedTree.CoalescesFirst ((caterpillar f y₀ la lb lc ld).geneTree ω) {0, 1} then
       expH (fun x => f + y₀ ≤ x) κ L ((caterpillar f y₀ la lb lc ld).heightAB ω)
         ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) ∂sourcesLaw := by
   have hmp : MeasurePreserving (permPicksEquiv involutive_id_three involutive_rhoFour)
@@ -965,7 +967,7 @@ theorem cat_deep_symm {f y₀ la lb lc ld : ℝ} (hS : (caterpillar f y₀ la lb
     simp +decide [nodeHeight]
   -- both integrands, read off the terms
   have key : ∀ ω, PosClocks ω →
-      (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {2, 3} then
+      (if TimedTree.CoalescesFirst ((caterpillar f y₀ la lb lc ld).geneTree ω) {2, 3} then
         expH (fun x => f + y₀ ≤ x) κ L ((caterpillar f y₀ la lb lc ld).heightAB ω)
           ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) =
       (if (catTerm f y₀ ω).CoalFirst (catLeafHeight f y₀ la lb lc ld) 2 3 0 1 ∧
@@ -973,7 +975,7 @@ theorem cat_deep_symm {f y₀ la lb lc ld : ℝ} (hS : (caterpillar f y₀ la lb
         (fun s => exp (-(κ * (2 * s - 2 * (f + y₀) + L))))
           ((catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {0, 1} +
             (catTerm f y₀ ω).mrca (catLeafHeight f y₀ la lb lc ld) {2, 3}) else 0) ∧
-      (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+      (if TimedTree.CoalescesFirst ((caterpillar f y₀ la lb lc ld).geneTree ω) {0, 1} then
         expH (fun x => f + y₀ ≤ x) κ L ((caterpillar f y₀ la lb lc ld).heightAB ω)
           ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) =
       (if (catTerm f y₀ ω).CoalFirst (catLeafHeight f y₀ la lb lc ld) 0 1 2 3 ∧
@@ -1056,7 +1058,7 @@ theorem integrals_caterpillar {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree
   -- the expectation of the density integrand of a power of the length weight
   have hE : ∀ (P : ℝ → Prop) [DecidablePred P], MeasurableSet {x | P x} → (∀ x, P x → 0 ≤ x) →
       ∀ κ : ℝ, 0 ≤ κ →
-      ∫ ω, (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+      ∫ ω, (if TimedTree.CoalescesFirst ((caterpillar f y₀ la lb lc ld).geneTree ω) {0, 1} then
         expH P κ (caterpillar f y₀ la lb lc ld).L ((caterpillar f y₀ la lb lc ld).heightAB ω)
           ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) ∂sourcesLaw =
       ∫ a, (if a < f then expAvg (expH P κ (caterpillar f y₀ la lb lc ld).L) a else 0)
@@ -1079,7 +1081,7 @@ theorem integrals_caterpillar {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree
   refine ⟨?_, ?_, ?_, ?_⟩
   · have e : ∀ ω, PosClocks ω → (caterpillar f y₀ la lb lc ld).scenarioIndicator 1 ω *
         (caterpillar f y₀ la lb lc ld).naiveW lam ω =
-        (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+        (if TimedTree.CoalescesFirst ((caterpillar f y₀ la lb lc ld).geneTree ω) {0, 1} then
           expH (fun x => 0 ≤ x ∧ x < f) ((1 : ℕ) * lam) (caterpillar f y₀ la lb lc ld).L
             ((caterpillar f y₀ la lb lc ld).heightAB ω) ((caterpillar f y₀ la lb lc ld).heightCD ω)
           else 0) := fun ω hω => by
@@ -1098,9 +1100,9 @@ theorem integrals_caterpillar {f y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree
     push_cast
     ring_nf
   · set S := caterpillar f y₀ la lb lc ld with hSdef
-    set A : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {0, 1} then
+    set A : Sources → ℝ := fun ω => if TimedTree.CoalescesFirst (S.geneTree ω) {0, 1} then
       expH (fun x => f + y₀ ≤ x) ((2 : ℕ) * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
-    set B : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {2, 3} then
+    set B : Sources → ℝ := fun ω => if TimedTree.CoalescesFirst (S.geneTree ω) {2, 3} then
       expH (fun x => f + y₀ ≤ x) ((2 : ℕ) * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
     have hsum : ∀ ω, PosClocks ω → S.scenarioIndicator 3 ω * S.naiveW lam ω ^ 2 = A ω + B ω :=
       fun ω hω => (cat_scenario_mul_pow hS hω lam two_ne_zero).2.2
@@ -1208,13 +1210,13 @@ theorem bal_scenario_mul_pow {x₀ y₀ la lb lc ld : ℝ} (hS : (balanced x₀ 
         else 0) ∧
     (balanced x₀ y₀ la lb lc ld).scenarioIndicator 3 ω *
         (balanced x₀ y₀ la lb lc ld).naiveW lam ω ^ m =
-      (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} ∧
+      (if TimedTree.CoalescesFirst ((balanced x₀ y₀ la lb lc ld).geneTree ω) {0, 1} ∧
           x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
           y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
         expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) (m * lam) (balanced x₀ y₀ la lb lc ld).L
           ((balanced x₀ y₀ la lb lc ld).heightAB ω) ((balanced x₀ y₀ la lb lc ld).heightCD ω)
         else 0) +
-      (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {2, 3} ∧
+      (if TimedTree.CoalescesFirst ((balanced x₀ y₀ la lb lc ld).geneTree ω) {2, 3} ∧
           x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
           y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
         expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) (m * lam) (balanced x₀ y₀ la lb lc ld).L
@@ -1256,12 +1258,12 @@ theorem bal_scenario_mul_pow {x₀ y₀ la lb lc ld : ℝ} (hS : (balanced x₀ 
 pairs `ab ↔ cd` among four lineages above the root. -/
 theorem bal_deep_symm {x₀ y₀ la lb lc ld : ℝ} (hS : (balanced x₀ y₀ la lb lc ld).IsValid)
     (κ L : ℝ) :
-    ∫ ω, (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {2, 3} ∧
+    ∫ ω, (if TimedTree.CoalescesFirst ((balanced x₀ y₀ la lb lc ld).geneTree ω) {2, 3} ∧
         x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
         y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
       expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ L ((balanced x₀ y₀ la lb lc ld).heightAB ω)
         ((balanced x₀ y₀ la lb lc ld).heightCD ω) else 0) ∂sourcesLaw =
-    ∫ ω, (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} ∧
+    ∫ ω, (if TimedTree.CoalescesFirst ((balanced x₀ y₀ la lb lc ld).geneTree ω) {0, 1} ∧
         x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
         y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
       expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ L ((balanced x₀ y₀ la lb lc ld).heightAB ω)
@@ -1272,7 +1274,7 @@ theorem bal_deep_symm {x₀ y₀ la lb lc ld : ℝ} (hS : (balanced x₀ y₀ la
   have hn : (balanced x₀ y₀ la lb lc ld).nodeHeight {2, 3} = x₀ - y₀ := by
     simp +decide [nodeHeight]
   have key : ∀ ω, PosClocks ω →
-      (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {2, 3} ∧
+      (if TimedTree.CoalescesFirst ((balanced x₀ y₀ la lb lc ld).geneTree ω) {2, 3} ∧
           x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
           y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
         expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ L ((balanced x₀ y₀ la lb lc ld).heightAB ω)
@@ -1283,7 +1285,7 @@ theorem bal_deep_symm {x₀ y₀ la lb lc ld : ℝ} (hS : (balanced x₀ y₀ la
         (fun s => exp (-(κ * (2 * s - 2 * (x₀ - y₀) + L))))
           ((balTerm x₀ y₀ ω).mrca (balLeafHeight x₀ y₀ la lb lc ld) {0, 1} +
           (balTerm x₀ y₀ ω).mrca (balLeafHeight x₀ y₀ la lb lc ld) {2, 3}) else 0) ∧
-      (if ((balanced x₀ y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} ∧
+      (if TimedTree.CoalescesFirst ((balanced x₀ y₀ la lb lc ld).geneTree ω) {0, 1} ∧
           x₀ ≤ (balanced x₀ y₀ la lb lc ld).heightAB ω ∧
           y₀ ≤ (balanced x₀ y₀ la lb lc ld).heightCD ω then
         expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ L ((balanced x₀ y₀ la lb lc ld).heightAB ω)
@@ -1391,7 +1393,8 @@ theorem integrals_balanced {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree
       ⟨1, abs_expH2_le hκ hL hQ0⟩, integral_density_balanced_shallow]
   -- the deep scenario
   have hdp : ∀ κ : ℝ, 0 ≤ κ →
-      ∫ ω, (if (S.geneTree ω).CoalescesFirst {0, 1} ∧ x₀ ≤ S.heightAB ω ∧ y₀ ≤ S.heightCD ω then
+      ∫ ω, (if TimedTree.CoalescesFirst (S.geneTree ω) {0, 1} ∧ x₀ ≤ S.heightAB ω ∧
+          y₀ ≤ S.heightCD ω then
         expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ S.L (S.heightAB ω) (S.heightCD ω) else 0)
         ∂sourcesLaw =
       exp (-x₀) * exp (-y₀) * exp (-(κ * (2 * x₀ + 2 * y₀ + S.L))) /
@@ -1522,10 +1525,10 @@ theorem integrals_balanced {x₀ y₀ la lb lc ld : ℝ} (S : QuartetSpeciesTree
       (bal_scenario_mul_pow hS hω lam two_ne_zero).2.1), hsh _ mQ2 pQ2 _ hκ2, hQ2 _ hκ2]
     push_cast
     ring_nf
-  · set A : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {0, 1} ∧
+  · set A : Sources → ℝ := fun ω => if TimedTree.CoalescesFirst (S.geneTree ω) {0, 1} ∧
         x₀ ≤ S.heightAB ω ∧ y₀ ≤ S.heightCD ω then
       expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) ((2 : ℕ) * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
-    set B : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {2, 3} ∧
+    set B : Sources → ℝ := fun ω => if TimedTree.CoalescesFirst (S.geneTree ω) {2, 3} ∧
         x₀ ≤ S.heightAB ω ∧ y₀ ≤ S.heightCD ω then
       expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) ((2 : ℕ) * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
     have hsum : ∀ ω, PosClocks ω → S.scenarioIndicator 3 ω * S.naiveW lam ω ^ 2 = A ω + B ω :=
@@ -1685,7 +1688,7 @@ theorem naive_variance (S : QuartetSpeciesTree) (hS : S.IsValid) {lam : ℝ} (hl
 theorem cat_integral_coalescesFirst_expH {f y₀ la lb lc ld : ℝ}
     (hS : (caterpillar f y₀ la lb lc ld).IsValid) (P : ℝ → Prop) [DecidablePred P]
     (hPm : MeasurableSet {x | P x}) (hP0 : ∀ x, P x → 0 ≤ x) {κ : ℝ} (hκ : 0 ≤ κ) :
-    ∫ ω, (if ((caterpillar f y₀ la lb lc ld).geneTree ω).CoalescesFirst {0, 1} then
+    ∫ ω, (if TimedTree.CoalescesFirst ((caterpillar f y₀ la lb lc ld).geneTree ω) {0, 1} then
       expH P κ (caterpillar f y₀ la lb lc ld).L ((caterpillar f y₀ la lb lc ld).heightAB ω)
         ((caterpillar f y₀ la lb lc ld).heightCD ω) else 0) ∂sourcesLaw =
       ∫ a, (if a < f then expAvg (expH P κ (caterpillar f y₀ la lb lc ld).L) a else 0)
@@ -1735,9 +1738,9 @@ theorem cat_integral_scenario_three {f y₀ la lb lc ld : ℝ}
     simp only [QuartetSpeciesTree.L]; linarith
   have hκ : (0 : ℝ) ≤ m * lam := by positivity
   set S := caterpillar f y₀ la lb lc ld with hSdef
-  set A : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {0, 1} then
+  set A : Sources → ℝ := fun ω => if TimedTree.CoalescesFirst (S.geneTree ω) {0, 1} then
     expH (fun x => f + y₀ ≤ x) (m * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
-  set B : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {2, 3} then
+  set B : Sources → ℝ := fun ω => if TimedTree.CoalescesFirst (S.geneTree ω) {2, 3} then
     expH (fun x => f + y₀ ≤ x) (m * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
   have hsum : ∀ ω, PosClocks ω → S.scenarioIndicator 3 ω * S.naiveW lam ω ^ m = A ω + B ω :=
     fun ω hω => (cat_scenario_mul_pow hS hω lam hm0).2.2
@@ -1777,7 +1780,8 @@ theorem bal_integral_scenario_three {x₀ y₀ la lb lc ld : ℝ}
   have := isProbabilityMeasure_expMeasure (r := 6) (by norm_num)
   set S := balanced x₀ y₀ la lb lc ld with hSdef
   have hdp : ∀ κ : ℝ, 0 ≤ κ →
-      ∫ ω, (if (S.geneTree ω).CoalescesFirst {0, 1} ∧ x₀ ≤ S.heightAB ω ∧ y₀ ≤ S.heightCD ω then
+      ∫ ω, (if TimedTree.CoalescesFirst (S.geneTree ω) {0, 1} ∧ x₀ ≤ S.heightAB ω ∧
+          y₀ ≤ S.heightCD ω then
         expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) κ S.L (S.heightAB ω) (S.heightCD ω) else 0)
         ∂sourcesLaw =
       exp (-x₀) * exp (-y₀) * exp (-(κ * (2 * x₀ + 2 * y₀ + S.L))) /
@@ -1804,10 +1808,10 @@ theorem bal_integral_scenario_three {x₀ y₀ la lb lc ld : ℝ}
       ring
     rw [this, integral_exp_neg_mul_expMeasure (by norm_num) (by linarith)]
     field_simp
-  set A : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {0, 1} ∧
+  set A : Sources → ℝ := fun ω => if TimedTree.CoalescesFirst (S.geneTree ω) {0, 1} ∧
       x₀ ≤ S.heightAB ω ∧ y₀ ≤ S.heightCD ω then
     expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) (m * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
-  set B : Sources → ℝ := fun ω => if (S.geneTree ω).CoalescesFirst {2, 3} ∧
+  set B : Sources → ℝ := fun ω => if TimedTree.CoalescesFirst (S.geneTree ω) {2, 3} ∧
       x₀ ≤ S.heightAB ω ∧ y₀ ≤ S.heightCD ω then
     expH2 (fun a b => 0 ≤ a ∧ 0 ≤ b) (m * lam) S.L (S.heightAB ω) (S.heightCD ω) else 0
   have hsum : ∀ ω, PosClocks ω → S.scenarioIndicator 3 ω * S.naiveW lam ω ^ m = A ω + B ω :=
@@ -1901,19 +1905,20 @@ theorem delta_eq_weightLength_scaleLength_zero (G : GeneTreeData (Fin 4))
 
 /-- The expectation of `δ_G(ab|cd)` is the probability that the gene tree displays `ab|cd`. -/
 theorem integral_delta_abcd {S : QuartetSpeciesTree} (hS : S.IsValid) :
-    ∫ ω, (S.geneTree ω).toGeneTreeData.delta quartetABCD ∂sourcesLaw =
-      sourcesLaw.real {ω | (S.geneTree ω).toGeneTreeData.Displays quartetABCD} := by
-  have hm : AEMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetABCD) sourcesLaw :=
+    ∫ ω, (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetABCD ∂sourcesLaw =
+      sourcesLaw.real {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays quartetABCD} := by
+  have hm : AEMeasurable (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetABCD)
+      sourcesLaw :=
     (aestronglyMeasurable_naiveW hS 0).aemeasurable.congr (ae_of_all _ fun ω =>
       (delta_eq_weightLength_scaleLength_zero _ _).symm)
   have hs := hm.nullMeasurable (measurableSet_singleton (1 : ℝ))
-  have hset : (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetABCD) ⁻¹' {1} =
-      {ω | (S.geneTree ω).toGeneTreeData.Displays quartetABCD} := by
+  have hset : (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetABCD) ⁻¹' {1} =
+      {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays quartetABCD} := by
     ext ω
     simp [GeneTreeData.delta]
   rw [hset] at hs
-  have : (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetABCD) =
-      {ω | (S.geneTree ω).toGeneTreeData.Displays quartetABCD}.indicator 1 := by
+  have : (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetABCD) =
+      {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays quartetABCD}.indicator 1 := by
     funext ω
     simp [GeneTreeData.delta, Set.indicator]
   rw [this, integral_indicator₀ hs]
@@ -1921,31 +1926,34 @@ theorem integral_delta_abcd {S : QuartetSpeciesTree} (hS : S.IsValid) :
 
 /-- The expectation of `δ_G(ac|bd)` is the probability that the gene tree displays `ac|bd`. -/
 theorem integral_delta_acbd {S : QuartetSpeciesTree} (hS : S.IsValid) :
-    ∫ ω, (S.geneTree ω).toGeneTreeData.delta quartetACBD ∂sourcesLaw =
-      sourcesLaw.real {ω | (S.geneTree ω).toGeneTreeData.Displays quartetACBD} := by
-  have hm : AEMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetACBD) sourcesLaw :=
+    ∫ ω, (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetACBD ∂sourcesLaw =
+      sourcesLaw.real {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays quartetACBD} := by
+  have hm : AEMeasurable (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetACBD)
+      sourcesLaw :=
     (aestronglyMeasurable_weight_acbd hS 0).aemeasurable.congr (ae_of_all _ fun ω =>
       (delta_eq_weightLength_scaleLength_zero _ _).symm)
   have hs := hm.nullMeasurable (measurableSet_singleton (1 : ℝ))
-  have hset : (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetACBD) ⁻¹' {1} =
-      {ω | (S.geneTree ω).toGeneTreeData.Displays quartetACBD} := by
+  have hset : (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetACBD) ⁻¹' {1} =
+      {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays quartetACBD} := by
     ext ω
     simp [GeneTreeData.delta]
   rw [hset] at hs
-  have : (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetACBD) =
-      {ω | (S.geneTree ω).toGeneTreeData.Displays quartetACBD}.indicator 1 := by
+  have : (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetACBD) =
+      {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays quartetACBD}.indicator 1 := by
     funext ω
     simp [GeneTreeData.delta, Set.indicator]
   rw [this, integral_indicator₀ hs]
   simp
 
 theorem integrable_delta_abcd {S : QuartetSpeciesTree} (hS : S.IsValid) :
-    Integrable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetABCD) sourcesLaw := by
+    Integrable (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetABCD)
+      sourcesLaw := by
   simpa [naiveW, naiveGeneTree, ← delta_eq_weightLength_scaleLength_zero] using
     integrable_naiveW_pow hS le_rfl 1
 
 theorem integrable_delta_acbd {S : QuartetSpeciesTree} (hS : S.IsValid) :
-    Integrable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetACBD) sourcesLaw := by
+    Integrable (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetACBD)
+      sourcesLaw := by
   simpa [naiveGeneTree, ← delta_eq_weightLength_scaleLength_zero] using
     integrable_weight_acbd_pow hS le_rfl 1
 
@@ -1971,15 +1979,15 @@ theorem topoY_variance (S : QuartetSpeciesTree) (hS : S.IsValid) :
     split_ifs <;> norm_num
   rw [variance_eq_sub hY]
   have h2 : ∫ ω, (S.topoY ^ 2) ω ∂sourcesLaw =
-      ∫ ω, ((S.geneTree ω).toGeneTreeData.delta quartetABCD +
-        (S.geneTree ω).toGeneTreeData.delta quartetACBD) ∂sourcesLaw := by
+      ∫ ω, ((TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetABCD +
+        (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetACBD) ∂sourcesLaw := by
     refine integral_congr_ae ((ae_naiveW_mul_weight_acbd hS 0).mono fun ω h => ?_)
     simp only [naiveW, naiveGeneTree, ← delta_eq_weightLength_scaleLength_zero] at h
-    have ha : (S.geneTree ω).toGeneTreeData.delta quartetABCD ^ 2 =
-        (S.geneTree ω).toGeneTreeData.delta quartetABCD := by
+    have ha : (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetABCD ^ 2 =
+        (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetABCD := by
       simp only [GeneTreeData.delta]; split_ifs <;> norm_num
-    have hc : (S.geneTree ω).toGeneTreeData.delta quartetACBD ^ 2 =
-        (S.geneTree ω).toGeneTreeData.delta quartetACBD := by
+    have hc : (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetACBD ^ 2 =
+        (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetACBD := by
       simp only [GeneTreeData.delta]; split_ifs <;> norm_num
     simp only [Pi.pow_apply, topoY, deltaGap]
     linear_combination ha + hc - 2 * h
@@ -2113,7 +2121,7 @@ theorem weightLength_scaleLength (G : GeneTreeData (Fin 4)) (t : ℝ) (s : Quart
 /-- The CU cherry lengths of the true gene tree are almost surely nonnegative. -/
 theorem ae_cherryLength_nonneg {S : QuartetSpeciesTree} (hS : S.IsValid)
     (s : QuartetTree (Fin 4)) :
-    ∀ᵐ ω ∂sourcesLaw, 0 ≤ (S.geneTree ω).toGeneTreeData.cherryLength s := by
+    ∀ᵐ ω ∂sourcesLaw, 0 ≤ (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength s := by
   filter_upwards [(S.geneTree_isValid hS).2] with ω hω
   refine Finset.sum_nonneg fun P _ => Finset.sum_nonneg fun C hC => ?_
   exact hω.len_nonneg C (Finset.mem_filter.1 hC).1
@@ -2121,7 +2129,8 @@ theorem ae_cherryLength_nonneg {S : QuartetSpeciesTree} (hS : S.IsValid)
 theorem aestronglyMeasurable_cherryLength {S : QuartetSpeciesTree} (hS : S.IsValid)
     {s : QuartetTree (Fin 4)} {a b c d : Fin 4} (hs : s.val = {{a, b}, {c, d}}) (hab : a ≠ b)
     (hcd : c ≠ d) (hne : ({a, b} : Finset (Fin 4)) ≠ {c, d}) :
-    AEStronglyMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.cherryLength s) sourcesLaw := by
+    AEStronglyMeasurable (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength s)
+      sourcesLaw := by
   refine ((measurable_term (Ψ := fun T => (2 * T.mrca S.leafH {a, b} - S.leafH a - S.leafH b) +
     (2 * T.mrca S.leafH {c, d} - S.leafH c - S.leafH d)) (fun hF =>
       ((((hF.measurable_mrca _ _).const_mul 2).sub_const _).sub_const _).add
@@ -2146,12 +2155,13 @@ multiplier. -/
 theorem integral_cherryLength_mul_delta {S : QuartetSpeciesTree} (hS : S.IsValid)
     {s : QuartetTree (Fin 4)} {a b c d : Fin 4} (hs : s.val = {{a, b}, {c, d}}) (hab : a ≠ b)
     (hcd : c ≠ d) (hne : ({a, b} : Finset (Fin 4)) ≠ {c, d})
-    (hDm : AEStronglyMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta s) sourcesLaw)
+    (hDm : AEStronglyMeasurable (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta s)
+      sourcesLaw)
     {Φ : ℝ → ℝ} {Φ' : ℝ}
     (hΦ : ∀ t, 0 ≤ t → ∫ ω, (S.naiveGeneTree t ω).weightLength s ∂sourcesLaw = Φ t)
     (hd : HasDerivAt Φ Φ' 0) :
-    ∫ ω, (S.geneTree ω).toGeneTreeData.cherryLength s *
-      (S.geneTree ω).toGeneTreeData.delta s ∂sourcesLaw = -Φ' := by
+    ∫ ω, (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength s *
+      (TimedTree.toGeneTreeData (S.geneTree ω)).delta s ∂sourcesLaw = -Φ' := by
   refine (integral_mul_eq_neg_deriv (aestronglyMeasurable_cherryLength hS hs hab hcd hne) hDm
     (ae_cherryLength_nonneg hS s) (Filter.Eventually.of_forall fun ω => ?_)
     (Filter.Eventually.of_forall fun ω => ?_) (fun t ht => ?_) hd).2
@@ -2165,27 +2175,31 @@ quartet tree. -/
 theorem integral_cherryLength_cond {S : QuartetSpeciesTree} (hS : S.IsValid)
     {s : QuartetTree (Fin 4)} {a b c d : Fin 4} (hs : s.val = {{a, b}, {c, d}}) (hab : a ≠ b)
     (hcd : c ≠ d) (hne : ({a, b} : Finset (Fin 4)) ≠ {c, d})
-    (hDm : AEStronglyMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta s) sourcesLaw)
+    (hDm : AEStronglyMeasurable (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta s)
+      sourcesLaw)
     {Φ : ℝ → ℝ} {Φ' : ℝ}
     (hΦ : ∀ t, 0 ≤ t → ∫ ω, (S.naiveGeneTree t ω).weightLength s ∂sourcesLaw = Φ t)
     (hd : HasDerivAt Φ Φ' 0) :
-    ∫ ω, (S.geneTree ω).toGeneTreeData.cherryLength s
-        ∂(ProbabilityTheory.cond sourcesLaw {ω | (S.geneTree ω).toGeneTreeData.Displays s}) =
+    ∫ ω, (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength s
+        ∂(ProbabilityTheory.cond sourcesLaw
+          {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays s}) =
       (Φ 0)⁻¹ * -Φ' := by
-  have hs' : NullMeasurableSet {ω | (S.geneTree ω).toGeneTreeData.Displays s} sourcesLaw := by
+  have hs' : NullMeasurableSet {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays s}
+      sourcesLaw := by
     have h := hDm.aemeasurable.nullMeasurable (measurableSet_singleton (1 : ℝ))
-    have hset : (fun ω => (S.geneTree ω).toGeneTreeData.delta s) ⁻¹' {1} =
-        {ω | (S.geneTree ω).toGeneTreeData.Displays s} := by
+    have hset : (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta s) ⁻¹' {1} =
+        {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays s} := by
       ext ω
       simp [GeneTreeData.delta]
     rwa [hset] at h
-  have hind : ∀ ω, {ω | (S.geneTree ω).toGeneTreeData.Displays s}.indicator 1 ω =
-      (S.geneTree ω).toGeneTreeData.delta s := fun ω => by
+  have hind : ∀ ω, {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays s}.indicator 1 ω =
+      (TimedTree.toGeneTreeData (S.geneTree ω)).delta s := fun ω => by
     simp [Set.indicator, GeneTreeData.delta]
-  have hP : sourcesLaw.real {ω | (S.geneTree ω).toGeneTreeData.Displays s} = Φ 0 := by
+  have hP : sourcesLaw.real {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays s} = Φ 0 := by
     rw [← hΦ 0 le_rfl]
     have : ∫ ω, (S.naiveGeneTree 0 ω).weightLength s ∂sourcesLaw =
-        ∫ ω, {ω | (S.geneTree ω).toGeneTreeData.Displays s}.indicator 1 ω ∂sourcesLaw := by
+        ∫ ω, {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays s}.indicator 1 ω
+          ∂sourcesLaw := by
       refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
       simp only [naiveGeneTree, weightLength_scaleLength, zero_mul, neg_zero, exp_zero, one_mul]
       exact (hind ω).symm
@@ -2201,24 +2215,31 @@ theorem integral_cherryLength_cond {S : QuartetSpeciesTree} (hS : S.IsValid)
 species tree's) is smaller than the expected total length `l_G(a,c) + l_G(b,d)` of one with
 topology `ac|bd`, and than `l_G(a,d) + l_G(b,c)` of one with topology `ad|bc`, when `f > 0`. -/
 theorem length_shorter (S : QuartetSpeciesTree) (hS : S.IsValid) (hf : 0 < S.f) :
-    ∫ ω, (S.geneTree ω).toGeneTreeData.cherryLength quartetABCD
-        ∂(cond sourcesLaw {ω | (S.geneTree ω).toGeneTreeData.Displays quartetABCD}) <
-      ∫ ω, (S.geneTree ω).toGeneTreeData.cherryLength quartetACBD
-        ∂(cond sourcesLaw {ω | (S.geneTree ω).toGeneTreeData.Displays quartetACBD}) ∧
-    ∫ ω, (S.geneTree ω).toGeneTreeData.cherryLength quartetABCD
-        ∂(cond sourcesLaw {ω | (S.geneTree ω).toGeneTreeData.Displays quartetABCD}) <
-      ∫ ω, (S.geneTree ω).toGeneTreeData.cherryLength quartetADBC
-        ∂(cond sourcesLaw {ω | (S.geneTree ω).toGeneTreeData.Displays quartetADBC}) := by
+    ∫ ω, (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength quartetABCD
+        ∂(cond sourcesLaw {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays quartetABCD}) <
+      ∫ ω, (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength quartetACBD
+        ∂(cond sourcesLaw {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays quartetACBD}) ∧
+    ∫ ω, (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength quartetABCD
+        ∂(cond sourcesLaw {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays quartetABCD}) <
+      ∫ ω, (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength quartetADBC
+        ∂(cond sourcesLaw
+          {ω | (TimedTree.toGeneTreeData (S.geneTree ω)).Displays quartetADBC}) := by
   -- the numbers `δ_G(s)`, as length weights for the multiplier `0`
-  have hDab : AEStronglyMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetABCD)
-      sourcesLaw := (aestronglyMeasurable_naiveW hS 0).congr (ae_of_all _ fun ω =>
-        (delta_eq_weightLength_scaleLength_zero _ _).symm)
-  have hDac : AEStronglyMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetACBD)
-      sourcesLaw := (aestronglyMeasurable_weight_acbd hS 0).congr (ae_of_all _ fun ω =>
-        (delta_eq_weightLength_scaleLength_zero _ _).symm)
-  have hDad : AEStronglyMeasurable (fun ω => (S.geneTree ω).toGeneTreeData.delta quartetADBC)
-      sourcesLaw := (aestronglyMeasurable_weight_adbc hS 0).congr (ae_of_all _ fun ω =>
-        (delta_eq_weightLength_scaleLength_zero _ _).symm)
+  have hDab :
+      AEStronglyMeasurable (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetABCD)
+        sourcesLaw :=
+    (aestronglyMeasurable_naiveW hS 0).congr (ae_of_all _ fun ω =>
+      (delta_eq_weightLength_scaleLength_zero _ _).symm)
+  have hDac :
+      AEStronglyMeasurable (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetACBD)
+        sourcesLaw :=
+    (aestronglyMeasurable_weight_acbd hS 0).congr (ae_of_all _ fun ω =>
+      (delta_eq_weightLength_scaleLength_zero _ _).symm)
+  have hDad :
+      AEStronglyMeasurable (fun ω => (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetADBC)
+        sourcesLaw :=
+    (aestronglyMeasurable_weight_adbc hS 0).congr (ae_of_all _ fun ω =>
+      (delta_eq_weightLength_scaleLength_zero _ _).symm)
   -- the conditional expectations, from the expectations of the length weights
   have eab := integral_cherryLength_cond hS quartetABCD_val (by decide) (by decide) (by decide)
     hDab (Φ := fun t => naiveMean t S.L S.f + naiveAltWeight t S.L S.f)

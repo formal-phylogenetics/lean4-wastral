@@ -44,7 +44,7 @@ theorem cherryLength_suGeneTree (S : QuartetSpeciesTree) (r : RateField) (T : Ti
 
 /-- The CU length of the cherry paths of `q` as a sum over `cherryEdges`. -/
 theorem cherryLength_toGeneTreeData (T : TimedTree (Fin 4)) (q : QuartetTree (Fin 4)) :
-    T.toGeneTreeData.cherryLength q =
+    (TimedTree.toGeneTreeData T).cherryLength q =
       ∑ x ∈ cherryEdges T q, (T.parentHeight x.2 - T.height x.2) := by
   unfold GeneTreeData.cherryLength GeneTreeData.pairLength cherryEdges
   rw [Finset.sum_filter, Finset.sum_product]
@@ -80,7 +80,7 @@ theorem integral_cherryMeasure (T : TimedTree (Fin 4)) (q : QuartetTree (Fin 4))
 /-- The total mass of `cherryMeasure T q` is the CU length of the cherry paths. -/
 theorem cherryMeasure_real_univ (T : TimedTree (Fin 4)) (q : QuartetTree (Fin 4))
     (hT : ∀ x ∈ cherryEdges T q, T.height x.2 ≤ T.parentHeight x.2) :
-    (cherryMeasure T q).real Set.univ = T.toGeneTreeData.cherryLength q := by
+    (cherryMeasure T q).real Set.univ = (TimedTree.toGeneTreeData T).cherryLength q := by
   have h1 : Integrable (fun _ : (Finset (Fin 4) × Finset (Fin 4)) × ℝ => (1 : ℝ))
       (cherryMeasure T q) := integrable_const 1
   have := integral_cherryMeasure T q hT h1
@@ -125,9 +125,10 @@ theorem cherryLength_moments (hρ : IsRateLaw ν ρ lam ε) (T : TimedTree (Fin 
     (q : QuartetTree (Fin 4)) (hT : ∀ x ∈ cherryEdges T q, T.height x.2 ≤ T.parentHeight x.2) :
     (0 ≤ᵐ[ν] fun ω' => (S.suGeneTree (ρ ω') T).cherryLength q) ∧
       MemLp (fun ω' => (S.suGeneTree (ρ ω') T).cherryLength q) 2 ν ∧
-      ∫ ω', (S.suGeneTree (ρ ω') T).cherryLength q ∂ν = lam * T.toGeneTreeData.cherryLength q ∧
+      ∫ ω', (S.suGeneTree (ρ ω') T).cherryLength q ∂ν =
+        lam * (TimedTree.toGeneTreeData T).cherryLength q ∧
       variance (fun ω' => (S.suGeneTree (ρ ω') T).cherryLength q) ν ≤
-        ε ^ 2 * T.toGeneTreeData.cherryLength q ^ 2 := by
+        ε ^ 2 * (TimedTree.toGeneTreeData T).cherryLength q ^ 2 := by
   set m := cherryMeasure T q
   have hφ := S.measurable_cherryField hρ
   have h0 : ∀ y, ∀ᵐ ω' ∂ν, 0 ≤ S.cherryField ρ ω' y := fun y => by
@@ -160,7 +161,7 @@ theorem cherryLength_moments (hρ : IsRateLaw ν ρ lam ε) (T : TimedTree (Fin 
 theorem exp_neg_le_integral_cherry (hρ : IsRateLaw ν ρ lam ε) (T : TimedTree (Fin 4))
     (q : QuartetTree (Fin 4)) (hT : ∀ x ∈ cherryEdges T q, T.height x.2 ≤ T.parentHeight x.2)
     {c : ℝ} (hc : 0 ≤ c) :
-    Real.exp (-(c * (lam * T.toGeneTreeData.cherryLength q))) ≤
+    Real.exp (-(c * (lam * (TimedTree.toGeneTreeData T).cherryLength q))) ≤
       ∫ ω', Real.exp (-(c * (S.suGeneTree (ρ ω') T).cherryLength q)) ∂ν := by
   obtain ⟨h0, hmem, hmean, -⟩ := S.cherryLength_moments hρ T q hT
   have hY : Integrable (fun ω' => c * (S.suGeneTree (ρ ω') T).cherryLength q) ν :=
@@ -181,11 +182,11 @@ theorem exp_neg_le_integral_cherry (hρ : IsRateLaw ν ρ lam ε) (T : TimedTree
 theorem integral_exp_neg_two_cherry_le (hρ : IsRateLaw ν ρ lam ε) (hlam : 0 < lam)
     (T : TimedTree (Fin 4)) (q : QuartetTree (Fin 4))
     (hT : ∀ x ∈ cherryEdges T q, T.height x.2 ≤ T.parentHeight x.2)
-    (hℓ : 0 ≤ T.toGeneTreeData.cherryLength q) :
+    (hℓ : 0 ≤ (TimedTree.toGeneTreeData T).cherryLength q) :
     ∫ ω', Real.exp (-(2 * (S.suGeneTree (ρ ω') T).cherryLength q)) ∂ν ≤
-      Real.exp (-(2 * (lam * T.toGeneTreeData.cherryLength q))) + ε ^ 2 / lam ^ 2 := by
+      Real.exp (-(2 * (lam * (TimedTree.toGeneTreeData T).cherryLength q))) + ε ^ 2 / lam ^ 2 := by
   obtain ⟨h0, hmem, hmean, hvar⟩ := S.cherryLength_moments hρ T q hT
-  set ℓ := T.toGeneTreeData.cherryLength q
+  set ℓ := (TimedTree.toGeneTreeData T).cherryLength q
   set s := fun ω' => (S.suGeneTree (ρ ω') T).cherryLength q
   rcases hℓ.eq_or_lt with hℓ0 | hℓ0
   · -- `ℓ = 0`: the SU length vanishes almost surely

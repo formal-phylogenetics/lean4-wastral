@@ -42,7 +42,7 @@ theorem coalesceIn_pair (ω : Sources) (P : Fin 3) (top : WithTop ℝ) (n : ℕ)
   have hw : ω.wait P 2 = ω.clock P 0 := rfl
   by_cases h : ((t + ω.clock P 0 : ℝ) : WithTop ℝ) < top
   · simp only [coalesceIn, List.length_cons, List.length_nil, hw, h, and_true, ite_true]
-    simp [Sources.pick, lineagePairs_two, mergeLineages, coalesceIn_single]
+    simp [Sources.pick, pairAt, lineagePairs_two, mergeLineages, coalesceIn_single]
   · simp only [coalesceIn, List.length_cons, List.length_nil, hw, h, and_false, ite_false]
 
 /-- The lineages left after the pair `j` of three lineages coalesces at the height `s`. -/
@@ -63,7 +63,7 @@ theorem coalesceIn_triple (ω : Sources) (P : Fin 3) (top : WithTop ℝ) (n : �
   by_cases h : ((t + ω.clock P 1 : ℝ) : WithTop ℝ) < top
   · simp only [coalesceIn, List.length_cons, List.length_nil, hw, hp, h, and_true, ite_true]
     generalize ω.pick3 P = p
-    fin_cases p <;> simp [lineagePairs_three, mergeLineages, afterThree]
+    fin_cases p <;> simp [pairAt, lineagePairs_three, mergeLineages, afterThree]
   · simp only [coalesceIn, List.length_cons, List.length_nil, hw, h, and_false, ite_false]
 
 /-- The lineages left after the pair `k` of four lineages coalesces at the height `s`. -/
@@ -87,7 +87,7 @@ theorem coalesceIn_quad (ω : Sources) (P : Fin 3) (top : WithTop ℝ) (n : ℕ)
   by_cases h : ((t + ω.clock P 2 : ℝ) : WithTop ℝ) < top
   · simp only [coalesceIn, List.length_cons, List.length_nil, hw, hp, h, and_true, ite_true]
     generalize ω.pick4 P = p
-    fin_cases p <;> simp [lineagePairs_four, mergeLineages, afterFour]
+    fin_cases p <;> simp [pairAt, lineagePairs_four, mergeLineages, afterFour]
   · simp only [coalesceIn, List.length_cons, List.length_nil, hw, h, and_false, ite_false]
 
 theorem coalescePopulation_pair (ω : Sources) (P : Fin 3) (top : WithTop ℝ) (t : ℝ)

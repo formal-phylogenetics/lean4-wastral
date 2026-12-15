@@ -240,7 +240,7 @@ theorem ae_mscVariableWeight_mem_unit (σ : SpeciesTree X) {Ω' : Type*} [Measur
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_mscGeneTree_spec σ),
     Measure.quasiMeasurePreserving_snd.ae hρ] with p hp1 hp2
   refine GeneTreeData.weightLength_mem_unit (mscVariableGeneTree σ ρ p) (fun C hC => ?_) q
-  have hl := hp1.1.len_nonneg C hC
+  have hl := TimedTree.Built.len_nonneg hp1.1 C hC
   simp only [TimedTree.toGeneTreeData, sub_nonneg] at hl
   exact intervalIntegral.integral_nonneg hl fun u _ => hp2 _ _
 
@@ -336,8 +336,8 @@ theorem integral_mscVariableWeight (σ : SpeciesTree X) (e : Fin 4 ↪ X) (S : Q
   -- on `n` taxa, the length weight is that of the induced timed tree, almost surely
   have hae : (fun p => (mscVariableGeneTree σ ρ p).weightLength (q.map e.injective)) =ᵐ[
       (mscSourcesLaw X).prod ν] fun p => S.suWeightOf q
-        ((mscGeneTree σ p.1).restrictQuartet e c).profile.1
-        ((mscGeneTree σ p.1).restrictQuartet e c).profile.2 (ρq p.2) := by
+        (TimedTree.restrictQuartet (mscGeneTree σ p.1) e c).profile.1
+        (TimedTree.restrictQuartet (mscGeneTree σ p.1) e c).profile.2 (ρq p.2) := by
     filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_mscGeneTree_spec σ),
       Measure.quasiMeasurePreserving_snd.ae hρ.ae_intervalIntegrable] with p hp1 hp2
     have hloc := intervalIntegrable_lineage σ

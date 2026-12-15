@@ -140,30 +140,6 @@ theorem integral_expMeasure_one_eq_mix {φ : ℝ → ℝ} (hφ : Measurable φ) 
     integral_prod_of_abs_le (F := fun p : ℝ × ℝ => φ (p.1 + p.2)) (hφ.comp hmeas) (fun p => hC _)]
   simp only [ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat, smul_eq_mul, add_comm]
 
-/-- **Memorylessness of the exponential law**: for `t ≥ 0`,
-`E[1{t ≤ E} φ(E)] = e^{-rt} E[φ(t + E)]`. -/
-theorem integral_expMeasure_ite_le {r : ℝ} (hr : 0 < r) {t : ℝ} (ht : 0 ≤ t) (φ : ℝ → ℝ) :
-    ∫ x, (if t ≤ x then φ x else 0) ∂expMeasure r =
-      exp (-(r * t)) * ∫ z, φ (t + z) ∂expMeasure r := by
-  rw [integral_expMeasure hr, integral_expMeasure hr, ← integral_const_mul]
-  have h1 : ∫ x in Ioi 0, r * exp (-(r * x)) * (if t ≤ x then φ x else 0) =
-      ∫ x in Ici t, r * exp (-(r * x)) * φ x := by
-    have : (fun x => r * exp (-(r * x)) * (if t ≤ x then φ x else 0)) =
-        (Ici t).indicator (fun x => r * exp (-(r * x)) * φ x) := by
-      funext x
-      by_cases hx : t ≤ x <;> simp [hx, Set.indicator]
-    rw [this, setIntegral_indicator measurableSet_Ici]
-    refine setIntegral_congr_set ?_
-    rcases ht.lt_or_eq with ht | ht
-    · rw [Set.inter_eq_right.2 (Set.Ici_subset_Ioi.2 ht)]
-    · subst ht
-      rw [Set.inter_eq_left.2 Set.Ioi_subset_Ici_self]
-      exact Ioi_ae_eq_Ici
-  rw [h1, setIntegral_Ici_eq_add, setIntegral_congr_set Ioi_ae_eq_Ici.symm]
-  refine setIntegral_congr_fun measurableSet_Ioi fun z _ => ?_
-  rw [show -(r * (t + z)) = -(r * t) + -(r * z) by ring, exp_add]
-  ring
-
 /-- The exponential law has no atoms. -/
 theorem ae_ne_expMeasure (r t : ℝ) : ∀ᵐ x ∂expMeasure r, x ≠ t := by
   rw [expMeasure_eq_withDensity]
@@ -191,48 +167,5 @@ theorem setIntegral_exp_mul_eq_integral_expMeasure {c : ℝ} (hc : 0 < c) (k : �
   refine setIntegral_congr_fun measurableSet_Ioi fun x _ => ?_
   rw [exp_add]
   field_simp
-
-theorem integrable_exp_neg_mul_expMeasure {r c : ℝ} (hr : 0 < r) (hc : 0 ≤ c) :
-    Integrable (fun x => exp (-(c * x))) (expMeasure r) := by
-  have := isProbabilityMeasure_expMeasure hr
-  refine Integrable.of_bound (by fun_prop) 1 ?_
-  filter_upwards [ae_nonneg_expMeasure r] with x hx
-  rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), exp_le_one_iff, neg_nonpos]
-  exact mul_nonneg hc hx
-
-/-- `E[1{E ≥ f} e^{-cE}] = e^{-(r + c) f} r / (r + c)` for `E` exponential of rate `r`. -/
-theorem integral_expMeasure_ite_le_exp {r c f : ℝ} (hr : 0 < r) (hc : 0 ≤ c) (hf : 0 ≤ f) :
-    ∫ a, (if f ≤ a then exp (-(c * a)) else 0) ∂expMeasure r =
-      exp (-((r + c) * f)) * (r / (r + c)) := by
-  rw [integral_expMeasure_ite_le hr hf]
-  have : ∀ z, exp (-(c * (f + z))) = exp (-(c * f)) * exp (-(c * z)) := fun z => by
-    rw [← exp_add]; ring_nf
-  simp_rw [this]
-  rw [integral_const_mul, integral_exp_neg_mul_expMeasure hr (by linarith),
-    show -((r + c) * f) = -(r * f) + -(c * f) by ring, exp_add]
-  ring
-
-/-- `E[1{E < f} e^{-cE}] = r / (r + c) (1 - e^{-(r + c) f})` for `E` exponential of rate `r`. -/
-theorem integral_expMeasure_ite_lt_exp {r c f : ℝ} (hr : 0 < r) (hc : 0 ≤ c) (hf : 0 ≤ f) :
-    ∫ a, (if a < f then exp (-(c * a)) else 0) ∂expMeasure r =
-      r / (r + c) * (1 - exp (-((r + c) * f))) := by
-  have := isProbabilityMeasure_expMeasure hr
-  have h : ∀ a, (if a < f then exp (-(c * a)) else 0) =
-      exp (-(c * a)) - (if f ≤ a then exp (-(c * a)) else 0) := by
-    intro a
-    by_cases ha : a < f
-    · simp [ha, not_le.2 ha]
-    · simp [ha, not_lt.1 ha]
-  simp_rw [h]
-  have hi := integrable_exp_neg_mul_expMeasure hr hc
-  rw [integral_sub hi (Integrable.of_bound (Measurable.ite measurableSet_Ici (by fun_prop)
-      measurable_const).aestronglyMeasurable 1 ?_),
-    integral_exp_neg_mul_expMeasure hr (by linarith), integral_expMeasure_ite_le_exp hr hc hf]
-  · ring
-  · filter_upwards [ae_nonneg_expMeasure r] with x hx
-    split_ifs
-    · rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), exp_le_one_iff, neg_nonpos]
-      exact mul_nonneg hc hx
-    · simp
 
 end ProbabilityTheory

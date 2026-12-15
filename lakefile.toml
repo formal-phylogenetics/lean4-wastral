@@ -13,26 +13,32 @@ maxSynthPendingDepth = 3
 [[require]]
 name = "Phylogenetics"
 git = "https://github.com/formal-phylogenetics/lean4-phylogenetics"
-rev = "10b63503e039bd264af3d7a6f9b680b67d77fb00"
+rev = "20f36114cc17a2e4a40c12185693c7ceef19c1ce"
 
 # The hub of this paper: Species tree estimation.
 [[require]]
 name = "PhyloSpeciesTree"
 git = "https://github.com/formal-phylogenetics/lean4-phylo-species-tree"
-rev = "a17e78c669d5556d32e2b36f910fc87feedc45fc"
+rev = "6be69a39744ff9ba30fc134e18789378dd3ad454"
+
+# The library lean4-phylo-astral, which this paper uses: ASTRAL and the methods built on it.
+[[require]]
+name = "PhyloAstral"
+git = "https://github.com/formal-phylogenetics/lean4-phylo-astral"
+rev = "9f4fce8967142ce568d8c8abc0f677708145a2fe"
 
 # Allman, Degnan, Rhodes 2011, which this paper builds on.
 [[require]]
 name = "Allman2011"
 git = "https://github.com/formal-phylogenetics/lean4-allman2011"
-rev = "85e3e995b5e7a1407cc815a37c57e7d6ee4f8797"
+rev = "23a7a2c97e4ed486efd8b64a05c6a9097352b8ef"
 
 # ASTRAL (Mirarab et al. 2014), formalized: the four-taxon reductions of the multispecies
 # coalescent, renaming species, and the NP-hardness of MQSST, which this paper's Discussion uses.
 [[require]]
 name = "Astral"
 git = "https://github.com/formal-phylogenetics/lean4-astral"
-rev = "7653289da44010a21c215befe2d715092b89b957"
+rev = "d68d0b0231e9543312c152d9680689a1b6442fc6"
 
 [[require]]
 name = "mathlib"

@@ -38,7 +38,7 @@ return a tree (`placeState_dpScore_eq_bot`), and the following rounds run on wha
 
 @[expose] public noncomputable section
 
-open Finset Phylogenetics
+open Finset Phylogenetics PhyloAstral
 open scoped Classical
 
 namespace Wastral

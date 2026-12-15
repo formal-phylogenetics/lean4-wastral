@@ -1,6 +1,7 @@
 module
 
-public import Wastral.Length.TimedTree
+public import Wastral.Length.Coalescent
+public import Phylogenetics.Tree.GeneTree.Timed
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 
 /-!
@@ -98,10 +99,10 @@ theorem clusters_toTimed (T : HTree) : (T.toTimed h).tree.clusters = T.clusters 
   | node l r t ihl ihr =>
     rw [toTimed, TimedTree.clusters_join, leafSet_toTimed, leafSet_toTimed, ihl, ihr, clusters]
 
-theorem top_toTimed (T : HTree) : (T.toTimed h).top = T.top h := by
+theorem top_toTimed (T : HTree) : (T.toTimed h).rootHeight = T.top h := by
   cases T with
   | leaf x => rfl
-  | node l r t => exact TimedTree.top_join _ _ t
+  | node l r t => exact Phylogenetics.TimedTree.rootHeight_join _ _ t
 
 variable {h}
 
@@ -135,12 +136,12 @@ theorem WellTimed.mrcaHeight_toTimed {T : HTree} (hT : T.WellTimed h) {S : Finse
     · rw [TimedTree.mrcaHeight_join_left t hd' (by rwa [leafSet_toTimed]) hSne, ihl hl h1,
         min_eq_right]
       rw [← ihl hl h1]
-      exact (TimedTree.Built.mrcaHeight_le_top (by rwa [leafSet_toTimed])).trans
+      exact (TimedTree.mrcaHeight_le_rootHeight (by rwa [leafSet_toTimed])).trans
         ((top_toTimed h l).symm ▸ hlt)
     · rw [TimedTree.mrcaHeight_join_right t hd' (by rwa [leafSet_toTimed]) hSne, ihr hr h2,
         min_eq_right]
       rw [← ihr hr h2]
-      exact (TimedTree.Built.mrcaHeight_le_top (by rwa [leafSet_toTimed])).trans
+      exact (TimedTree.mrcaHeight_le_rootHeight (by rwa [leafSet_toTimed])).trans
         ((top_toTimed h r).symm ▸ hrt)
     · refine TimedTree.mrcaHeight_join_of_not_subset t ?_ ?_ ?_
       · rw [leafSet_toTimed, leafSet_toTimed]
@@ -162,14 +163,15 @@ theorem WellTimed.height_singleton {T : HTree} (hT : T.WellTimed h) {x : Fin 4}
     rw [leafs, mem_union] at hx
     rcases hx with hx | hx
     · rw [toTimed, TimedTree.height_join_of_mem_left t hd'
-        (TimedTree.singleton_mem_clusters (by rwa [leafSet_toTimed])), ihl hl hx]
+        (GeneTree.singleton_mem_clusters (by rwa [leafSet_toTimed])), ihl hl hx]
     · rw [toTimed, TimedTree.height_join_of_mem_right t hd'
-        (TimedTree.singleton_mem_clusters (by rwa [leafSet_toTimed])), ihr hr hx]
+        (GeneTree.singleton_mem_clusters (by rwa [leafSet_toTimed])), ihr hr hx]
 
 /-- The length of the path between two taxa of the gene tree a well-timed term denotes. -/
 theorem WellTimed.pairLength {T : HTree} (hT : T.WellTimed h) {x y : Fin 4} (hxy : x ≠ y)
     (hx : x ∈ T.leafs) (hy : y ∈ T.leafs) :
-    (T.toTimed h).toGeneTreeData.pairLength {x, y} = 2 * T.mrca h {x, y} - h x - h y := by
+    (TimedTree.toGeneTreeData (T.toTimed h)).pairLength {x, y} =
+      2 * T.mrca h {x, y} - h x - h y := by
   have hB := hT.built
   have hx' : x ∈ (T.toTimed h).tree.leafSet := by rwa [leafSet_toTimed]
   have hy' : y ∈ (T.toTimed h).tree.leafSet := by rwa [leafSet_toTimed]
@@ -190,14 +192,14 @@ theorem WellTimed.height_eq_mrca {T : HTree} (hT : T.WellTimed h) {C : Finset (F
   rw [← hT.mrcaHeight_toTimed (by
       rw [← leafSet_toTimed h]
       exact GeneTree.subset_leafSet_of_mem_clusters hC')
-    (TimedTree.nonempty_of_mem_clusters hC')]
+    (GeneTree.nonempty_of_mem_clusters hC')]
   refine (TimedTree.mrcaHeight_eq_of ⟨C, hC', subset_rfl, rfl⟩ ?_).symm
   intro D hD hCD
   exact hT.built.height_mono hC' hD hCD
 
 /-- The taxa `S` coalesce first in the gene tree of a well-timed term. -/
 theorem WellTimed.coalescesFirst_iff {T : HTree} (hT : T.WellTimed h) (S : Finset (Fin 4)) :
-    (T.toTimed h).CoalescesFirst S ↔
+    TimedTree.CoalescesFirst (T.toTimed h) S ↔
       S ∈ T.clusters ∧ ∀ C ∈ T.clusters, 2 ≤ C.card → T.mrca h S ≤ T.mrca h C := by
   rw [TimedTree.CoalescesFirst, clusters_toTimed]
   constructor
@@ -213,7 +215,7 @@ theorem WellTimed.coalescesFirst_iff {T : HTree} (hT : T.WellTimed h) (S : Finse
 /-- The gene tree of a term displays a quartet tree when some cluster meets its taxa in one of its
 cherries. -/
 theorem displays_toTimed_iff (T : HTree) (s : QuartetTree (Fin 4)) :
-    (T.toTimed h).toGeneTreeData.Displays s ↔
+    (TimedTree.toGeneTreeData (T.toTimed h)).Displays s ↔
       s.taxa ⊆ T.leafs ∧ ∃ C ∈ T.clusters, C ∩ s.taxa ∈ s.val := by
   rw [GeneTreeData.Displays, GeneTreeData.leafSet]
   exact Iff.rfl.trans (by rw [TimedTree.toGeneTreeData, leafSet_toTimed, clusters_toTimed])
@@ -223,7 +225,7 @@ well-timed term on the four taxa. -/
 theorem WellTimed.cherryLength {T : HTree} (hT : T.WellTimed h) (hl : T.leafs = univ)
     {s : QuartetTree (Fin 4)} {a b c d : Fin 4} (hs : s.val = {{a, b}, {c, d}})
     (hab : a ≠ b) (hcd : c ≠ d) (hne : ({a, b} : Finset (Fin 4)) ≠ {c, d}) :
-    (T.toTimed h).toGeneTreeData.cherryLength s =
+    (TimedTree.toGeneTreeData (T.toTimed h)).cherryLength s =
       (2 * T.mrca h {a, b} - h a - h b) + (2 * T.mrca h {c, d} - h c - h d) := by
   rw [GeneTreeData.cherryLength, hs, sum_pair hne, hT.pairLength hab (by simp [hl])
     (by simp [hl]), hT.pairLength hcd (by simp [hl]) (by simp [hl])]
@@ -285,7 +287,7 @@ when the other two are `z, w`: `{x, y}` is a cluster, and if `{z, w}` is one too
 lower. -/
 theorem WellTimed.coalescesFirst_pair_iff {T : HTree} (hT : T.WellTimed h) (hl : T.leafs = univ)
     {x y z w : Fin 4} (hxy : x ≠ y) (hcompl : ({x, y} : Finset (Fin 4))ᶜ = {z, w}) :
-    (T.toTimed h).CoalescesFirst {x, y} ↔
+    TimedTree.CoalescesFirst (T.toTimed h) {x, y} ↔
       {x, y} ∈ T.clusters ∧ ({z, w} ∈ T.clusters → T.mrca h {x, y} ≤ T.mrca h {z, w}) := by
   rw [hT.coalescesFirst_iff]
   refine and_congr_right fun hS => ⟨fun hle hzw => ?_, fun hle C hC hC2 => ?_⟩
@@ -318,11 +320,11 @@ term on the four taxa, with all lengths multiplied by `lam` (the naive model). -
 theorem WellTimed.weightLength_scaleLength {T : HTree} (hT : T.WellTimed h) (hl : T.leafs = univ)
     (lam : ℝ) {s : QuartetTree (Fin 4)} {a b c d : Fin 4} (hs : s.val = {{a, b}, {c, d}})
     (hab : a ≠ b) (hcd : c ≠ d) (hne : ({a, b} : Finset (Fin 4)) ≠ {c, d}) :
-    ((T.toTimed h).toGeneTreeData.scaleLength lam).weightLength s =
+    ((TimedTree.toGeneTreeData (T.toTimed h)).scaleLength lam).weightLength s =
       Real.exp (-(lam * ((2 * T.mrca h {a, b} - h a - h b) + (2 * T.mrca h {c, d} - h c - h d)))) *
         (if ∃ C ∈ T.clusters, C ∩ s.taxa ∈ s.val then 1 else 0) := by
-  have hc : ((T.toTimed h).toGeneTreeData.scaleLength lam).cherryLength s =
-      lam * (T.toTimed h).toGeneTreeData.cherryLength s := by
+  have hc : ((TimedTree.toGeneTreeData (T.toTimed h)).scaleLength lam).cherryLength s =
+      lam * (TimedTree.toGeneTreeData (T.toTimed h)).cherryLength s := by
     simp only [GeneTreeData.cherryLength, GeneTreeData.pairLength, GeneTreeData.scaleLength,
       GeneTreeData.edges, mul_sum]
   rw [GeneTreeData.weightLength, hc, hT.cherryLength hl hs hab hcd hne]
@@ -339,8 +341,8 @@ theorem WellTimed.mrca_singleton {T : HTree} (hT : T.WellTimed h) {x : Fin 4} (h
   refine TimedTree.mrcaHeight_eq_of ⟨{x}, ?_, subset_rfl, rfl⟩ fun C hC hxC => ?_
   · rw [clusters_toTimed]
     rw [← clusters_toTimed h]
-    exact TimedTree.singleton_mem_clusters (by rwa [leafSet_toTimed])
-  · exact hT.built.height_mono (TimedTree.singleton_mem_clusters (by rwa [leafSet_toTimed])) hC
+    exact GeneTree.singleton_mem_clusters (by rwa [leafSet_toTimed])
+  · exact hT.built.height_mono (GeneTree.singleton_mem_clusters (by rwa [leafSet_toTimed])) hC
       hxC
 
 /-- The most recent common ancestor of a set of taxa is not below any of them. -/

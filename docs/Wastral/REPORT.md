@@ -54,9 +54,9 @@ Status of the formalization:
 
 | Result | Where the paper uses it | Source | Theorem in `External/` | Argument |
 | --- | --- | --- | --- | --- |
-| Under the multispecies coalescent, a gene tree displays the quartet topology `ab\|cd` of the species tree with probability `(1 + 2θ_Q)/3`, each other topology with probability `(1 - θ_Q)/3` (`msc-quartet`) | "Common Notations"; Tables 1-2, Lemma 1 and Proposition 1 (the law of the true topology); Theorem 2 (the moments of `Y_G`) | Degnan (2013) | [`External.Degnan2013.displayCF_matching`](../../Wastral/External/Degnan2013/FourTaxa.lean#L40), [`External.Degnan2013.displayCF_other`](../../Wastral/External/Degnan2013/FourTaxa.lean#L52) | from lean4-allman2011's four-taxon unrooted gene tree probabilities ([`Allman2011.four_unrootedDist_of_mem`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/85e3e995b5e7a1407cc815a37c57e7d6ee4f8797/Allman2011/FourTaxa/Analysis.lean#L299), Allman, Degnan, Rhodes 2011, Section 4.1), through lean4-astral's reduction of a display probability to one unrooted gene tree ([`Astral.four_sum_displays`](https://github.com/formal-phylogenetics/lean4-astral/blob/7653289da44010a21c215befe2d715092b89b957/Astral/Approach/Coalescent.lean#L229)). The support model's law of the true topology is tied to it by [`Wastral.mscProb_eq_displayCF`](../../Wastral/Support/Model.lean#L130). For the length models the formalization computes the same probabilities from its construction of the coalescent with times ([`Wastral.QuartetSpeciesTree.prob_displays_abcd`](../../Wastral/Length/Coalescent.lean#L1861)), which [`Wastral.QuartetSpeciesTree.geneTree_rootedDist`](../../Wastral/Length/Coalescent.lean#L1834) ties to the collection's multispecies coalescent |
+| Under the multispecies coalescent, a gene tree displays the quartet topology `ab\|cd` of the species tree with probability `(1 + 2θ_Q)/3`, each other topology with probability `(1 - θ_Q)/3` (`msc-quartet`) | "Common Notations"; Tables 1-2, Lemma 1 and Proposition 1 (the law of the true topology); Theorem 2 (the moments of `Y_G`) | Degnan (2013) | [`External.Degnan2013.displayCF_matching`](../../Wastral/External/Degnan2013/FourTaxa.lean#L40), [`External.Degnan2013.displayCF_other`](../../Wastral/External/Degnan2013/FourTaxa.lean#L52) | from lean4-allman2011's four-taxon unrooted gene tree probabilities ([`Allman2011.four_unrootedDist_of_mem`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/23a7a2c97e4ed486efd8b64a05c6a9097352b8ef/Allman2011/FourTaxa/Analysis.lean#L299), Allman, Degnan, Rhodes 2011, Section 4.1), through lean4-astral's reduction of a display probability to one unrooted gene tree ([`Astral.four_sum_displays`](https://github.com/formal-phylogenetics/lean4-astral/blob/d68d0b0231e9543312c152d9680689a1b6442fc6/Astral/Approach/Coalescent.lean#L229)). The support model's law of the true topology is tied to it by [`Wastral.mscProb_eq_displayCF`](../../Wastral/Support/Model.lean#L130). For the length models the formalization computes the same probabilities from its construction of the coalescent with times ([`Wastral.QuartetSpeciesTree.prob_displays_abcd`](../../Wastral/Length/Coalescent.lean#L1565)), which [`Wastral.QuartetSpeciesTree.geneTree_rootedDist`](../../Wastral/Length/Coalescent.lean#L1538) ties to the collection's multispecies coalescent |
 | The Berry–Esseen theorem: for i.i.d. variables with mean `m`, variance `σ² > 0` and `ρ = E\|Y - m\|³`, `sup_x \|P((S_n - nm)/(σ√n) ≤ x) - Φ(x)\| ≤ C ρ/(σ³√n)` (`berry-esseen`) | Theorem 2 (supp. p. 42) | Berry (1941), Esseen (1942) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) (with `C = 30`), [`External.BerryEsseen.berryEsseen_exists_const`](../../Wastral/External/BerryEsseen/Statement.lean#L125) | Stein's method with a concentration inequality (Chen, Goldstein, Shao 2011, Chapter 3), for independent, not necessarily identically distributed summands (`uniformBerryEsseen_thirdMoment`), adapted from the Lean library ProbabilityApproximation |
-| The maximum quartet support species tree problem (MQSST) is NP-hard (`astral:np-hard`) | Discussion: DAC "is also a heuristic method addressing an NP-hard problem" | ASTRAL (Mirarab et al. 2014), the proof by Lafond and Scornavacca (2019) | [`External.Mirarab2014.mqsst_npHard`](../../Wastral/External/Mirarab2014/NPHard.lean#L24) | from lean4-astral ([`Astral.mqsst_npHard`](https://github.com/formal-phylogenetics/lean4-astral/blob/7653289da44010a21c215befe2d715092b89b957/Astral/Approach/NPHard.lean#L375)): the reduction of Lafond and Scornavacca from Cyclic Ordering, NP-complete by Galil and Megiddo (1977) |
+| The maximum quartet support species tree problem (MQSST) is NP-hard (`astral:np-hard`) | Discussion: DAC "is also a heuristic method addressing an NP-hard problem" | ASTRAL (Mirarab et al. 2014), the proof by Lafond and Scornavacca (2019) | [`External.Mirarab2014.mqsst_npHard`](../../Wastral/External/Mirarab2014/NPHard.lean#L24) | from lean4-astral ([`Astral.mqsst_npHard`](https://github.com/formal-phylogenetics/lean4-astral/blob/d68d0b0231e9543312c152d9680689a1b6442fc6/Astral/Approach/NPHard.lean#L375)): the reduction of Lafond and Scornavacca from Cyclic Ordering, NP-complete by Galil and Megiddo (1977) |
 
 The paper uses only the statements of these results.
 
@@ -69,8 +69,8 @@ None.
 | Fact | Where | In the formalization |
 | --- | --- | --- |
 | The strong law of large numbers | (9), Theorem 1, Remark 1: the sample score of each quartet tree converges | `ProbabilityTheory.strong_law_ae_real`, in [`Wastral.consistent_of_gap`](../../Wastral/Support/Consistency.lean#L174) |
-| Kingman's coalescent: with `i` lineages in a population the waiting time to the next coalescence is exponential with rate `C(i, 2)`, and the pair that coalesces is uniform and independent of it (equation (10)) | Propositions 2-3, the densities of the supplement; Remark 1 on `n` taxa | the construction itself ([`Wastral.sourcesLaw`](../../Wastral/Length/Coalescent.lean#L687) on four taxa, [`Wastral.mscSourcesLaw`](../../Wastral/Length/MSCTimes/Sources.lean#L58) on any number), with the laws proved: [`Wastral.sourcesLaw_clock`](../../Wastral/Length/Coalescent.lean#L833), [`Wastral.sourcesLaw_pick3`](../../Wastral/Length/Coalescent.lean#L843), [`Wastral.sourcesLaw_pick4`](../../Wastral/Length/Coalescent.lean#L853), [`Wastral.indepFun_clocks_picks`](../../Wastral/Length/Coalescent.lean#L864), [`Wastral.mscSourcesLaw_clock`](../../Wastral/Length/MSCTimes/Sources.lean#L106), [`Wastral.mscSourcesLaw_pair`](../../Wastral/Length/MSCTimes/Sources.lean#L119) |
-| The marginalization of the multispecies coalescent with coalescence times: the gene tree restricted to four taxa follows the coalescent on the induced species tree (`msc-times:marginal`) | Remark 1 for wASTRAL-bl on `n` taxa, which applies the four-taxon analysis to every quartet | [`Wastral.marginal_quartet`](../../Wastral/Length/MSCTimes/Marginal.lean#L45), by the consistency of Kingman's coalescent under sampling, population by population (Section 7) |
+| Kingman's coalescent: with `i` lineages in a population the waiting time to the next coalescence is exponential with rate `C(i, 2)`, and the pair that coalesces is uniform and independent of it (equation (10)) | Propositions 2-3, the densities of the supplement; Remark 1 on `n` taxa | the construction itself ([`Wastral.sourcesLaw`](../../Wastral/Length/Coalescent.lean#L391) on four taxa, [`Phylogenetics.mscSourcesLaw`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Defs.lean#L81) of lean4-phylogenetics on any number), with the laws proved: [`Wastral.sourcesLaw_clock`](../../Wastral/Length/Coalescent.lean#L537), [`Wastral.sourcesLaw_pick3`](../../Wastral/Length/Coalescent.lean#L547), [`Wastral.sourcesLaw_pick4`](../../Wastral/Length/Coalescent.lean#L557), [`Wastral.indepFun_clocks_picks`](../../Wastral/Length/Coalescent.lean#L568), [`Phylogenetics.mscSourcesLaw_clock`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Defs.lean#L129), [`Phylogenetics.mscSourcesLaw_pair`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Defs.lean#L142) |
+| The marginalization of the multispecies coalescent with coalescence times: the gene tree restricted to four taxa follows the coalescent on the induced species tree (`msc-times:marginal`) | Remark 1 for wASTRAL-bl on `n` taxa, which applies the four-taxon analysis to every quartet | [`Wastral.marginal_quartet`](../../Wastral/Length/MSCTimes/Marginal.lean#L50), by the consistency of Kingman's coalescent under sampling, population by population (Section 7) |
 | Jensen's inequality for `e^{-y}` | Proposition 3 (supp. pp. 37, 40) | [`ProbabilityTheory.exp_neg_integral_le`](../../Wastral/Basic/Probability/Moments/ExpNeg.lean#L62) |
 | Chebyshev's inequality and the comonotone (Fréchet) bound on a joint distribution function | Proposition 3 (supp. p. 38) | not used: Section 7 |
 | The moments of the Beta(1/2, 1/2) law | Figure 1c-d (`fig1:beta`) | [`Wastral/Basic/Probability/Distributions/Beta.lean`](../../Wastral/Basic/Probability/Distributions/Beta.lean) |
@@ -82,7 +82,7 @@ None.
 | --- | --- | --- |
 | Degnan (2013) | Common Notations, Tables 1-2, Theorem 2 | correct |
 | Berry–Esseen | Theorem 2 | applied correctly to i.i.d. bounded variables; the standardized mean (15) to which it is applied has a wrong sign and a constant that matches neither Proposition 2 nor Proposition 3 (E9) |
-| The dynamic program of ASTRAL-II (Mirarab and Warnow 2015) | Theorem 3: OptimalTreeDP is "similar" to it | correct, with the gap E10: the search space of this dynamic program is the trees whose node tripartitions are in the table, which the proof does not relate to the placements; the formalization proves the correctness of this dynamic program ([`Wastral.optimalTreeDP_spec`](../../Wastral/Algorithm/DP.lean#L376), `dp:correct`) |
+| The dynamic program of ASTRAL-II (Mirarab and Warnow 2015) | Theorem 3: OptimalTreeDP is "similar" to it | correct, with the gap E10: the search space of this dynamic program is the trees whose node tripartitions are in the table, which the proof does not relate to the placements; the formalization proves the correctness of this dynamic program ([`Wastral.optimalTreeDP_spec`](../../Wastral/Algorithm/DP.lean#L377), `dp:correct`) |
 | NP-hardness of MQSST | Discussion | correct: with the weights (2) and complete gene trees, wASTRAL's score is ASTRAL's ([`Wastral.score_unweighted_eq_astral`](../../Wastral/Algorithm/Hardness.lean#L61)), so the weighted problem contains MQSST |
 
 Shekhar et al. (2017; IEEE/ACM TCBB 15(5), 2018) is cited for the regime `k = Θ(f^{-2})` of Theorem 2 and Sayyari and Mirarab
@@ -203,9 +203,9 @@ sign and with the constant `sqrt((3 + 16λ + 16λ²)/(3 + 16λ + 15λ²)) sqrt(3
 proof of Proposition 3, which matches neither Proposition 2's statement nor its proof; p. 43 then
 uses the constant of Proposition 2's proof, and (19) the printed constant of Proposition 3. Under
 the printed hypotheses of Proposition 3 the theorem is false: in the counterexample of E8 the
-inequality is reversed, strictly, for all small `f` ([`Wastral.theorem2_printed_false`](../../Wastral/Length/Theorem2.lean#L683)). The theorem
-holds, for `f` small enough, under the naive model ([`Wastral.theorem2_naive`](../../Wastral/Length/Theorem2.lean#L553)) and under the
-variable-rate model with the `ε` of the proof of Proposition 3 ([`Wastral.theorem2_variable`](../../Wastral/Length/Theorem2.lean#L639)), with
+inequality is reversed, strictly, for all small `f` ([`Wastral.theorem2_printed_false`](../../Wastral/Length/Theorem2.lean#L684)). The theorem
+holds, for `f` small enough, under the naive model ([`Wastral.theorem2_naive`](../../Wastral/Length/Theorem2.lean#L554)) and under the
+variable-rate model with the `ε` of the proof of Proposition 3 ([`Wastral.theorem2_variable`](../../Wastral/Length/Theorem2.lean#L640)), with
 the corrected constant of E7 and the corrected `ε` of E8. For `λ = 0` the length weights are the
 unweighted ones and the two probabilities are equal.
 
@@ -216,14 +216,14 @@ Warnow (2015), returns the placement of the new species with the largest score. 
 searches every rooted binary tree whose node tripartitions are all in the table, and the proof does
 not show that these trees are placements. They are: the table of `Place` forces each node to be a
 node `L_w` of the backbone or `L_w ∪ {i}`, with prescribed children
-([`Wastral.isTableTree_iff_mem_placements`](../../Wastral/Algorithm/Place.lean#L1442)). Theorem 3 holds as stated, with E11.
+([`Wastral.isTableTree_iff_mem_placements`](../../Wastral/Algorithm/Place.lean#L1428)). Theorem 3 holds as stated, with E11.
 
 ### E11. Every species must be in some gene tree (Propositions 4-6, Theorem 3, Corollary 1)
 
 Proposition 5 says that after `ColorLeafSet` the table entry `W[T]` is the total weight of `T`. The
 entry is assigned at line 11 of Algorithm S1, inside the loop over the species of `L*` that a gene
 tree has; when the species of a side of `T` are in no gene tree, `W[T]` is never assigned, and the
-dynamic program then has no tree to return ([`Wastral.placeState_dpScore_eq_bot`](../../Wastral/Algorithm/Place.lean#L1527)). Propositions 4-6,
+dynamic program then has no tree to return ([`Wastral.placeState_dpScore_eq_bot`](../../Wastral/Algorithm/Place.lean#L1513)). Propositions 4-6,
 Theorem 3 and Corollary 1 hold when every species is a leaf of some gene tree, a hypothesis of the
 formal statements. Under condition (6) on at least four species this holds.
 
@@ -324,15 +324,15 @@ changes is necessary. The proof of Theorem 1 does not use the necessity, and The
 ## 6. How the formalization reads the paper
 
 - **Gene trees.** A gene tree is a rooted binary tree with distinct leaf labels (the root library's
-  [`Phylogenetics.GeneTree`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/Tree/GeneTree/Basic.lean#L29)), with lengths and supports on its clusters ([`Wastral.GeneTreeData`](../../Wastral/Score/Defs.lean#L66)). Its
+  [`Phylogenetics.GeneTree`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/Tree/GeneTree/Basic.lean#L29)), with lengths and supports on its clusters ([`Wastral.GeneTreeData`](../../Wastral/Score/Defs.lean#L66)). Its
   unrooted tree suppresses the root; the two edges at the root form one edge, with the sum of their
   lengths and the support of the edge that carries one. The weights (2)-(5) depend only on the
   unrooted tree ([`Wastral/Score/Bridge.lean`](../../Wastral/Score/Bridge.lean)). A gene tree may miss species (`L_G ⊆ L_S`); its
   weight of a quartet with a species outside `L_G` is `0`.
-- **Species trees** are unrooted binary trees, as families of splits ([`Phylogenetics.IsBinaryTree`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/Tree/Defs.lean#L54));
+- **Species trees** are unrooted binary trees, as families of splits ([`Phylogenetics.IsBinaryTree`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/Tree/Defs.lean#L57));
   the algorithms build rooted binary trees as families of clusters.
 - **The weights** are functions `QuartetTree X → ℝ`; the score (1) is the sum over the gene trees of
-  [`Phylogenetics.quartetSupport`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/Tree/Defs.lean#L88). Equations (2)-(4) are the hybrid weight (5) of a gene tree with
+  [`Phylogenetics.quartetSupport`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/Tree/Defs.lean#L100). Equations (2)-(4) are the hybrid weight (5) of a gene tree with
   all lengths set to `0`, or all supports to `1`, or both (`hybrid:special`).
 - **Lemma 1** holds for every `θ` in its unweighted part; for `θ ∈ [0, 1]` its proof is the
   paper's, through Table 2, and outside `[0, 1]`, where Table 2 does not apply, the gap is affine in
@@ -357,9 +357,9 @@ changes is necessary. The proof of Theorem 1 does not use the necessity, and The
 - **The coalescent with coalescence times** is built on each of the two rooted shapes of a quartet
   species tree (caterpillar and balanced) from independent sources: for each population and each
   number of lineages an exponential clock of the right rate and a uniform choice of the pair
-  ([`Wastral.QuartetSpeciesTree.geneTree`](../../Wastral/Length/Coalescent.lean#L1016), [`Wastral.sourcesLaw`](../../Wastral/Length/Coalescent.lean#L687)). Its quartet probabilities are those
-  of the multispecies coalescent ([`Wastral.QuartetSpeciesTree.prob_displays_abcd`](../../Wastral/Length/Coalescent.lean#L1861)), and its gene tree
-  topology has the law of the collection's coalescent ([`Wastral.QuartetSpeciesTree.geneTree_rootedDist`](../../Wastral/Length/Coalescent.lean#L1834)).
+  ([`Wastral.QuartetSpeciesTree.geneTree`](../../Wastral/Length/Coalescent.lean#L720), [`Wastral.sourcesLaw`](../../Wastral/Length/Coalescent.lean#L391)). Its quartet probabilities are those
+  of the multispecies coalescent ([`Wastral.QuartetSpeciesTree.prob_displays_abcd`](../../Wastral/Length/Coalescent.lean#L1565)), and its gene tree
+  topology has the law of the collection's coalescent ([`Wastral.QuartetSpeciesTree.geneTree_rootedDist`](../../Wastral/Length/Coalescent.lean#L1538)).
 - **The variable-rate model** takes a rate field on the gene tree, constant on the segments of
   each branch, with mean `λ` and variance at most `ε²` on each segment and any joint law, independent
   of the coalescent ([`Wastral.IsRateLaw`](../../Wastral/Length/Model.lean#L198)); the SU length of a path is the integral of the rates along
@@ -378,17 +378,18 @@ changes is necessary. The proof of Theorem 1 does not use the necessity, and The
   every quartet. For the length weights they hold on any number of taxa too
   ([`Wastral.remark1_mscNaive`](../../Wastral/Length/MSCTimes/Remark1.lean#L134), [`Wastral.remark2_mscNaive`](../../Wastral/Length/MSCTimes/Remark1.lean#L156), [`Wastral.remark1_mscVariable`](../../Wastral/Length/MSCTimes/Remark1.lean#L204),
   [`Wastral.remark2_mscVariable`](../../Wastral/Length/MSCTimes/Remark1.lean#L226)), under the multispecies coalescent with coalescence times on a
-  binary species tree (the root library's [`Phylogenetics.SpeciesTree`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/Hierarchy/SpeciesTree.lean#L57), whose pendant branches have
-  positive length). The coalescent is built population by population from independent sources, as
-  on four taxa ([`Wastral.mscGeneTree`](../../Wastral/Length/MSCTimes/GeneTree.lean#L64), [`Wastral.mscSourcesLaw`](../../Wastral/Length/MSCTimes/Sources.lean#L58)); restricted to a quartet, the timed
-  gene tree has the law of the four-taxon construction on the induced quartet species tree
-  ([`Wastral.marginal_quartet`](../../Wastral/Length/MSCTimes/Marginal.lean#L45), label `msc-times:marginal`), so each quartet's expected gap is the
+  binary species tree (the root library's [`Phylogenetics.SpeciesTree`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/Hierarchy/SpeciesTree.lean#L57), whose pendant branches have
+  positive length), that of lean4-phylogenetics, built population by population from independent
+  sources as on four taxa ([`Phylogenetics.mscGeneTree`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Defs.lean#L304), [`Phylogenetics.mscSourcesLaw`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Defs.lean#L81)); restricted
+  to a quartet, the timed gene tree has the law of the four-taxon construction on the induced quartet species tree
+  ([`Wastral.marginal_quartet`](../../Wastral/Length/MSCTimes/Marginal.lean#L50), label `msc-times:marginal`), so each quartet's expected gap is the
   four-taxon one. The variable-rate model on `n` taxa takes multipliers on the segments of the
   species tree's branches, as the paper defines it; a quartet's rates are those along its paths
   ([`Wastral.IsMSCRateLaw.inducedRate`](../../Wastral/Length/MSCTimes/VariableLaw.lean#L154)). The four-taxon versions ([`Wastral.remark1_naive`](../../Wastral/Length/Remark1.lean#L156),
   [`Wastral.remark1_variable`](../../Wastral/Length/Remark1.lean#L202), and the Remark 2 versions) are the case `n = 4`, with zero-length
-  pendant branches allowed. The topology law of the `n`-taxon construction is not compared with the
-  root library's `rootedDist`; on four taxa it is ([`Wastral.QuartetSpeciesTree.geneTree_rootedDist`](../../Wastral/Length/Coalescent.lean#L1834)).
+  pendant branches allowed. The topology law of the `n`-taxon construction is the root library's
+  `rootedDist` ([`Phylogenetics.SpeciesTree.map_clusters_mscGeneTree`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Topology.lean#L308)), and that of the four-taxon
+  one is too ([`Wastral.QuartetSpeciesTree.geneTree_rootedDist`](../../Wastral/Length/Coalescent.lean#L1538)).
 - **localPP** is the formula of Sayyari and Mirarab (2016) with the counts of equation (8), the
   regularized incomplete beta function defined by its integral ([`Wastral.incBetaReg`](../../Wastral/BranchSupport/Defs.lean#L785)).
 
@@ -397,7 +398,7 @@ changes is necessary. The proof of Theorem 1 does not use the necessity, and The
 | Result | The paper's argument | The formalization's | Why it is necessary | E-item |
 | --- | --- | --- | --- | --- |
 | Proposition 3 ([`Wastral.prop3`](../../Wastral/Length/Proposition3.lean#L613)) | the variance of `X_G` bounded through (12) and (14), comonotone quantiles, Chebyshev's inequality at a constant `t₀`, and algebra (supp. pp. 38-42) | the mean as in the paper (Jensen's inequality); the variance by `Var_var ≤ Var_naive + ε²/λ²`, from `E[e^{-Y}] ≤ e^{-μ} + v/μ²` for `Y ≥ 0` | the paper's last steps are wrong, and its variance bound does not reach the stated constant at any `λ > 0` | E8 |
-| Theorem 2 for `λ = 0` ([`Wastral.theorem2_naive`](../../Wastral/Length/Theorem2.lean#L553), [`Wastral.theorem2_variable`](../../Wastral/Length/Theorem2.lean#L639)) | the standardized means of the weighted and unweighted gaps differ by a constant factor, and Berry–Esseen turns this into a gap of `Θ(1)` between the probabilities | for `λ = 0` the length weights are the unweighted ones (under the variable-rate model the rates vanish almost surely), so the two probabilities are equal | at `λ = 0` the two standardized means coincide and the paper's argument gives no inequality | E9 |
+| Theorem 2 for `λ = 0` ([`Wastral.theorem2_naive`](../../Wastral/Length/Theorem2.lean#L554), [`Wastral.theorem2_variable`](../../Wastral/Length/Theorem2.lean#L640)) | the standardized means of the weighted and unweighted gaps differ by a constant factor, and Berry–Esseen turns this into a gap of `Θ(1)` between the probabilities | for `λ = 0` the length weights are the unweighted ones (under the variable-rate model the rates vanish almost surely), so the two probabilities are equal | at `λ = 0` the two standardized means coincide and the paper's argument gives no inequality | E9 |
 
 The variance bound replaces the paper's whole variance argument: the formal proof does not go
 through (12) and (14), but bounds the second moment of `X_G` directly (`X_G² = w(ab|cd)² + w(ac|bd)²`,
@@ -442,7 +443,7 @@ weight in Remarks 1 and 2, and the assumptions of Theorem 2, rather than its con
 Remark 1; the tree that `Place` returns, from the dynamic program and its search space, in
 Proposition 4; and the merge of line 21 (`dac:merge`) and `C_∅ = ∅` in Theorem 6.
 
-The marginalization of the coalescent with coalescence times ([`Wastral.marginal_quartet`](../../Wastral/Length/MSCTimes/Marginal.lean#L45)), which
+The marginalization of the coalescent with coalescence times ([`Wastral.marginal_quartet`](../../Wastral/Length/MSCTimes/Marginal.lean#L50)), which
 Remark 1 uses on `n` taxa without stating it, is proved population by population: in one
 population, the events among the lineages ancestral to the quartet follow Kingman's coalescent on
 those lineages, by induction on the number of lineages, with the first event after an `Exp(C(i, 2))`
@@ -458,7 +459,7 @@ These claims have no proof in the paper, and the formalization proves them by ar
   ([`Wastral.placeSpecies_agrees`](../../Wastral/Algorithm/NaivePlacement.lean#L924));
 - `length:shorter` (gene trees that match the species tree have shorter terminal branches on
   average), by the derivative at `0` of the Laplace transform of the cherry lengths
-  ([`Wastral.length_shorter`](../../Wastral/Length/Moments.lean#L2203));
+  ([`Wastral.length_shorter`](../../Wastral/Length/Moments.lean#L2217));
 - the localPP claim of the Discussion, where it holds (E3). With `t = σ(u) = e^u/(e^u + 2)`, the
   weight `h` of a count `c x` among `c s` is `(2/3)^{cs}` times `Φ(x, c) = ∫₀^∞ e^{c G_x(u) + P(u)} du`,
   with `G_x(u) = x u - s log((e^u + 2)/3)` concave and `P` the log-density of the prior; it suffices
@@ -478,9 +479,9 @@ does every declaration of the library; [`scripts/Audit.lean`](../../scripts/Audi
 <!-- generated: lake env lean scripts/Audit.lean -->
 | Result | Lean | Results from prior work used |
 | --- | --- | --- |
-| msc-quartet: prob_displays_abcd | [`Wastral.QuartetSpeciesTree.prob_displays_abcd`](../../Wastral/Length/Coalescent.lean#L1861) | none |
-| msc-quartet: prob_displays_acbd | [`Wastral.QuartetSpeciesTree.prob_displays_acbd`](../../Wastral/Length/Coalescent.lean#L1893) | none |
-| msc-quartet: prob_displays_adbc | [`Wastral.QuartetSpeciesTree.prob_displays_adbc`](../../Wastral/Length/Coalescent.lean#L1925) | none |
+| msc-quartet: prob_displays_abcd | [`Wastral.QuartetSpeciesTree.prob_displays_abcd`](../../Wastral/Length/Coalescent.lean#L1565) | none |
+| msc-quartet: prob_displays_acbd | [`Wastral.QuartetSpeciesTree.prob_displays_acbd`](../../Wastral/Length/Coalescent.lean#L1597) | none |
+| msc-quartet: prob_displays_adbc | [`Wastral.QuartetSpeciesTree.prob_displays_adbc`](../../Wastral/Length/Coalescent.lean#L1629) | none |
 | msc-quartet: mscProb_eq_displayCF | [`Wastral.mscProb_eq_displayCF`](../../Wastral/Support/Model.lean#L130) | [`External.Degnan2013.displayCF_matching`](../../Wastral/External/Degnan2013/FourTaxa.lean#L40), [`External.Degnan2013.displayCF_other`](../../Wastral/External/Degnan2013/FourTaxa.lean#L52) |
 | intro:quartets: card_quartets | [`Wastral.card_quartets`](../../Wastral/Score/Quartets.lean#L23) | none |
 | hybrid:special: weightHybrid_withLengthZero | [`Wastral.GeneTreeData.weightHybrid_withLengthZero`](../../Wastral/Score/Bridge.lean#L482) | none |
@@ -521,28 +522,28 @@ does every declaration of the library; [`scripts/Audit.lean`](../../scripts/Audi
 | fig1:beta: fig1_beta | [`Wastral.fig1_beta`](../../Wastral/Support/Figure1.lean#L151) | none |
 | fig1:band: fig1_band | [`Wastral.fig1_band`](../../Wastral/Support/Figure1.lean#L415) | none |
 | fig1:band: fig1_band_length | [`Wastral.fig1_band_length`](../../Wastral/Support/Figure1.lean#L532) | none |
-| eq:10: sourcesLaw_clock | [`Wastral.sourcesLaw_clock`](../../Wastral/Length/Coalescent.lean#L833) | none |
-| eq:10: sourcesLaw_pick3 | [`Wastral.sourcesLaw_pick3`](../../Wastral/Length/Coalescent.lean#L843) | none |
-| eq:10: sourcesLaw_pick4 | [`Wastral.sourcesLaw_pick4`](../../Wastral/Length/Coalescent.lean#L853) | none |
-| eq:10: indepFun_clocks_picks | [`Wastral.indepFun_clocks_picks`](../../Wastral/Length/Coalescent.lean#L864) | none |
-| eq:10: geneTree_rootedDist | [`Wastral.QuartetSpeciesTree.geneTree_rootedDist`](../../Wastral/Length/Coalescent.lean#L1834) | none |
-| supp:fX: supp_fX_caterpillar | [`Wastral.supp_fX_caterpillar`](../../Wastral/Length/Moments.lean#L444) | none |
-| supp:fX: supp_fX_balanced_shallow | [`Wastral.supp_fX_balanced_shallow`](../../Wastral/Length/Moments.lean#L465) | none |
-| supp:fX: supp_fX_balanced_deep | [`Wastral.supp_fX_balanced_deep`](../../Wastral/Length/Moments.lean#L537) | none |
-| supp:sym: supp_sym_caterpillar | [`Wastral.supp_sym_caterpillar`](../../Wastral/Length/Moments.lean#L635) | none |
-| supp:sym: supp_sym_balanced | [`Wastral.supp_sym_balanced`](../../Wastral/Length/Moments.lean#L683) | none |
+| eq:10: sourcesLaw_clock | [`Wastral.sourcesLaw_clock`](../../Wastral/Length/Coalescent.lean#L537) | none |
+| eq:10: sourcesLaw_pick3 | [`Wastral.sourcesLaw_pick3`](../../Wastral/Length/Coalescent.lean#L547) | none |
+| eq:10: sourcesLaw_pick4 | [`Wastral.sourcesLaw_pick4`](../../Wastral/Length/Coalescent.lean#L557) | none |
+| eq:10: indepFun_clocks_picks | [`Wastral.indepFun_clocks_picks`](../../Wastral/Length/Coalescent.lean#L568) | none |
+| eq:10: geneTree_rootedDist | [`Wastral.QuartetSpeciesTree.geneTree_rootedDist`](../../Wastral/Length/Coalescent.lean#L1538) | none |
+| supp:fX: supp_fX_caterpillar | [`Wastral.supp_fX_caterpillar`](../../Wastral/Length/Moments.lean#L445) | none |
+| supp:fX: supp_fX_balanced_shallow | [`Wastral.supp_fX_balanced_shallow`](../../Wastral/Length/Moments.lean#L466) | none |
+| supp:fX: supp_fX_balanced_deep | [`Wastral.supp_fX_balanced_deep`](../../Wastral/Length/Moments.lean#L539) | none |
+| supp:sym: supp_sym_caterpillar | [`Wastral.supp_sym_caterpillar`](../../Wastral/Length/Moments.lean#L637) | none |
+| supp:sym: supp_sym_balanced | [`Wastral.supp_sym_balanced`](../../Wastral/Length/Moments.lean#L685) | none |
 | supp:sym: supp_sym_variable_caterpillar | [`Wastral.supp_sym_variable_caterpillar`](../../Wastral/Length/Proposition3.lean#L153) | none |
 | supp:sym: supp_sym_variable_balanced | [`Wastral.supp_sym_variable_balanced`](../../Wastral/Length/Proposition3.lean#L204) | none |
-| eq:11: eq11 | [`Wastral.eq11`](../../Wastral/Length/Moments.lean#L781) | none |
+| eq:11: eq11 | [`Wastral.eq11`](../../Wastral/Length/Moments.lean#L783) | none |
 | eq:11: eq11_eq12_variable | [`Wastral.eq11_eq12_variable`](../../Wastral/Length/Proposition3.lean#L237) | none |
-| eq:12: eq12 | [`Wastral.eq12`](../../Wastral/Length/Moments.lean#L792) | none |
-| eq:13: eq13 | [`Wastral.eq13`](../../Wastral/Length/Moments.lean#L805) | none |
+| eq:12: eq12 | [`Wastral.eq12`](../../Wastral/Length/Moments.lean#L794) | none |
+| eq:13: eq13 | [`Wastral.eq13`](../../Wastral/Length/Moments.lean#L807) | none |
 | eq:13: eq13_eq14_variable | [`Wastral.eq13_eq14_variable`](../../Wastral/Length/Proposition3.lean#L286) | none |
-| eq:14: eq14 | [`Wastral.eq14`](../../Wastral/Length/Moments.lean#L816) | none |
-| supp:prop2:integrals: integrals_caterpillar | [`Wastral.integrals_caterpillar`](../../Wastral/Length/Moments.lean#L1039) | none |
-| supp:prop2:integrals: integrals_balanced | [`Wastral.integrals_balanced`](../../Wastral/Length/Moments.lean#L1360) | none |
-| prop:2: naive_mean | [`Wastral.naive_mean`](../../Wastral/Length/Moments.lean#L1617) | none |
-| prop:2: naive_second_moment | [`Wastral.naive_second_moment`](../../Wastral/Length/Moments.lean#L1635) | none |
+| eq:14: eq14 | [`Wastral.eq14`](../../Wastral/Length/Moments.lean#L818) | none |
+| supp:prop2:integrals: integrals_caterpillar | [`Wastral.integrals_caterpillar`](../../Wastral/Length/Moments.lean#L1041) | none |
+| supp:prop2:integrals: integrals_balanced | [`Wastral.integrals_balanced`](../../Wastral/Length/Moments.lean#L1362) | none |
+| prop:2: naive_mean | [`Wastral.naive_mean`](../../Wastral/Length/Moments.lean#L1620) | none |
+| prop:2: naive_second_moment | [`Wastral.naive_second_moment`](../../Wastral/Length/Moments.lean#L1638) | none |
 | prop:2: prop2 | [`Wastral.prop2`](../../Wastral/Length/Proposition2.lean#L199) | none |
 | prop:2: prop2_printed_false | [`Wastral.prop2_printed_false`](../../Wastral/Length/Proposition2.lean#L252) | none |
 | prop:3: prop3 | [`Wastral.prop3`](../../Wastral/Length/Proposition3.lean#L613) | none |
@@ -550,16 +551,16 @@ does every declaration of the library; [`scripts/Audit.lean`](../../scripts/Audi
 | prop:3: prop3_segment | [`Wastral.prop3_segment`](../../Wastral/Length/Proposition3.lean#L753) | none |
 | prop:3: prop3_printed_false | [`Wastral.prop3_printed_false`](../../Wastral/Length/Proposition3.lean#L1025) | none |
 | prop:3: prop3_counterexample | [`Wastral.prop3_counterexample`](../../Wastral/Length/Proposition3.lean#L882) | none |
-| thm2:Y: topoY_mean | [`Wastral.topoY_mean`](../../Wastral/Length/Moments.lean#L1954) | none |
-| thm2:Y: topoY_variance | [`Wastral.topoY_variance`](../../Wastral/Length/Moments.lean#L1963) | none |
-| thm2:Y: topoY_standardizedMean | [`Wastral.topoY_standardizedMean`](../../Wastral/Length/Moments.lean#L2050) | none |
-| thm:2: theorem2_naive_gap | [`Wastral.theorem2_naive_gap`](../../Wastral/Length/Theorem2.lean#L494) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
-| thm:2: theorem2_naive | [`Wastral.theorem2_naive`](../../Wastral/Length/Theorem2.lean#L553) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
-| thm:2: theorem2_variable_gap | [`Wastral.theorem2_variable_gap`](../../Wastral/Length/Theorem2.lean#L573) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
-| thm:2: theorem2_variable | [`Wastral.theorem2_variable`](../../Wastral/Length/Theorem2.lean#L639) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
-| thm:2: theorem2_segment | [`Wastral.theorem2_segment`](../../Wastral/Length/Theorem2.lean#L663) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
-| thm:2: theorem2_printed_false | [`Wastral.theorem2_printed_false`](../../Wastral/Length/Theorem2.lean#L683) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
-| length:shorter: length_shorter | [`Wastral.length_shorter`](../../Wastral/Length/Moments.lean#L2203) | none |
+| thm2:Y: topoY_mean | [`Wastral.topoY_mean`](../../Wastral/Length/Moments.lean#L1962) | none |
+| thm2:Y: topoY_variance | [`Wastral.topoY_variance`](../../Wastral/Length/Moments.lean#L1971) | none |
+| thm2:Y: topoY_standardizedMean | [`Wastral.topoY_standardizedMean`](../../Wastral/Length/Moments.lean#L2058) | none |
+| thm:2: theorem2_naive_gap | [`Wastral.theorem2_naive_gap`](../../Wastral/Length/Theorem2.lean#L495) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
+| thm:2: theorem2_naive | [`Wastral.theorem2_naive`](../../Wastral/Length/Theorem2.lean#L554) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
+| thm:2: theorem2_variable_gap | [`Wastral.theorem2_variable_gap`](../../Wastral/Length/Theorem2.lean#L574) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
+| thm:2: theorem2_variable | [`Wastral.theorem2_variable`](../../Wastral/Length/Theorem2.lean#L640) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
+| thm:2: theorem2_segment | [`Wastral.theorem2_segment`](../../Wastral/Length/Theorem2.lean#L664) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
+| thm:2: theorem2_printed_false | [`Wastral.theorem2_printed_false`](../../Wastral/Length/Theorem2.lean#L684) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
+| length:shorter: length_shorter | [`Wastral.length_shorter`](../../Wastral/Length/Moments.lean#L2217) | none |
 | tab:S1: counterOne_leaf | [`Wastral.counterOne_leaf`](../../Wastral/Algorithm/Counters.lean#L1241) | none |
 | tab:S1: counterOne_node | [`Wastral.counterOne_node`](../../Wastral/Algorithm/Counters.lean#L1269) | none |
 | tab:S1: counterPlus_node_self | [`Wastral.counterPlus_node_self`](../../Wastral/Algorithm/Counters.lean#L1286) | none |
@@ -571,17 +572,17 @@ does every declaration of the library; [`scripts/Audit.lean`](../../scripts/Audi
 | tab:S1: counterFour_node | [`Wastral.counterFour_node`](../../Wastral/Algorithm/Counters.lean#L1438) | none |
 | tab:S1: counterQ_eq_sum_counterFour | [`Wastral.counterQ_eq_sum_counterFour`](../../Wastral/Algorithm/Counters.lean#L1489) | none |
 | supp:prop5: colorLeafSet_W_eq | [`Wastral.colorLeafSet_W_eq`](../../Wastral/Algorithm/Counters.lean#L2545) | none |
-| supp:prop5: placeState_W_eq | [`Wastral.placeState_W_eq`](../../Wastral/Algorithm/Place.lean#L1408) | none |
-| supp:prop6: placeState_W_isSome_of_mem_placements | [`Wastral.placeState_W_isSome_of_mem_placements`](../../Wastral/Algorithm/Place.lean#L1430) | none |
-| supp:prop6: isTableTree_of_mem_placements | [`Wastral.isTableTree_of_mem_placements`](../../Wastral/Algorithm/Place.lean#L1280) | none |
+| supp:prop5: placeState_W_eq | [`Wastral.placeState_W_eq`](../../Wastral/Algorithm/Place.lean#L1394) | none |
+| supp:prop6: placeState_W_isSome_of_mem_placements | [`Wastral.placeState_W_isSome_of_mem_placements`](../../Wastral/Algorithm/Place.lean#L1416) | none |
+| supp:prop6: isTableTree_of_mem_placements | [`Wastral.isTableTree_of_mem_placements`](../../Wastral/Algorithm/Place.lean#L1266) | none |
 | dp:correct: nodeTrace_spec | [`Wastral.AstralPro2.nodeTrace_spec`](../../Wastral/Algorithm/AstralPro2Bridge.lean#L572) | none |
 | dp:correct: dynamicProgram | [`Wastral.AstralPro2.dynamicProgram`](../../Wastral/Algorithm/AstralPro2Bridge.lean#L607) | none |
-| dp:correct: optimalTreeDP_spec | [`Wastral.optimalTreeDP_spec`](../../Wastral/Algorithm/DP.lean#L376) | none |
+| dp:correct: optimalTreeDP_spec | [`Wastral.optimalTreeDP_spec`](../../Wastral/Algorithm/DP.lean#L377) | none |
 | thm:3: theorem3 | [`Wastral.AstralPro2.theorem3`](../../Wastral/Algorithm/AstralPro2Bridge.lean#L589) | none |
-| thm:3: optimalTreeDP_optimal_of_placeEntries | [`Wastral.optimalTreeDP_optimal_of_placeEntries`](../../Wastral/Algorithm/Place.lean#L1461) | none |
-| thm:3: placeSpecies_optimal | [`Wastral.placeSpecies_optimal`](../../Wastral/Algorithm/Place.lean#L1503) | none |
-| thm:3: isTableTree_iff_mem_placements | [`Wastral.isTableTree_iff_mem_placements`](../../Wastral/Algorithm/Place.lean#L1442) | none |
-| thm:3: placeState_dpScore_eq_bot | [`Wastral.placeState_dpScore_eq_bot`](../../Wastral/Algorithm/Place.lean#L1527) | none |
+| thm:3: optimalTreeDP_optimal_of_placeEntries | [`Wastral.optimalTreeDP_optimal_of_placeEntries`](../../Wastral/Algorithm/Place.lean#L1447) | none |
+| thm:3: placeSpecies_optimal | [`Wastral.placeSpecies_optimal`](../../Wastral/Algorithm/Place.lean#L1489) | none |
+| thm:3: isTableTree_iff_mem_placements | [`Wastral.isTableTree_iff_mem_placements`](../../Wastral/Algorithm/Place.lean#L1428) | none |
+| thm:3: placeState_dpScore_eq_bot | [`Wastral.placeState_dpScore_eq_bot`](../../Wastral/Algorithm/Place.lean#L1513) | none |
 | supp:cor1: placeSpecies_agrees | [`Wastral.placeSpecies_agrees`](../../Wastral/Algorithm/NaivePlacement.lean#L924) | none |
 | thm:4: naivePlacement_agrees | [`Wastral.naivePlacement_agrees`](../../Wastral/Algorithm/NaivePlacement.lean#L1272) | none |
 | thm:4: naivePlacement_eq | [`Wastral.naivePlacement_eq`](../../Wastral/Algorithm/NaivePlacement.lean#L1316) | none |
@@ -984,7 +985,7 @@ search for wASTRAL in Lean, and web search). What exists for the results it uses
 
 - **This formalization** takes the four-taxon probabilities (Degnan 2013, as the paper cites them)
   from lean4-allman2011 through lean4-astral's reduction of a display probability on four taxa, and the
-  NP-hardness of MQSST from lean4-astral ([`Astral.mqsst_npHard`](https://github.com/formal-phylogenetics/lean4-astral/blob/7653289da44010a21c215befe2d715092b89b957/Astral/Approach/NPHard.lean#L375)). It builds Kingman's coalescent with
+  NP-hardness of MQSST from lean4-astral ([`Astral.mqsst_npHard`](https://github.com/formal-phylogenetics/lean4-astral/blob/d68d0b0231e9543312c152d9680689a1b6442fc6/Astral/Approach/NPHard.lean#L375)). It builds Kingman's coalescent with
   coalescence times on the two rooted four-taxon shapes ([`Wastral/Length/Coalescent.lean`](../../Wastral/Length/Coalescent.lean)). It proves
   the Berry–Esseen bound with constant `30` by Chen, Goldstein and Shao's Stein-method argument,
   adapted from ProbabilityApproximation (below) ([`Wastral/External/BerryEsseen/README.md`](../../Wastral/External/BerryEsseen/README.md)).
@@ -996,8 +997,8 @@ search for wASTRAL in Lean, and web search). What exists for the results it uses
   lean4-complexity on the CSLib frontier library.
 - **lean4-allman2011** ([formal-phylogenetics/lean4-allman2011](https://github.com/formal-phylogenetics/lean4-allman2011),
   published) describes itself as an unconditional formalization of Allman, Degnan, Rhodes 2011,
-  including the four-taxon formulas of Section 4.1 ([`Allman2011.fourTaxa_balanced`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/85e3e995b5e7a1407cc815a37c57e7d6ee4f8797/Allman2011/FourTaxa/Formulas.lean#L81),
-  [`Allman2011.fourTaxa_caterpillar`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/85e3e995b5e7a1407cc815a37c57e7d6ee4f8797/Allman2011/FourTaxa/Formulas.lean#L97), [`Allman2011.n4_unrootedDist_of_mem`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/85e3e995b5e7a1407cc815a37c57e7d6ee4f8797/Allman2011/Nonbinary/FourTaxa.lean#L186)). It rests on the root
+  including the four-taxon formulas of Section 4.1 ([`Allman2011.fourTaxa_balanced`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/23a7a2c97e4ed486efd8b64a05c6a9097352b8ef/Allman2011/FourTaxa/Formulas.lean#L81),
+  [`Allman2011.fourTaxa_caterpillar`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/23a7a2c97e4ed486efd8b64a05c6a9097352b8ef/Allman2011/FourTaxa/Formulas.lean#L97), [`Allman2011.n4_unrootedDist_of_mem`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/23a7a2c97e4ed486efd8b64a05c6a9097352b8ef/Allman2011/Nonbinary/FourTaxa.lean#L186)). It rests on the root
   library [lean4-phylogenetics](https://github.com/formal-phylogenetics/lean4-phylogenetics), whose
   README lists Kingman's coalescent on forests (jump chain, Tavaré's formula for the number of
   lineages), the multispecies coalescent with marginalization, and ASTRAL's dynamic program.
@@ -1082,15 +1083,24 @@ search for wASTRAL in Lean, and web search). What exists for the results it uses
 
 ### The formalization
 
-- **The multispecies coalescent with coalescence times** on any rooted binary species tree, and its
-  marginalization to quartets ([`Wastral/Length/MSCTimes/`](../../Wastral/Length/MSCTimes)), are general phylogenetics, for the root
-  library, which has the coalescent on topologies only; the consistency of CASTER (Zhang, Nielsen,
-  Mirarab 2025) is a statement about the same model. Two parts would complete it there: the comparison of its topology law with the root
-  library's `rootedDist` on `n` taxa, and pendant branches of length zero, which the root library's
-  species trees exclude. Kingman's coalescent restricted to a subset of lineages
-  ([`Wastral/Length/MSCTimes/Kingman.lean`](../../Wastral/Length/MSCTimes/Kingman.lean)) and the thinning of exponential laws
-  ([`Phylogenetics.ForMathlib.Probability.Distributions.Exponential`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/ForMathlib/Probability/Distributions/Exponential.lean), in lean4-phylogenetics) are the
-  reusable steps.
+- **The multispecies coalescent with coalescence times** on any rooted species tree, its topology
+  law and its marginalization along an embedding of taxa are in lean4-phylogenetics
+  (`Phylogenetics/Coalescent/Times/`, `Phylogenetics/MSC/Times/`, on the timed trees of
+  `Phylogenetics/Tree/GeneTree/Timed.lean`), with Kingman's coalescent restricted to a subset of
+  lineages ([`Phylogenetics.popLaw_map_restrictLineages_popRun`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/Coalescent/Times/Kingman.lean#L315)) and the thinning of exponential
+  laws ([`Phylogenetics.ForMathlib.Probability.Distributions.Exponential`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/ForMathlib/Probability/Distributions/Exponential.lean)). This repository keeps
+  the four-taxon construction, whose pendant branches may have length zero, which the root
+  library's species trees exclude, and the marginalization to quartets in its four-taxon terms
+  ([`Wastral.quartetForestLaw_eq`](../../Wastral/Length/MSCTimes/InducedForests.lean#L248), [`Wastral.marginal_quartet`](../../Wastral/Length/MSCTimes/Marginal.lean#L50)), proved by its own induction on the
+  clusters of the species tree from the root library's coalescent in one population. A bridge from
+  [`Wastral.QuartetSpeciesTree`](../../Wastral/Length/Coalescent.lean#L647) to the root library's `SpeciesTree (Fin 4)` would derive both from
+  [`Phylogenetics.restrictedForestLaw_eq`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Marginal.lean#L367) and
+  [`Phylogenetics.SpeciesTree.IsInducedAlong.identDistrib_profile`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Marginal.lean#L738), and pendant branches of length
+  zero in the root library would cover the four-taxon remarks too. The modules
+  [`Wastral/Length/TimedTree.lean`](../../Wastral/Length/TimedTree.lean) and `Sources.lean`, `GeneTree.lean`, `Population.lean`,
+  `Forest.lean`, `GoodForest.lean`, `Kingman.lean` and `Lineages.lean` of [`Wastral/Length/MSCTimes/`](../../Wastral/Length/MSCTimes)
+  are deprecated: each imports the modules of lean4-phylogenetics that hold its declarations, and
+  its theorems keep their names as deprecated aliases.
 - **[`Wastral/Basic/`](../../Wastral/Basic)** holds general mathematics, filed as Mathlib would file it:
   - the exponential law's integrals (`Probability/ExponentialIntegrals.lean`), the derivative of a
     Laplace transform (`Probability/LaplaceDerivative.lean`) and the bound on `E[e^{-Y}]`
@@ -1113,10 +1123,10 @@ search for wASTRAL in Lean, and web search). What exists for the results it uses
 
   The rest of the general mathematics that the formalization uses comes from the root library's
   `Phylogenetics/ForMathlib/`: the tails, memorylessness and thinning of exponential laws
-  ([`Phylogenetics.ForMathlib.Probability.Distributions.Exponential`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/ForMathlib/Probability/Distributions/Exponential.lean)), independence under product
-  measures ([`Phylogenetics.ForMathlib.Probability.Independence.Pi`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/ForMathlib/Probability/Independence/Pi.lean)), and the measurability of
+  ([`Phylogenetics.ForMathlib.Probability.Distributions.Exponential`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/ForMathlib/Probability/Distributions/Exponential.lean)), independence under product
+  measures ([`Phylogenetics.ForMathlib.Probability.Independence.Pi`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/ForMathlib/Probability/Independence/Pi.lean)), and the measurability of
   functions defined piecewise on countably many measurable pieces
-  ([`Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/10b63503e039bd264af3d7a6f9b680b67d77fb00/Phylogenetics/ForMathlib/MeasureTheory/CountablePiecewise.lean)).
+  ([`Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/ForMathlib/MeasureTheory/CountablePiecewise.lean)).
 - **[`Wastral/External/BerryEsseen/`](../../Wastral/External/BerryEsseen)** is the Berry–Esseen theorem with an explicit constant, for
   independent summands, from Stein's method. Mathlib has the central limit theorem but not its rate;
   this is the part of the project that other formalizations citing Berry and Esseen could reuse,

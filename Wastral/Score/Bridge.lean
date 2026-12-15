@@ -434,7 +434,7 @@ theorem anchorPath_eq_pathEdges (hG : G.tree.leaves.Nodup) {a b c d : X}
     {U V : Finset X} (hU : G.OnLeafPath U a b ∧ G.OnLeafPath U a c ∧ G.OnLeafPath U b c)
     (hV : G.OnLeafPath V b c ∧ G.OnLeafPath V b d ∧ G.OnLeafPath V c d) :
     G.anchorPath (quartetTree a b c d h) = G.pathEdges U V := by
-  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := ne_of_card_four h
+  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := Finset.ne_of_card_four h
   have hlam := clusters_nested_or_disjoint hG
   have hq : ({a, b, c, d} : Finset X) = {c, d, a, b} := by
     ext x
@@ -721,7 +721,7 @@ theorem sum_quartetWeight_eq_two_mul (w : QuartetTree X → ℝ) {P Q R : Finset
       2 * ∑ s, if IsSplitBy Q R P s then w s else 0 := by
   have hpp : ∀ p q r, ∑ d ∈ P.erase p, quartetWeight w p d q r =
       ∑ d ∈ P, quartetWeight w p d q r :=
-    fun p q r => sum_erase _ (dite_eq_right fun h => (ne_of_card_four h).1 rfl)
+    fun p q r => sum_erase _ (dite_eq_right fun h => (Finset.ne_of_card_four h).1 rfl)
   have hprod : ∑ p ∈ P, ∑ q ∈ Q, ∑ r ∈ R, ∑ d ∈ P, quartetWeight w p d q r =
       ∑ x ∈ P ×ˢ (Q ×ˢ (R ×ˢ P)), quartetWeight w x.1 x.2.2.2 x.2.1 x.2.2.1 := by
     simp only [sum_product]

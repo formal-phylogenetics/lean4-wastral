@@ -99,14 +99,14 @@ theorem variableWeight_eq {Ω' : Type*} (ρ : Ω' → RateField) (p : Sources ×
     (q : QuartetTree (Fin 4)) :
     (S.variableGeneTree ρ p).weightLength q =
       Real.exp (-(S.suGeneTree (ρ p.2) (S.geneTree p.1)).cherryLength q) *
-        (S.geneTree p.1).toGeneTreeData.delta q := rfl
+        (TimedTree.toGeneTreeData (S.geneTree p.1)).delta q := rfl
 
 /-- The length weight of the naive model: `e^{-λℓ} δ`, with `ℓ` the CU length of the cherry
 paths. -/
 theorem naiveWeight_eq (lam : ℝ) (ω : Sources) (q : QuartetTree (Fin 4)) :
     (S.naiveGeneTree lam ω).weightLength q =
-      Real.exp (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength q)) *
-        (S.geneTree ω).toGeneTreeData.delta q := by
+      Real.exp (-(lam * (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength q)) *
+        (TimedTree.toGeneTreeData (S.geneTree ω)).delta q := by
   unfold naiveGeneTree GeneTreeData.weightLength GeneTreeData.cherryLength
     GeneTreeData.pairLength GeneTreeData.scaleLength
   simp only [← Finset.mul_sum]
@@ -117,7 +117,7 @@ theorem ae_height_le_parentHeight (hS : S.IsValid) (q : QuartetTree (Fin 4)) :
     ∀ᵐ ω ∂sourcesLaw, ∀ x ∈ cherryEdges (S.geneTree ω) q,
       (S.geneTree ω).height x.2 ≤ (S.geneTree ω).parentHeight x.2 := by
   filter_upwards [(S.geneTree_isValid hS).2] with ω hω x hx
-  have hx2 : x.2 ∈ (S.geneTree ω).toGeneTreeData.edges := by
+  have hx2 : x.2 ∈ (TimedTree.toGeneTreeData (S.geneTree ω)).edges := by
     unfold cherryEdges at hx
     exact (Finset.mem_product.1 (Finset.mem_filter.1 hx).1).2
   have := hω.len_nonneg x.2 hx2
@@ -126,7 +126,7 @@ theorem ae_height_le_parentHeight (hS : S.IsValid) (q : QuartetTree (Fin 4)) :
 
 /-- The CU length of the cherry paths is almost surely nonnegative. -/
 theorem ae_cherryLength_nonneg (hS : S.IsValid) (q : QuartetTree (Fin 4)) :
-    ∀ᵐ ω ∂sourcesLaw, 0 ≤ (S.geneTree ω).toGeneTreeData.cherryLength q := by
+    ∀ᵐ ω ∂sourcesLaw, 0 ≤ (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength q := by
   filter_upwards [S.ae_height_le_parentHeight hS q] with ω hω
   rw [cherryLength_toGeneTreeData]
   exact Finset.sum_nonneg fun x hx => by linarith [hω x hx]
@@ -152,12 +152,13 @@ omit [IsProbabilityMeasure ν] in
 theorem ae_variableWeight_bounds (hS : S.IsValid) (hρ : IsRateLaw ν ρ lam ε)
     (q : QuartetTree (Fin 4)) :
     ∀ᵐ p ∂(sourcesLaw.prod ν), 0 ≤ (S.variableGeneTree ρ p).weightLength q ∧
-      (S.variableGeneTree ρ p).weightLength q ≤ (S.geneTree p.1).toGeneTreeData.delta q := by
+      (S.variableGeneTree ρ p).weightLength q ≤
+        (TimedTree.toGeneTreeData (S.geneTree p.1)).delta q := by
   filter_upwards [S.ae_suCherryLength_nonneg hS hρ q] with p hp
   rw [variableWeight_eq]
   have h1 : Real.exp (-(S.suGeneTree (ρ p.2) (S.geneTree p.1)).cherryLength q) ≤ 1 :=
     Real.exp_le_one_iff.2 (by linarith)
-  have h0 := delta_nonneg (S.geneTree p.1).toGeneTreeData q
+  have h0 := delta_nonneg (TimedTree.toGeneTreeData (S.geneTree p.1)) q
   have he := Real.exp_pos (-(S.suGeneTree (ρ p.2) (S.geneTree p.1)).cherryLength q)
   exact ⟨mul_nonneg he.le h0, by nlinarith⟩
 
@@ -170,7 +171,7 @@ theorem integrable_mul_variableWeight_pow (hS : S.IsValid) (hρ : IsRateLaw ν �
   refine Integrable.of_bound (C := 1) ((hF.comp measurable_fst).mul
     ((S.measurable_variableWeight q hρ.measurable).pow_const k)).aestronglyMeasurable ?_
   filter_upwards [S.ae_variableWeight_bounds hS hρ q] with p ⟨h0, h1⟩
-  have hd := delta_le_one (S.geneTree p.1).toGeneTreeData q
+  have hd := delta_le_one (TimedTree.toGeneTreeData (S.geneTree p.1)) q
   rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (hF0 _) (pow_nonneg h0 k))]
   calc F p.1 * (S.variableGeneTree ρ p).weightLength q ^ k ≤ 1 * 1 ^ k := by
         gcongr
@@ -187,18 +188,18 @@ theorem integrable_mul_naiveWeight_pow (hS : S.IsValid) (hlam : 0 ≤ lam)
     ((S.measurable_naiveWeight lam q).pow_const k)).aestronglyMeasurable ?_
   filter_upwards [S.ae_cherryLength_nonneg hS q] with ω hω
   rw [naiveWeight_eq]
-  have hd0 := delta_nonneg (S.geneTree ω).toGeneTreeData q
-  have hd1 := delta_le_one (S.geneTree ω).toGeneTreeData q
-  have he : Real.exp (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength q)) ≤ 1 :=
+  have hd0 := delta_nonneg (TimedTree.toGeneTreeData (S.geneTree ω)) q
+  have hd1 := delta_le_one (TimedTree.toGeneTreeData (S.geneTree ω)) q
+  have he : Real.exp (-(lam * (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength q)) ≤ 1 :=
     Real.exp_le_one_iff.2 (by nlinarith)
-  have hw0 : 0 ≤ Real.exp (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength q)) *
-      (S.geneTree ω).toGeneTreeData.delta q := mul_nonneg (Real.exp_pos _).le hd0
-  have hep := Real.exp_pos (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength q))
-  have hw1 : Real.exp (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength q)) *
-      (S.geneTree ω).toGeneTreeData.delta q ≤ 1 := by nlinarith
+  have hw0 : 0 ≤ Real.exp (-(lam * (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength q)) *
+      (TimedTree.toGeneTreeData (S.geneTree ω)).delta q := mul_nonneg (Real.exp_pos _).le hd0
+  have hep := Real.exp_pos (-(lam * (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength q))
+  have hw1 : Real.exp (-(lam * (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength q)) *
+      (TimedTree.toGeneTreeData (S.geneTree ω)).delta q ≤ 1 := by nlinarith
   rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (hF0 _) (pow_nonneg hw0 k))]
-  calc F ω * (Real.exp (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength q)) *
-        (S.geneTree ω).toGeneTreeData.delta q) ^ k ≤ 1 * 1 ^ k := by
+  calc F ω * (Real.exp (-(lam * (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength q)) *
+        (TimedTree.toGeneTreeData (S.geneTree ω)).delta q) ^ k ≤ 1 * 1 ^ k := by
         gcongr
         exact hF1 _
     _ = 1 := by simp
@@ -206,11 +207,11 @@ theorem integrable_mul_naiveWeight_pow (hS : S.IsValid) (hlam : 0 ≤ lam)
 /-- `F(ω) δ(ω)` is integrable for a measurable `F` with values in `[0, 1]`. -/
 theorem integrable_mul_delta (q : QuartetTree (Fin 4)) {F : Sources → ℝ} (hF : Measurable F)
     (hF0 : ∀ ω, 0 ≤ F ω) (hF1 : ∀ ω, F ω ≤ 1) :
-    Integrable (fun ω => F ω * (S.geneTree ω).toGeneTreeData.delta q) sourcesLaw := by
+    Integrable (fun ω => F ω * (TimedTree.toGeneTreeData (S.geneTree ω)).delta q) sourcesLaw := by
   refine Integrable.of_bound (C := 1) (hF.mul (S.measurable_delta q)).aestronglyMeasurable
     (Filter.Eventually.of_forall fun ω => ?_)
-  have hd0 := delta_nonneg (S.geneTree ω).toGeneTreeData q
-  have hd1 := delta_le_one (S.geneTree ω).toGeneTreeData q
+  have hd0 := delta_nonneg (TimedTree.toGeneTreeData (S.geneTree ω)) q
+  have hd1 := delta_le_one (TimedTree.toGeneTreeData (S.geneTree ω)) q
   rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (hF0 _) hd0)]
   nlinarith [hF0 ω, hF1 ω]
 
@@ -242,18 +243,19 @@ theorem integral_mul_variableWeight_le_delta (hS : S.IsValid) (hρ : IsRateLaw �
     (q : QuartetTree (Fin 4)) {F : Sources → ℝ} (hF : Measurable F) (hF0 : ∀ ω, 0 ≤ F ω)
     (hF1 : ∀ ω, F ω ≤ 1) :
     ∫ p, F p.1 * (S.variableGeneTree ρ p).weightLength q ∂(sourcesLaw.prod ν) ≤
-      ∫ ω, F ω * (S.geneTree ω).toGeneTreeData.delta q ∂sourcesLaw := by
+      ∫ ω, F ω * (TimedTree.toGeneTreeData (S.geneTree ω)).delta q ∂sourcesLaw := by
   have hint := S.integrable_mul_variableWeight_pow hS hρ q hF hF0 hF1 1
   simp only [pow_one] at hint
   have hd := S.integrable_mul_delta q hF hF0 hF1
-  have hd' : Integrable (fun p : Sources × Ω' => F p.1 * (S.geneTree p.1).toGeneTreeData.delta q)
+  have hd' : Integrable
+      (fun p : Sources × Ω' => F p.1 * (TimedTree.toGeneTreeData (S.geneTree p.1)).delta q)
       (sourcesLaw.prod ν) := hd.comp_fst ν
   calc ∫ p, F p.1 * (S.variableGeneTree ρ p).weightLength q ∂(sourcesLaw.prod ν)
-      ≤ ∫ p, F p.1 * (S.geneTree p.1).toGeneTreeData.delta q ∂(sourcesLaw.prod ν) := by
+      ≤ ∫ p, F p.1 * (TimedTree.toGeneTreeData (S.geneTree p.1)).delta q ∂(sourcesLaw.prod ν) := by
         refine integral_mono_ae hint hd' ?_
         filter_upwards [S.ae_variableWeight_bounds hS hρ q] with p hp
         exact mul_le_mul_of_nonneg_left hp.2 (hF0 _)
-    _ = ∫ ω, F ω * (S.geneTree ω).toGeneTreeData.delta q ∂sourcesLaw := by
+    _ = ∫ ω, F ω * (TimedTree.toGeneTreeData (S.geneTree ω)).delta q ∂sourcesLaw := by
         rw [integral_prod _ hd']
         simp
 
@@ -288,7 +290,8 @@ theorem integral_mul_variableWeight_sq_le (hS : S.IsValid) (hρ : IsRateLaw ν �
     (hF0 : ∀ ω, 0 ≤ F ω) (hF1 : ∀ ω, F ω ≤ 1) :
     ∫ p, F p.1 * (S.variableGeneTree ρ p).weightLength q ^ 2 ∂(sourcesLaw.prod ν) ≤
       ∫ ω, F ω * (S.naiveGeneTree lam ω).weightLength q ^ 2 ∂sourcesLaw +
-        ε ^ 2 / lam ^ 2 * ∫ ω, F ω * (S.geneTree ω).toGeneTreeData.delta q ∂sourcesLaw := by
+        ε ^ 2 / lam ^ 2 *
+          ∫ ω, F ω * (TimedTree.toGeneTreeData (S.geneTree ω)).delta q ∂sourcesLaw := by
   have hint := S.integrable_mul_variableWeight_pow hS hρ q hF hF0 hF1 2
   have hnaive := S.integrable_mul_naiveWeight_pow hS hlam.le q hF hF0 hF1 2
   have hd := S.integrable_mul_delta q hF hF0 hF1
@@ -303,7 +306,7 @@ theorem integral_mul_variableWeight_sq_le (hS : S.IsValid) (hρ : IsRateLaw ν �
   have hexp : ∀ x : ℝ, Real.exp (-x) ^ 2 = Real.exp (-(2 * x)) := by
     intro x; rw [← Real.exp_natCast_mul]; push_cast; ring_nf
   simp_rw [hexp]
-  have hd0 := delta_nonneg (S.geneTree ω).toGeneTreeData q
+  have hd0 := delta_nonneg (TimedTree.toGeneTreeData (S.geneTree ω)) q
   have := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right this hd0) (hF0 ω)
   calc _ ≤ _ := this
     _ = _ := by ring
@@ -313,14 +316,14 @@ omit [MeasurableSpace Ω'] [IsProbabilityMeasure ν] in
 theorem variableX_sq (hS : S.IsValid) (p : Sources × Ω') :
     S.variableX ρ p ^ 2 = (S.variableGeneTree ρ p).weightLength quartetABCD ^ 2 +
       (S.variableGeneTree ρ p).weightLength quartetACBD ^ 2 := by
-  have h := delta_mul_delta_eq_zero (S.geneTree p.1).toGeneTreeData
+  have h := delta_mul_delta_eq_zero (TimedTree.toGeneTreeData (S.geneTree p.1))
     ((S.geneTree_isValid hS).1 p.1).2
   unfold variableX lengthGap
   rw [variableWeight_eq, variableWeight_eq]
   have : Real.exp (-(S.suGeneTree (ρ p.2) (S.geneTree p.1)).cherryLength quartetABCD) *
-      (S.geneTree p.1).toGeneTreeData.delta quartetABCD *
+      (TimedTree.toGeneTreeData (S.geneTree p.1)).delta quartetABCD *
       (Real.exp (-(S.suGeneTree (ρ p.2) (S.geneTree p.1)).cherryLength quartetACBD) *
-      (S.geneTree p.1).toGeneTreeData.delta quartetACBD) = 0 := by
+      (TimedTree.toGeneTreeData (S.geneTree p.1)).delta quartetACBD) = 0 := by
     rw [mul_mul_mul_comm, h, mul_zero]
   nlinarith [this]
 
@@ -328,13 +331,14 @@ theorem variableX_sq (hS : S.IsValid) (p : Sources × Ω') :
 theorem naiveX_sq (hS : S.IsValid) (lam : ℝ) (ω : Sources) :
     S.naiveX lam ω ^ 2 = (S.naiveGeneTree lam ω).weightLength quartetABCD ^ 2 +
       (S.naiveGeneTree lam ω).weightLength quartetACBD ^ 2 := by
-  have h := delta_mul_delta_eq_zero (S.geneTree ω).toGeneTreeData ((S.geneTree_isValid hS).1 ω).2
+  have h := delta_mul_delta_eq_zero (TimedTree.toGeneTreeData (S.geneTree ω))
+    ((S.geneTree_isValid hS).1 ω).2
   unfold naiveX lengthGap
   rw [naiveWeight_eq, naiveWeight_eq]
-  have : Real.exp (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength quartetABCD)) *
-      (S.geneTree ω).toGeneTreeData.delta quartetABCD *
-      (Real.exp (-(lam * (S.geneTree ω).toGeneTreeData.cherryLength quartetACBD)) *
-      (S.geneTree ω).toGeneTreeData.delta quartetACBD) = 0 := by
+  have : Real.exp (-(lam * (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength quartetABCD)) *
+      (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetABCD *
+      (Real.exp (-(lam * (TimedTree.toGeneTreeData (S.geneTree ω)).cherryLength quartetACBD)) *
+      (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetACBD) = 0 := by
     rw [mul_mul_mul_comm, h, mul_zero]
   nlinarith [this]
 
@@ -353,8 +357,8 @@ theorem memLp_variableX (hS : S.IsValid) (hρ : IsRateLaw ν ρ lam ε) :
     (S.measurable_variableX hρ.measurable).aestronglyMeasurable 2
   filter_upwards [S.ae_variableWeight_bounds hS hρ quartetABCD,
     S.ae_variableWeight_bounds hS hρ quartetACBD] with p h1 h2
-  have d1 := delta_le_one (S.geneTree p.1).toGeneTreeData quartetABCD
-  have d2 := delta_le_one (S.geneTree p.1).toGeneTreeData quartetACBD
+  have d1 := delta_le_one (TimedTree.toGeneTreeData (S.geneTree p.1)) quartetABCD
+  have d2 := delta_le_one (TimedTree.toGeneTreeData (S.geneTree p.1)) quartetACBD
   unfold variableX lengthGap
   constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
 

@@ -70,7 +70,7 @@ hanging from the path between `u` and `v`.
 
 @[expose] public noncomputable section
 
-open Finset Phylogenetics Filter Topology
+open Finset Phylogenetics Filter Topology PhyloAstral
 open scoped Classical
 
 namespace Wastral

@@ -89,7 +89,7 @@ namespace QuartetSpeciesTree
 /-- **The naive model** (`model:naive`): the input gene tree `G = λ G*`, all CU branches of the
 true gene tree multiplied by `λ`. -/
 def naiveGeneTree (lam : ℝ) (S : QuartetSpeciesTree) (ω : Sources) : GeneTreeData (Fin 4) :=
-  (S.geneTree ω).toGeneTreeData.scaleLength lam
+  (TimedTree.toGeneTreeData (S.geneTree ω)).scaleLength lam
 
 /-- `X_G` under the naive model. -/
 def naiveX (lam : ℝ) (S : QuartetSpeciesTree) (ω : Sources) : ℝ :=
@@ -97,7 +97,7 @@ def naiveX (lam : ℝ) (S : QuartetSpeciesTree) (ω : Sources) : ℝ :=
 
 /-- `Y_G` of the true gene tree (the input gene tree has the same topology). -/
 def topoY (S : QuartetSpeciesTree) (ω : Sources) : ℝ :=
-  deltaGap (S.geneTree ω).toGeneTreeData
+  deltaGap (TimedTree.toGeneTreeData (S.geneTree ω))
 
 /-- `w_G(ab|cd)` under the naive model. -/
 def naiveW (lam : ℝ) (S : QuartetSpeciesTree) (ω : Sources) : ℝ :=

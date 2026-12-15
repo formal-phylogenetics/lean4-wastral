@@ -54,7 +54,7 @@ under (6) only the trees agreeing with `S*` on `T` reach the score of `S_i`.
 
 @[expose] public noncomputable section
 
-open Finset Phylogenetics
+open Finset Phylogenetics PhyloAstral
 open scoped Classical
 
 namespace Wastral

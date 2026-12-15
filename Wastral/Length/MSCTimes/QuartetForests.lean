@@ -1,6 +1,9 @@
 module
 
-public import Wastral.Length.MSCTimes.Lineages
+public import Wastral.Length.MSCTimes.Valid
+public import Wastral.Length.MSCTimes.Induce
+public import Phylogenetics.MSC.Times.Basic
+public import Phylogenetics.Coalescent.Times.Kingman
 
 /-!
 # The forests of the lineages of the quartet under the coalescent on a quartet species tree
@@ -9,7 +12,8 @@ public import Wastral.Length.MSCTimes.Lineages
 the quartet species tree `S` at the top `s` of the population above the node of `D`, under the
 multispecies coalescent on `S`. For a leaf it is its lineage; for an internal node, the forests
 of its two children, independent, enter its population at its height and run Kingman's
-coalescent (`nodeLaw`).
+coalescent (`nodeLaw`), the law `kingmanLaw` of lean4-phylogenetics
+(`Phylogenetics.Coalescent.Times.Kingman`) on the taxa `Fin 4`.
 
 * `forestLaw_node`: the forest of a node from the forests of its children.
 * `forestLaw_bind_kingmanLaw`: running the coalescent further up from the top `s` of a branch is
@@ -23,42 +27,6 @@ open scoped ENNReal
 
 namespace Wastral
 
-/-! ### The coalescent on any forest -/
-
-/-- The forest of the lineages that `decodeForest` builds on the observation `o`. -/
-def normForest (o : ForestObs (Fin 4)) : ForestObs (Fin 4) := forestObs (decodeForest o)
-
-/-- `decodeForest` builds a forest with distinct taxa. -/
-theorem validForest_decodeForest {Y : Type*} [DecidableEq Y] (o : ForestObs Y) :
-    ValidForest (decodeForest o) := by
-  rw [validForest_iff]
-  have hmap : (decodeForest o).map TimedTree.tree = shapeTrees o.1 := by
-    simp [decodeForest, List.map_map, Function.comp_def]
-  rw [hmap]
-  unfold shapeTrees
-  split_ifs with h
-  · exact h.choose_spec.1
-  · exact List.nodup_nil
-
-/-- The forest of a decoded observation is realizable. -/
-theorem realizable_normForest (o : ForestObs (Fin 4)) : Realizable (normForest o) :=
-  ⟨_, validForest_decodeForest o, rfl⟩
-
-/-- `kingmanLaw` is the same on an observation and on the forest decoded from it. -/
-theorem kingmanLaw_normForest (t : ℝ) (top : WithTop ℝ) (o : ForestObs (Fin 4)) :
-    kingmanLaw t top (normForest o) = kingmanLaw t top o := by
-  rw [normForest, kingmanLaw_forestObs (validForest_decodeForest o)]
-  rfl
-
-/-- **Two populations one above the other**, as an identity of measures on any forest. -/
-theorem kingmanLaw_bind_kingmanLaw (o : ForestObs (Fin 4)) {a b : ℝ} (hab : a ≤ b)
-    {c' : WithTop ℝ} (hbc : (b : WithTop ℝ) ≤ c') :
-    (kingmanLaw a b o).bind (kingmanLaw b c') = kingmanLaw a c' o := by
-  ext B hB
-  rw [Measure.bind_apply hB (measurable_kingmanLaw _ _).aemeasurable,
-    ← kingmanLaw_normForest a b o, ← kingmanLaw_normForest a c' o]
-  exact lintegral_kingmanLaw_kingmanLaw _ (realizable_normForest o) rfl a b c' hab hbc hB
-
 /-! ### Forests of leaves, and nodes -/
 
 /-- The forest of the single lineage of the taxon `i`, sampled at height `h`. -/
@@ -70,16 +38,6 @@ theorem kingmanLaw_leafObs (t : ℝ) (top : WithTop ℝ) (i : Fin 4) (h : ℝ) :
   refine kingmanLaw_of_card_le_one ⟨[TimedTree.leaf i h], ?_, rfl⟩ ?_ t top
   · simp [ValidForest, lineageTaxa, TimedTree.leaf, GeneTree.leaves]
   · simp [forestObs]
-
-/-- The union of two forests is measurable. -/
-theorem measurable_forestObs_union :
-    Measurable fun p : ForestObs (Fin 4) × ForestObs (Fin 4) => p.1.union p.2 := by
-  refine Measurable.prodMk ?_ ?_
-  · exact (measurable_of_countable fun q : (Finset (Finset (Fin 4)) × Finset (Finset (Fin 4))) ×
-      (Finset (Finset (Fin 4)) × Finset (Finset (Fin 4))) =>
-        (q.1.1 ∪ q.2.1, q.1.2 ∪ q.2.2)).comp
-      ((measurable_fst.comp measurable_fst).prodMk (measurable_fst.comp measurable_snd))
-  · exact (measurable_snd.comp measurable_fst).add (measurable_snd.comp measurable_snd)
 
 /-- The law of the forest leaving a population entered at height `h` by two independent forests
 with laws `μ` and `ν`, at its top `s`. -/
@@ -255,59 +213,23 @@ theorem forestLaw_bind_kingmanLaw (S : QuartetSpeciesTree) {D : Finset (Fin 4)}
 
 end QuartetSpeciesTree
 
-/-! ### Populations read from independent sources -/
+/-! ### Deprecated aliases of declarations of `Phylogenetics` -/
 
-section Pi
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {N : ℕ}
-
-/-- **A population fed by the other populations**: under independent sources for the populations
-indexed by `ι`, when the lineages entering the population `P` do not depend on its sources, the
-marked forest leaving it is the marked forest entering it followed by `kingmanLaw`. -/
-theorem pi_map_forestObs_restrictForest_popRun {X : Type*} [DecidableEq X] [Fintype X]
-    [Nonempty X] (P : ι) {Lin : (ι → PopSources N) → List (TimedTree X)} (hLin : GoodForest Lin)
-    (hLW : ∀ η d, Lin (Function.update η P d) = Lin η) (hvalid : ∀ η, ValidForest (Lin η))
-    (hlen : ∀ η, (Lin η).length ≤ N + 1) {g : X → Option (Fin 4)}
-    (hg : ∀ x x' y, g x = some y → g x' = some y → x = x') (c : ℝ) (top : WithTop ℝ) (t : ℝ) :
-    (Measure.pi fun _ : ι => popLaw N).map
-        (fun η => forestObs (restrictForest g c (popRun top t (Lin η) (η P)))) =
-      ((Measure.pi fun _ : ι => popLaw N).map fun η => forestObs (restrictForest g c (Lin η))).bind
-        (kingmanLaw (t - c) (shiftTop top c)) :=
-  map_forestObs_restrictForest_popRun (measurable_pi_apply P) measurable_update_left
-    (indepFun_eval_update P fun _ => (0, 0)) (measurePreserving_eval _ P).map_eq hLin
-    (fun η => hLW η _) hvalid hlen hg c top t
-
-/-- Measuring heights from `0` keeps the top. -/
-theorem shiftTop_zero (top : WithTop ℝ) : shiftTop top 0 = top := by
-  cases top <;> simp [shiftTop]
-
-/-- `pi_map_forestObs_restrictForest_popRun` with every taxon of the quartet marked. -/
-theorem pi_map_forestObs_popRun (P : ι) {Lin : (ι → PopSources N) → List (TimedTree (Fin 4))}
-    (hLin : GoodForest Lin) (hLW : ∀ η d, Lin (Function.update η P d) = Lin η)
-    (hvalid : ∀ η, ValidForest (Lin η)) (hlen : ∀ η, (Lin η).length ≤ N + 1) (top : WithTop ℝ)
-    (t : ℝ) :
-    (Measure.pi fun _ : ι => popLaw N).map (fun η => forestObs (popRun top t (Lin η) (η P))) =
-      ((Measure.pi fun _ : ι => popLaw N).map fun η => forestObs (Lin η)).bind
-        (kingmanLaw t top) := by
-  have h := pi_map_forestObs_restrictForest_popRun P hLin hLW hvalid hlen
-    (g := (some : Fin 4 → Option (Fin 4))) (fun x x' y hx hx' => by simp_all) 0 top t
-  simp only [(forestObs_restrictForest_some _).1, sub_zero, shiftTop_zero] at h
-  exact h
-
-/-- **Independent forests**: the union of two forests that depend on disjoint sets of
-populations has the law of the union of independent forests. -/
-theorem pi_map_union {α : ι → Type*} [∀ i, MeasurableSpace (α i)] {ν : ∀ i, Measure (α i)}
-    [∀ i, IsProbabilityMeasure (ν i)] {F₁ F₂ : (∀ i, α i) → ForestObs (Fin 4)}
-    (h₁ : Measurable F₁) (h₂ : Measurable F₂) {S T : Finset ι} (hST : Disjoint S T)
-    (hS : ∀ x y, (∀ i ∈ S, x i = y i) → F₁ x = F₁ y)
-    (hT : ∀ x y, (∀ i ∈ T, x i = y i) → F₂ x = F₂ y) :
-    (Measure.pi ν).map (fun x => (F₁ x).union (F₂ x)) =
-      (((Measure.pi ν).map F₁).prod ((Measure.pi ν).map F₂)).map fun p => p.1.union p.2 := by
-  have hind := indepFun_of_dependsOn (ν := ν) h₁ h₂ hST hS hT
-  rw [← (indepFun_iff_map_prod_eq_prod_map_map h₁.aemeasurable h₂.aemeasurable).1 hind,
-    Measure.map_map measurable_forestObs_union (h₁.prodMk h₂)]
-  rfl
-
-end Pi
+@[deprecated (since := "2026-12-14")] protected alias validForest_decodeForest :=
+  Phylogenetics.validForest_decodeForest
+@[deprecated (since := "2026-12-14")] protected alias realizable_normForest :=
+  Phylogenetics.realizable_normForest
+@[deprecated (since := "2026-12-14")] protected alias kingmanLaw_normForest :=
+  Phylogenetics.kingmanLaw_normForest
+@[deprecated (since := "2026-12-14")] protected alias kingmanLaw_bind_kingmanLaw :=
+  Phylogenetics.kingmanLaw_bind_kingmanLaw
+@[deprecated (since := "2026-12-14")] protected alias measurable_forestObs_union :=
+  Phylogenetics.measurable_forestObs_union
+@[deprecated (since := "2026-12-14")] protected alias pi_map_forestObs_restrictForest_popRun :=
+  Phylogenetics.pi_map_forestObs_restrictLineages_popRun
+@[deprecated (since := "2026-12-14")] protected alias shiftTop_zero := Phylogenetics.shiftTop_zero
+@[deprecated (since := "2026-12-14")] protected alias pi_map_forestObs_popRun :=
+  Phylogenetics.pi_map_forestObs_popRun
+@[deprecated (since := "2026-12-14")] protected alias pi_map_union := Phylogenetics.pi_map_union
 
 end Wastral

@@ -72,7 +72,7 @@ variable {h : Fin 4 → ℝ} {T : HTree}
 
 /-- The length weight of `ab|cd` under the naive model, read off a term. -/
 theorem WellTimed.weight_abcd (hT : T.WellTimed h) (hl : T.leafs = univ) (lam : ℝ) :
-    ((T.toTimed h).toGeneTreeData.scaleLength lam).weightLength quartetABCD =
+    ((TimedTree.toGeneTreeData (T.toTimed h)).scaleLength lam).weightLength quartetABCD =
       Real.exp (-(lam * ((2 * T.mrca h {0, 1} - h 0 - h 1) + (2 * T.mrca h {2, 3} - h 2 - h 3)))) *
         (if {0, 1} ∈ T.clusters ∨ {2, 3} ∈ T.clusters then 1 else 0) := by
   rw [hT.weightLength_scaleLength hl lam quartetABCD_val (by decide) (by decide) (by decide)]
@@ -80,7 +80,7 @@ theorem WellTimed.weight_abcd (hT : T.WellTimed h) (hl : T.leafs = univ) (lam : 
 
 /-- The length weight of `ac|bd` under the naive model, read off a term. -/
 theorem WellTimed.weight_acbd (hT : T.WellTimed h) (hl : T.leafs = univ) (lam : ℝ) :
-    ((T.toTimed h).toGeneTreeData.scaleLength lam).weightLength quartetACBD =
+    ((TimedTree.toGeneTreeData (T.toTimed h)).scaleLength lam).weightLength quartetACBD =
       Real.exp (-(lam * ((2 * T.mrca h {0, 2} - h 0 - h 2) + (2 * T.mrca h {1, 3} - h 1 - h 3)))) *
         (if {0, 2} ∈ T.clusters ∨ {1, 3} ∈ T.clusters then 1 else 0) := by
   rw [hT.weightLength_scaleLength hl lam quartetACBD_val (by decide) (by decide) (by decide)]
@@ -88,7 +88,7 @@ theorem WellTimed.weight_acbd (hT : T.WellTimed h) (hl : T.leafs = univ) (lam : 
 
 /-- The length weight of `ad|bc` under the naive model, read off a term. -/
 theorem WellTimed.weight_adbc (hT : T.WellTimed h) (hl : T.leafs = univ) (lam : ℝ) :
-    ((T.toTimed h).toGeneTreeData.scaleLength lam).weightLength quartetADBC =
+    ((TimedTree.toGeneTreeData (T.toTimed h)).scaleLength lam).weightLength quartetADBC =
       Real.exp (-(lam * ((2 * T.mrca h {0, 3} - h 0 - h 3) + (2 * T.mrca h {1, 2} - h 1 - h 2)))) *
         (if {0, 3} ∈ T.clusters ∨ {1, 2} ∈ T.clusters then 1 else 0) := by
   rw [hT.weightLength_scaleLength hl lam quartetADBC_val (by decide) (by decide) (by decide)]
@@ -97,7 +97,7 @@ theorem WellTimed.weight_adbc (hT : T.WellTimed h) (hl : T.leafs = univ) (lam : 
 /-- The gene tree of a term displays a quartet tree `PQ` when `P` or `Q` is a cluster. -/
 theorem displays_iff_of_leafs (hl : T.leafs = univ) {s : QuartetTree (Fin 4)}
     {P Q : Finset (Fin 4)} (hs : s.val = {P, Q}) (ht : s.taxa = univ) :
-    (T.toTimed h).toGeneTreeData.Displays s ↔ P ∈ T.clusters ∨ Q ∈ T.clusters := by
+    (TimedTree.toGeneTreeData (T.toTimed h)).Displays s ↔ P ∈ T.clusters ∨ Q ∈ T.clusters := by
   rw [displays_toTimed_iff, hl, ← exists_cluster_quartet_iff T.clusters hs ht]
   simp
 
@@ -170,32 +170,32 @@ theorem mrcaHeight_of_term {P : Finset (Fin 4)} (hP : P.Nonempty) :
   rw [hG, hT.mrcaHeight_toTimed (hl ▸ subset_univ P) hP]
 
 theorem coalescesFirst01_of_term :
-    (S.geneTree ω).CoalescesFirst {0, 1} ↔ T.CoalFirst h 0 1 2 3 := by
+    TimedTree.CoalescesFirst (S.geneTree ω) {0, 1} ↔ T.CoalFirst h 0 1 2 3 := by
   rw [hG, hT.coalescesFirst_pair_iff hl (z := 2) (w := 3) (by decide) (by decide)]
   rfl
 
 theorem coalescesFirst23_of_term :
-    (S.geneTree ω).CoalescesFirst {2, 3} ↔ T.CoalFirst h 2 3 0 1 := by
+    TimedTree.CoalescesFirst (S.geneTree ω) {2, 3} ↔ T.CoalFirst h 2 3 0 1 := by
   rw [hG, hT.coalescesFirst_pair_iff hl (z := 0) (w := 1) (by decide) (by decide)]
   rfl
 
 omit hT in
 theorem displays_abcd_of_term :
-    (S.geneTree ω).toGeneTreeData.Displays quartetABCD ↔
+    (TimedTree.toGeneTreeData (S.geneTree ω)).Displays quartetABCD ↔
       {0, 1} ∈ T.clusters ∨ {2, 3} ∈ T.clusters := by
   rw [hG]
   exact HTree.displays_iff_of_leafs hl quartetABCD_val quartetABCD_taxa
 
 omit hT in
 theorem displays_acbd_of_term :
-    (S.geneTree ω).toGeneTreeData.Displays quartetACBD ↔
+    (TimedTree.toGeneTreeData (S.geneTree ω)).Displays quartetACBD ↔
       {0, 2} ∈ T.clusters ∨ {1, 3} ∈ T.clusters := by
   rw [hG]
   exact HTree.displays_iff_of_leafs hl quartetACBD_val quartetACBD_taxa
 
 omit hT in
 theorem displays_adbc_of_term :
-    (S.geneTree ω).toGeneTreeData.Displays quartetADBC ↔
+    (TimedTree.toGeneTreeData (S.geneTree ω)).Displays quartetADBC ↔
       {0, 3} ∈ T.clusters ∨ {1, 2} ∈ T.clusters := by
   rw [hG]
   exact HTree.displays_iff_of_leafs hl quartetADBC_val quartetADBC_taxa

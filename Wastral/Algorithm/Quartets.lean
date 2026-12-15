@@ -21,7 +21,7 @@ analysis of Algorithm S3 (`Wastral.Algorithm.DAC`).
 
 @[expose] public noncomputable section
 
-open Finset Phylogenetics
+open Finset Phylogenetics PhyloAstral
 open scoped Classical
 
 namespace Wastral
@@ -44,7 +44,7 @@ theorem displays_quartetTree_iff {F : Finset (Finset X)} {a b c d : X}
     (h : ({a, b, c, d} : Finset X).card = 4) :
     Displays F (quartetTree a b c d h) ↔
       ∃ E ∈ F, (a ∈ E ∧ b ∈ E ∧ c ∉ E ∧ d ∉ E) ∨ (c ∈ E ∧ d ∈ E ∧ a ∉ E ∧ b ∉ E) := by
-  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := ne_of_card_four h
+  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := Finset.ne_of_card_four h
   simp only [Displays, quartetTree_val, quartetTree_taxa, mem_insert, mem_singleton]
   refine exists_congr fun E => and_congr_right fun _ => ?_
   constructor

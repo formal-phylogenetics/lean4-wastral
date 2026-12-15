@@ -114,57 +114,6 @@ theorem coalescePopulation_eq_popRun (ω : Sources) (P : Fin 3) (top : WithTop �
   have hn4 : n ≤ 4 := hnL.trans hL
   interval_cases n <;> exact ⟨rfl, rfl⟩
 
-/-- Kingman's coalescent does not add lineages. -/
-theorem length_coalesceIn_le {X : Type*} [DecidableEq X] (wait : ℕ → ℝ) (pick : ℕ → ℕ)
-    (top : WithTop ℝ) : ∀ (steps : ℕ) (t : ℝ) (L : List (TimedTree X)),
-      (coalesceIn wait pick top steps t L).length ≤ L.length
-  | 0, _, _ => le_rfl
-  | s + 1, t, L => by
-    rw [coalesceIn]
-    split_ifs with h
-    · have hp : ((lineagePairs L.length).getD (pick L.length) (0, 1)).1 <
-          ((lineagePairs L.length).getD (pick L.length) (0, 1)).2 ∧
-          ((lineagePairs L.length).getD (pick L.length) (0, 1)).2 < L.length := pairOf_lt pick h.1
-      exact (length_coalesceIn_le wait pick top s _ _).trans
-        (by rw [length_mergeLineages hp.1 hp.2]; omega)
-    · exact le_rfl
-
-/-- Kingman's coalescent in one population does not add lineages. -/
-theorem length_popRun_le {X : Type*} [DecidableEq X] {N : ℕ} (top : WithTop ℝ) (t : ℝ)
-    (L : List (TimedTree X)) (s : PopSources N) : (popRun top t L s).length ≤ L.length :=
-  length_coalesceIn_le _ _ _ _ _ _
-
-/-- Kingman's coalescent in one population keeps the taxa of the lineages. -/
-theorem lineageTaxa_popRun_perm {X : Type*} [DecidableEq X] {N : ℕ} (top : WithTop ℝ) (t : ℝ)
-    (L : List (TimedTree X)) (s : PopSources N) :
-    (lineageTaxa (popRun top t L s)).Perm (lineageTaxa L) :=
-  lineageTaxa_coalesceIn_perm _ _ _ _ _ _
-
-/-- In the population above the root, all the lineages coalesce into one. -/
-theorem length_popRun_top {X : Type*} [DecidableEq X] {N : ℕ} (t : ℝ) {L : List (TimedTree X)}
-    (hL : L ≠ []) (s : PopSources N) : (popRun ⊤ t L s).length = 1 := by
-  have hpos := List.length_pos_iff.2 hL
-  rw [← List.length_map (f := TimedTree.tree)]
-  unfold popRun coalescePopulation
-  rw [map_tree_coalesceIn, numMerges_top _ _ _ (by omega), length_runMerges _ (by simp; omega),
-    List.length_map]
-  omega
-
-/-- The clusters and heights of a timed tree, from its forest. -/
-def toProfile (o : ForestObs (Fin 4)) :
-    (Finset (Fin 4) × Finset (Finset (Fin 4))) × (Finset (Fin 4) → ℝ) :=
-  ((o.1.1.sup id, o.1.2), o.2)
-
-/-- `toProfile` is measurable. -/
-theorem measurable_toProfile : Measurable toProfile :=
-  ((measurable_of_countable fun s : Finset (Finset (Fin 4)) × Finset (Finset (Fin 4)) =>
-    (s.1.sup id, s.2)).comp measurable_fst).prodMk measurable_snd
-
-/-- The clusters and heights of a timed tree, from the forest of that tree alone. -/
-theorem profile_eq_toProfile (T : TimedTree (Fin 4)) : T.profile = toProfile (forestObs [T]) := by
-  rw [forestObs_singleton]
-  simp [toProfile, TimedTree.profile, TimedTree.shape]
-
 namespace QuartetSpeciesTree
 
 /-- The lineages leaving the root population of `S`, from the sources of its populations. -/
@@ -403,5 +352,20 @@ theorem map_profile_geneTree (S : QuartetSpeciesTree) :
 end QuartetSpeciesTree
 
 end Law
+
+/-! ### Deprecated aliases of declarations of `Phylogenetics` -/
+
+@[deprecated (since := "2026-12-14")] protected alias length_coalesceIn_le :=
+  Phylogenetics.length_coalesceIn_le
+@[deprecated (since := "2026-12-14")] protected alias length_popRun_le :=
+  Phylogenetics.length_popRun_le
+@[deprecated (since := "2026-12-14")] protected alias lineageTaxa_popRun_perm :=
+  Phylogenetics.lineageTaxa_popRun_perm
+@[deprecated (since := "2026-12-14")] protected alias length_popRun_top :=
+  Phylogenetics.length_popRun_top
+@[deprecated (since := "2026-12-14")] protected alias measurable_toProfile :=
+  Phylogenetics.measurable_toProfile
+@[deprecated (since := "2026-12-14")] protected alias profile_eq_toProfile :=
+  Phylogenetics.profile_eq_toProfile
 
 end Wastral

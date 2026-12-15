@@ -386,17 +386,17 @@ theorem prop3_variance_le (S : QuartetSpeciesTree) (hS : S.IsValid) (hlam : 0 < 
   have hd1 := S.integrable_mul_delta quartetABCD hF (fun _ => zero_le_one) (fun _ => le_rfl)
   have hd2 := S.integrable_mul_delta quartetACBD hF (fun _ => zero_le_one) (fun _ => le_rfl)
   simp only [one_mul] at hd1 hd2
-  have hδ : ∫ ω, (S.geneTree ω).toGeneTreeData.delta quartetABCD ∂sourcesLaw +
-      ∫ ω, (S.geneTree ω).toGeneTreeData.delta quartetACBD ∂sourcesLaw ≤ 1 := by
+  have hδ : ∫ ω, (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetABCD ∂sourcesLaw +
+      ∫ ω, (TimedTree.toGeneTreeData (S.geneTree ω)).delta quartetACBD ∂sourcesLaw ≤ 1 := by
     rw [← integral_add hd1 hd2]
     calc _ ≤ ∫ _ω, (1 : ℝ) ∂sourcesLaw := by
           refine integral_mono (hd1.add hd2) (integrable_const 1) fun ω => ?_
-          have h := delta_mul_delta_eq_zero (S.geneTree ω).toGeneTreeData
+          have h := delta_mul_delta_eq_zero (TimedTree.toGeneTreeData (S.geneTree ω))
             ((S.geneTree_isValid hS).1 ω).2
-          have h1 := delta_le_one (S.geneTree ω).toGeneTreeData quartetABCD
-          have h2 := delta_le_one (S.geneTree ω).toGeneTreeData quartetACBD
-          have h3 := delta_nonneg (S.geneTree ω).toGeneTreeData quartetABCD
-          have h4 := delta_nonneg (S.geneTree ω).toGeneTreeData quartetACBD
+          have h1 := delta_le_one (TimedTree.toGeneTreeData (S.geneTree ω)) quartetABCD
+          have h2 := delta_le_one (TimedTree.toGeneTreeData (S.geneTree ω)) quartetACBD
+          have h3 := delta_nonneg (TimedTree.toGeneTreeData (S.geneTree ω)) quartetABCD
+          have h4 := delta_nonneg (TimedTree.toGeneTreeData (S.geneTree ω)) quartetACBD
           simp only
           nlinarith
       _ = 1 := by simp
@@ -498,7 +498,7 @@ variable {Ω' : Type*} [MeasurableSpace Ω'] {ν : Measure Ω'} [IsProbabilityMe
 
 /-- The length weight of the naive model with multiplier `0` is `δ`. -/
 theorem naiveWeight_zero (S : QuartetSpeciesTree) (ω : Sources) (q : QuartetTree (Fin 4)) :
-    (S.naiveGeneTree 0 ω).weightLength q = (S.geneTree ω).toGeneTreeData.delta q := by
+    (S.naiveGeneTree 0 ω).weightLength q = (TimedTree.toGeneTreeData (S.geneTree ω)).delta q := by
   rw [S.naiveWeight_eq]; simp
 
 /-- `E[X_G] ≤ 1 - e^{-f}` under the variable-rate model: `E[X_G] = E[F w]` with `F` the shallow

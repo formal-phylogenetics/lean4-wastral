@@ -29,7 +29,7 @@ computes the tripartition weights from the gene trees) to `placeBest`.
 
 @[expose] public noncomputable section
 
-open Finset Phylogenetics
+open Finset Phylogenetics PhyloAstral
 open scoped Classical
 
 namespace Wastral.AstralPro2

@@ -1,6 +1,7 @@
 module
 
 public import Wastral.Algorithm.Counters
+public import PhyloAstral.Placement
 
 /-!
 # The dynamic program `OptimalTreeDP` (Algorithm S2, lines 10-25)
@@ -29,13 +30,13 @@ pure, and the running time counts each table entry once (`dpCost`).
   children `A` and `U - A`, has its tripartition `A|U - A|L - U` in the table, and `v` is the sum of
   the table values at its nodes: the search space of the dynamic program.
 * `dpCost W L`: the number of entries of `W` that the dynamic program can examine.
-* `restrictWeight`, `IsWeightTable`: tables holding the true tripartition weights of quartet weights
-  `w` restricted to the quartets on `L`.
+* `IsWeightTable`: tables holding the true tripartition weights of quartet weights `w` restricted to
+  the quartets on `L` (`PhyloAstral.restrictWeight`, of the library lean4-phylo-astral).
 -/
 
 @[expose] public noncomputable section
 
-open Finset Phylogenetics
+open Finset Phylogenetics PhyloAstral
 open scoped Classical
 
 namespace Wastral
@@ -381,10 +382,6 @@ theorem optimalTreeDP_spec (W : Table X) (L : Finset X) {P : Finset X}
 
 /-! ### Tables of true weights -/
 
-/-- The weights `w` restricted to the quartet trees on the species `L`. -/
-def restrictWeight (C : Finset X) (w : QuartetTree X → ℝ) (s : QuartetTree X) : ℝ :=
-  if s.taxa ⊆ C then w s else 0
-
 /-- The table holds true tripartition weights for the quartet weights `w` on the species `L`: each
 value `W[A|B|C]` is the total weight `tripartitionWeight` of the quartet trees on `L` anchored at
 `A|B|C`. -/
@@ -502,61 +499,6 @@ theorem quartetSupport_unroot (w : QuartetTree X → ℝ) (H : Finset (Finset X)
     quartetSupport w (unroot H) = quartetSupport w H := by
   unfold quartetSupport
   simp only [displays_unroot_iff]
-
-/-- The anchor identity for a rooted binary tree on `L` and the weights restricted to `L`: twice
-the quartet score is the sum of the weights of the nodes. -/
-theorem two_mul_quartetSupport_restrictWeight (w : QuartetTree X → ℝ) {L : Finset X}
-    {R : Finset (Finset X)} (hR : IsBinaryClusterTree univ L R) :
-    2 * quartetSupport (restrictWeight L w) R = treeWeight (restrictWeight L w) R := by
-  by_cases hL : L = univ
-  · subst hL
-    rw [← quartetSupport_unroot]
-    exact hR.two_mul_quartetSupport _
-  have hLc : (Lᶜ).Nonempty := by
-    by_contra h
-    rw [not_nonempty_iff_eq_empty, compl_eq_empty_iff] at h
-    exact hL h
-  obtain ⟨R', hR'⟩ := exists_isBinaryClusterTree hLc
-  have hH := IsBinaryClusterTree.node (mem_univ L) (mem_univ Lᶜ) disjoint_compl_right hR hR'
-  have h2 := IsBinaryClusterTree.treeWeight_node (restrictWeight L w) hR hR' disjoint_compl_right
-  rw [union_compl] at hH h2
-  have h1 := hH.two_mul_quartetSupport (restrictWeight L w)
-  rw [quartetSupport_unroot, h2, compl_univ, tripartitionWeight_empty] at h1
-  have hR'0 : treeWeight (restrictWeight L w) R' = 0 := by
-    refine sum_eq_zero fun U hU => sum_eq_zero fun s _ => ite_eq_right_iff.2 fun hs => ?_
-    obtain ⟨A, hA, B, -, -, hAB⟩ := hs
-    obtain ⟨x, hx, hxA⟩ := IsAnchoredAt.exists_mem_left hAB
-    have hxL : x ∉ L := by
-      have := hR'.subset U hU ((mem_childClusters.1 hA).2.1.subset hxA)
-      simpa using this
-    exact ite_eq_right fun h => hxL (h hx)
-  have hqs : quartetSupport (restrictWeight L w) (insert univ (R ∪ R')) =
-      quartetSupport (restrictWeight L w) R := by
-    unfold quartetSupport
-    refine sum_congr rfl fun s _ => ?_
-    by_cases hs : s.taxa ⊆ L
-    · congr 1
-      apply propext
-      constructor
-      · rintro ⟨A, hA, hAs⟩
-        rcases mem_insert.1 hA with rfl | hA
-        · have h1 := s.card_of_mem hAs
-          rw [univ_inter, s.card_taxa] at h1
-          omega
-        rcases mem_union.1 hA with hA | hA
-        · exact ⟨A, hA, hAs⟩
-        · have : A ∩ s.taxa = ∅ := by
-            refine eq_empty_of_forall_notMem fun x hx => ?_
-            have := hR'.subset A hA (mem_inter.1 hx).1
-            exact mem_compl.1 this (hs (mem_inter.1 hx).2)
-          have h1 := s.card_of_mem hAs
-          rw [this, card_empty] at h1
-          omega
-      · rintro ⟨A, hA, hAs⟩
-        exact ⟨A, mem_insert_of_mem (mem_union_left _ hA), hAs⟩
-    · simp [restrictWeight, hs]
-  rw [hqs, hR'0, add_zero, add_zero] at h1
-  exact h1
 
 /-- On a table of true weights, the value of a tree of the search space on `P` is its weight, the
 sum of the weights of its nodes. -/

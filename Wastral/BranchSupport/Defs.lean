@@ -433,7 +433,7 @@ theorem quartetTree_three_ne {a b c d : X} (h1 : #({a, b, c, d} : Finset X) = 4)
     quartetTree a b c d h1 ≠ quartetTree a c b d h2 ∧
       quartetTree a b c d h1 ≠ quartetTree a d b c h3 ∧
         quartetTree a c b d h2 ≠ quartetTree a d b c h3 := by
-  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := ne_of_card_four h1
+  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := Finset.ne_of_card_four h1
   refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
   · have h1' : ({a, b} : Finset X) ∈ (quartetTree a c b d h2).val := h ▸ (by simp)
     simp only [quartetTree_val, mem_insert, mem_singleton] at h1'

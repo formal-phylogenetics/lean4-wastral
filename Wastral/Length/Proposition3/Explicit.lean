@@ -29,7 +29,8 @@ theorem coalesceIn_two_lineages (w : ℕ → ℝ) (p : ℕ → ℕ) (T : WithTop
   have hp : (lineagePairs 2).getD (p 2) (0, 1) = (0, 1) := by
     rcases p 2 with _ | _ <;> rfl
   rw [coalesceIn]
-  simp only [List.length_cons, List.length_nil, zero_add, Nat.reduceAdd, le_refl, true_and, hp]
+  simp only [List.length_cons, List.length_nil, zero_add, Nat.reduceAdd, le_refl, true_and, pairAt,
+    hp]
   split_ifs with h
   · rw [show mergeLineages [u, v] (0, 1).1 (0, 1).2 (t + w 2) = [u.join v (t + w 2)] from rfl,
       coalesceIn_single]
@@ -46,7 +47,7 @@ theorem coalesceIn_three_lineages (w : ℕ → ℝ) (p : ℕ → ℕ) (T : WithT
       else [u, v, x] := by
   rw [coalesceIn]
   simp only [List.length_cons, List.length_nil, zero_add, Nat.reduceAdd, Nat.reduceLeDiff,
-    true_and]
+    true_and, pairAt]
 
 /-- The first step of the coalescent with four lineages. -/
 theorem coalesceIn_four_lineages (w : ℕ → ℝ) (p : ℕ → ℕ) (T : WithTop ℝ) (k : ℕ) (t : ℝ)
@@ -59,7 +60,7 @@ theorem coalesceIn_four_lineages (w : ℕ → ℝ) (p : ℕ → ℕ) (T : WithTo
       else [u, v, x, y] := by
   rw [coalesceIn]
   simp only [List.length_cons, List.length_nil, zero_add, Nat.reduceAdd, Nat.reduceLeDiff,
-    true_and]
+    true_and, pairAt]
 
 /-- The waiting time with two lineages. -/
 theorem Sources.wait_two (ω : Sources) (P : Fin 3) : ω.wait P 2 = ω.clock P 0 := rfl
@@ -181,6 +182,8 @@ theorem coalescePopulation_quad (ω : Sources) (P : Fin 3) (T : WithTop ℝ) (t 
 end Sources
 
 namespace TimedTree
+
+open Phylogenetics.TimedTree
 
 variable {X : Type*} [DecidableEq X]
 

@@ -68,7 +68,8 @@ def lengthWeightOf (lam : ℝ) (q : QuartetTree X) (s : Finset X × Finset (Fins
 
 /-- The length weight through `lengthWeightOf`. -/
 theorem weightLength_scaleLength_eq (T : TimedTree X) (lam : ℝ) (q : QuartetTree X) :
-    (T.toGeneTreeData.scaleLength lam).weightLength q = lengthWeightOf lam q T.shape T.height :=
+    ((TimedTree.toGeneTreeData T).scaleLength lam).weightLength q =
+      lengthWeightOf lam q T.shape T.height :=
   rfl
 
 /-- `lengthWeightOf` reads the heights only on the clusters. -/
@@ -119,12 +120,12 @@ variable {X : Type*} [DecidableEq X]
 /-- In a built tree, the most recent common ancestor of a taxon is its leaf. -/
 theorem TimedTree.Built.mrcaHeight_singleton {T : TimedTree X} (hT : T.Built) {x : X}
     (hx : x ∈ T.tree.leafSet) : T.mrcaHeight {x} = T.height {x} :=
-  mrcaHeight_eq_of ⟨{x}, singleton_mem_clusters hx, Subset.rfl, rfl⟩ fun _ hC hxC =>
-    hT.height_mono (singleton_mem_clusters hx) hC hxC
+  mrcaHeight_eq_of ⟨{x}, GeneTree.singleton_mem_clusters hx, Subset.rfl, rfl⟩ fun _ hC hxC =>
+    hT.height_mono (GeneTree.singleton_mem_clusters hx) hC hxC
 
 /-- In a built tree, the branch lengths are nonnegative. -/
 theorem TimedTree.Built.len_nonneg {T : TimedTree X} (hT : T.Built) :
-    ∀ C ∈ T.toGeneTreeData.edges, 0 ≤ T.toGeneTreeData.len C := by
+    ∀ C ∈ (TimedTree.toGeneTreeData T).edges, 0 ≤ (TimedTree.toGeneTreeData T).len C := by
   intro C hC
   rw [GeneTreeData.edges, mem_erase] at hC
   obtain ⟨⟨D, hD, hCD, hDeq⟩, -⟩ := T.parentHeight_spec
@@ -137,9 +138,10 @@ theorem TimedTree.Built.len_nonneg {T : TimedTree X} (hT : T.Built) :
 taxa is `λ` times twice the height of their most recent common ancestor minus their heights. -/
 theorem TimedTree.Built.pairLength_scaleLength {T : TimedTree X} (hT : T.Built) (lam : ℝ)
     {x y : X} (hxy : x ≠ y) (hx : x ∈ T.tree.leafSet) (hy : y ∈ T.tree.leafSet) :
-    (T.toGeneTreeData.scaleLength lam).pairLength {x, y} =
+    ((TimedTree.toGeneTreeData T).scaleLength lam).pairLength {x, y} =
       lam * (2 * T.mrcaHeight {x, y} - T.mrcaHeight {x} - T.mrcaHeight {y}) := by
-  rw [hT.mrcaHeight_singleton hx, hT.mrcaHeight_singleton hy, ← hT.sum_pair hxy hx hy,
+  rw [TimedTree.Built.mrcaHeight_singleton hT hx, TimedTree.Built.mrcaHeight_singleton hT hy,
+    ← hT.sum_pair hxy hx hy,
     mul_sum]
   rfl
 
@@ -154,9 +156,9 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 omit [Fintype X] in
 /-- The trace of a set of taxa on a quartet. -/
 theorem inter_map_univ (e : Fin 4 ↪ X) (C : Finset X) :
-    C ∩ univ.map e = (preimageEmb e C).map e := by
+    C ∩ univ.map e = (Finset.preimage C e e.injective.injOn).map e := by
   ext x
-  simp only [mem_inter, mem_map, mem_univ, true_and, mem_preimageEmb]
+  simp only [mem_inter, mem_map, mem_univ, true_and, Finset.mem_preimage]
   constructor
   · rintro ⟨hx, i, rfl⟩
     exact ⟨i, hx, rfl⟩
@@ -169,9 +171,9 @@ topology of the timed tree that `T` induces on the quartet `e 0, …, e 3` displ
 theorem displays_restrictQuartet_iff {T : TimedTree X} (hT : T.Built)
     (hl : T.tree.leafSet = univ) (e : Fin 4 ↪ X) (c : ℝ) (q : QuartetTree (Fin 4))
     (G : GeneTreeData X) (G' : GeneTreeData (Fin 4)) (hG : G.tree = T.tree)
-    (hG' : G'.tree = (T.restrictQuartet e c).tree) :
+    (hG' : G'.tree = (TimedTree.restrictQuartet T e c).tree) :
     G.Displays (q.map e.injective) ↔ G'.Displays q := by
-  obtain ⟨-, hRl, hRc, -⟩ := hT.restrictQuartet_spec hl e c
+  obtain ⟨-, hRl, hRc, -⟩ := TimedTree.Built.restrictQuartet_spec hT hl e c
   have htaxa : q.taxa = univ := QuartetTree.taxa_eq_univ (Fintype.card_fin 4) q
   simp only [GeneTreeData.Displays, GeneTreeData.leafSet, hG, hG', hl, hRl, subset_univ,
     true_and, QuartetTree.map_taxa, QuartetTree.map_val, htaxa, inter_univ]
@@ -181,7 +183,7 @@ theorem displays_restrictQuartet_iff {T : TimedTree X} (hT : T.Built)
   · rintro ⟨C, hC, hCq⟩
     rw [inter_map_univ, map_eq_image, mem_image] at hCq
     obtain ⟨B, hB, hBC⟩ := hCq
-    have hpre : preimageEmb e C = B := (image_injective e.injective hBC).symm
+    have hpre : Finset.preimage C e e.injective.injOn = B := (image_injective e.injective hBC).symm
     refine ⟨B, (hRc B).2 ⟨?_, C, hC, hpre⟩, hB⟩
     exact card_pos.1 (by rw [q.card_of_mem hB]; norm_num)
   · rintro ⟨D, hD, hDq⟩
@@ -194,30 +196,33 @@ quartet tree `e(q)` is the length weight of `q` in the timed tree that `T` induc
 `e 0, …, e 3` (with any origin `c` of the heights). -/
 theorem weightLength_restrictQuartet {T : TimedTree X} (hT : T.Built)
     (hl : T.tree.leafSet = univ) (e : Fin 4 ↪ X) (c lam : ℝ) (q : QuartetTree (Fin 4)) :
-    (T.toGeneTreeData.scaleLength lam).weightLength (q.map e.injective) =
-      ((T.restrictQuartet e c).toGeneTreeData.scaleLength lam).weightLength q := by
-  obtain ⟨hRb, hRl, -, hRm⟩ := hT.restrictQuartet_spec hl e c
-  set R := T.restrictQuartet e c
+    ((TimedTree.toGeneTreeData T).scaleLength lam).weightLength (q.map e.injective) =
+      ((TimedTree.toGeneTreeData (TimedTree.restrictQuartet T e c)).scaleLength lam).weightLength
+        q := by
+  obtain ⟨hRb, hRl, -, hRm⟩ := TimedTree.Built.restrictQuartet_spec hT hl e c
+  set R := TimedTree.restrictQuartet T e c
   -- the cherry lengths
-  have hcherry : (T.toGeneTreeData.scaleLength lam).cherryLength (q.map e.injective) =
-      (R.toGeneTreeData.scaleLength lam).cherryLength q := by
+  have hcherry : ((TimedTree.toGeneTreeData T).scaleLength lam).cherryLength (q.map e.injective) =
+      ((TimedTree.toGeneTreeData R).scaleLength lam).cherryLength q := by
     unfold GeneTreeData.cherryLength
     rw [QuartetTree.map_val, sum_image fun B _ B' _ h => image_injective e.injective h]
     refine sum_congr rfl fun P hP => ?_
     obtain ⟨x, y, hxy, rfl⟩ := card_eq_two.1 (q.card_of_mem hP)
     have hexy : e x ≠ e y := fun h => hxy (e.injective h)
-    rw [image_insert, image_singleton, hT.pairLength_scaleLength lam hexy (by simp [hl])
-      (by simp [hl]), hRb.pairLength_scaleLength lam hxy (by simp [hRl]) (by simp [hRl]),
+    rw [image_insert, image_singleton,
+      TimedTree.Built.pairLength_scaleLength hT lam hexy (by simp [hl]) (by simp [hl]),
+      TimedTree.Built.pairLength_scaleLength hRb lam hxy (by simp [hRl]) (by simp [hRl]),
       hRm _ (insert_nonempty _ _), hRm _ (singleton_nonempty _), hRm _ (singleton_nonempty _)]
     simp only [map_insert, map_singleton]
     ring
   -- the topologies
-  have hdisp := displays_restrictQuartet_iff hT hl e c q (T.toGeneTreeData.scaleLength lam)
-    (R.toGeneTreeData.scaleLength lam) rfl rfl
+  have hdisp := displays_restrictQuartet_iff hT hl e c q
+    ((TimedTree.toGeneTreeData T).scaleLength lam)
+    ((TimedTree.toGeneTreeData R).scaleLength lam) rfl rfl
   unfold GeneTreeData.weightLength GeneTreeData.delta
   rw [hcherry]
   congr 1
-  by_cases h : (R.toGeneTreeData.scaleLength lam).Displays q
+  by_cases h : ((TimedTree.toGeneTreeData R).scaleLength lam).Displays q
   · rw [ite_eq_left h, ite_eq_left (hdisp.2 h)]
   · rw [ite_eq_right h, ite_eq_right (mt hdisp.1 h)]
 
@@ -232,7 +237,7 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 /-- **The naive model** (`model:naive`) on a species tree `σ` on `X`: the input gene tree
 `G = λ G*`, all the CU branches of the true gene tree multiplied by `λ`. -/
 def mscNaiveGeneTree (lam : ℝ) (σ : SpeciesTree X) (ω : MSCSources X) : GeneTreeData X :=
-  (mscGeneTree σ ω).toGeneTreeData.scaleLength lam
+  (TimedTree.toGeneTreeData (mscGeneTree σ ω)).scaleLength lam
 
 /-- The length weights of the naive model are measurable functions of the sources. -/
 theorem measurable_mscNaiveWeight (lam : ℝ) (σ : SpeciesTree X) (q : QuartetTree X) :
@@ -252,7 +257,7 @@ theorem ae_mscNaiveWeight_mem_unit {lam : ℝ} (hlam : 0 ≤ lam) (σ : SpeciesT
         (mscNaiveGeneTree lam σ ω).weightLength q ≤ 1 := by
   filter_upwards [ae_mscGeneTree_spec σ] with ω hω
   exact GeneTreeData.weightLength_mem_unit (mscNaiveGeneTree lam σ ω)
-    (fun C hC => mul_nonneg hlam (hω.1.len_nonneg C hC)) q
+    (fun C hC => mul_nonneg hlam (TimedTree.Built.len_nonneg hω.1 C hC)) q
 
 /-- **The expected length weights of a quartet under the naive model** (`rem:1`). Let `S` be the
 quartet species tree that `σ` induces on `e 0, …, e 3`. The expected length weight of the quartet
@@ -265,8 +270,8 @@ theorem integral_mscNaiveWeight (lam : ℝ) (σ : SpeciesTree X) (e : Fin 4 ↪ 
   set c := speciesHeight σ (({0, 1} : Finset (Fin 4)).map e)
   have hid := (marginal_quartet σ e S hS).comp (measurable_lengthWeightOf_profile lam q)
   have hl : ∀ᵐ ω ∂(mscSourcesLaw X), (mscNaiveGeneTree lam σ ω).weightLength (q.map e.injective) =
-      lengthWeightOf lam q ((mscGeneTree σ ω).restrictQuartet e c).profile.1
-        ((mscGeneTree σ ω).restrictQuartet e c).profile.2 := by
+      lengthWeightOf lam q (TimedTree.restrictQuartet (mscGeneTree σ ω) e c).profile.1
+        (TimedTree.restrictQuartet (mscGeneTree σ ω) e c).profile.2 := by
     filter_upwards [ae_mscGeneTree_spec σ] with ω hω
     rw [mscNaiveGeneTree, weightLength_restrictQuartet hω.1 hω.2.1 e c lam q,
       lengthWeightOf_profile, weightLength_scaleLength_eq]
