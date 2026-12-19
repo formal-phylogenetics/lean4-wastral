@@ -174,7 +174,7 @@ theorem displays_restrictQuartet_iff {T : TimedTree X} (hT : T.Built)
     (hG' : G'.tree = (TimedTree.restrictQuartet T e c).tree) :
     G.Displays (q.map e.injective) ↔ G'.Displays q := by
   obtain ⟨-, hRl, hRc, -⟩ := TimedTree.Built.restrictQuartet_spec hT hl e c
-  have htaxa : q.taxa = univ := QuartetTree.taxa_eq_univ (Fintype.card_fin 4) q
+  have htaxa : q.taxa = univ := Phylogenetics.QuartetTree.taxa_eq_univ (Fintype.card_fin 4) q
   simp only [GeneTreeData.Displays, GeneTreeData.leafSet, hG, hG', hl, hRl, subset_univ,
     true_and, QuartetTree.map_taxa, QuartetTree.map_val, htaxa, inter_univ]
   have hmap : univ.image e = univ.map e := (map_eq_image e univ).symm

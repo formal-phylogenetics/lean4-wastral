@@ -264,40 +264,9 @@ def pathEdges (U V : Finset X) : Finset (Finset X) :=
 
 variable {G}
 
-omit [DecidableEq X] in
 /-- The clusters of a gene tree with distinct leaf labels are pairwise nested or disjoint. -/
-theorem clusters_nested_or_disjoint [DecidableEq X] {t : GeneTree X} (ht : t.leaves.Nodup) :
-    ∀ C ∈ t.clusters, ∀ D ∈ t.clusters, C ⊆ D ∨ D ⊆ C ∨ Disjoint C D := by
-  induction t with
-  | leaf x =>
-    intro C hC D hD
-    rw [GeneTree.clusters, mem_singleton] at hC hD
-    rw [hC, hD]
-    exact Or.inl subset_rfl
-  | node l r ihl ihr =>
-    rw [GeneTree.leaves, List.nodup_append] at ht
-    obtain ⟨hl, hr, hlr⟩ := ht
-    have hdisj : Disjoint l.leafSet r.leafSet := disjoint_left.2 fun x hxl hxr =>
-      hlr x (GeneTree.mem_leafSet.1 hxl) x (GeneTree.mem_leafSet.1 hxr) rfl
-    have hsub : ∀ C ∈ (GeneTree.node l r).clusters, C ⊆ l.leafSet ∪ r.leafSet := fun C hC => by
-      have := GeneTree.subset_leafSet_of_mem_clusters hC
-      rwa [GeneTree.leafSet_node] at this
-    intro C hC D hD
-    have hC' := hC
-    have hD' := hD
-    rw [GeneTree.clusters, mem_insert, mem_union] at hC' hD'
-    rcases hC' with rfl | hCl | hCr
-    · exact Or.inr (Or.inl (hsub D hD))
-    · rcases hD' with rfl | hDl | hDr
-      · exact Or.inl (hsub C hC)
-      · exact ihl hl C hCl D hDl
-      · exact Or.inr (Or.inr (hdisj.mono (GeneTree.subset_leafSet_of_mem_clusters hCl)
-          (GeneTree.subset_leafSet_of_mem_clusters hDr)))
-    · rcases hD' with rfl | hDl | hDr
-      · exact Or.inl (hsub C hC)
-      · exact Or.inr (Or.inr (hdisj.symm.mono (GeneTree.subset_leafSet_of_mem_clusters hCr)
-          (GeneTree.subset_leafSet_of_mem_clusters hDl)))
-      · exact ihr hr C hCr D hDr
+@[deprecated (since := "2026-12-14")] alias clusters_nested_or_disjoint :=
+  Phylogenetics.GeneTree.laminar_clusters
 
 /-- A node on the path between two leaves lies above one of them. -/
 theorem OnLeafPath.mem_or {U : Finset X} {x y : X} (h : G.OnLeafPath U x y) : x ∈ U ∨ y ∈ U := by
@@ -435,7 +404,7 @@ theorem anchorPath_eq_pathEdges (hG : G.tree.leaves.Nodup) {a b c d : X}
     (hV : G.OnLeafPath V b c ∧ G.OnLeafPath V b d ∧ G.OnLeafPath V c d) :
     G.anchorPath (quartetTree a b c d h) = G.pathEdges U V := by
   obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := Finset.ne_of_card_four h
-  have hlam := clusters_nested_or_disjoint hG
+  have hlam := GeneTree.laminar_clusters hG
   have hq : ({a, b, c, d} : Finset X) = {c, d, a, b} := by
     ext x
     simp only [mem_insert, mem_singleton]

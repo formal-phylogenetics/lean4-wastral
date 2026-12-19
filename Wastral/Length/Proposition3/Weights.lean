@@ -21,39 +21,11 @@ open scoped Classical
 namespace Wastral
 
 /-- Two clusters of a gene tree with distinct leaf labels are nested or disjoint. -/
+@[deprecated "use `Phylogenetics.GeneTree.laminar_clusters`" (since := "2026-12-14")]
 theorem clusters_laminar_of_nodup {X : Type*} [DecidableEq X] {t : GeneTree X}
     (ht : t.leaves.Nodup) {A B : Finset X} (hA : A ∈ t.clusters) (hB : B ∈ t.clusters) :
-    A ⊆ B ∨ B ⊆ A ∨ Disjoint A B := by
-  induction t with
-  | leaf x =>
-    simp only [GeneTree.clusters, Finset.mem_singleton] at hA hB
-    subst hA hB
-    exact Or.inl subset_rfl
-  | node l r ihl ihr =>
-    simp only [GeneTree.leaves, List.nodup_append] at ht
-    obtain ⟨hl, hr, hlr⟩ := ht
-    have hdisj : Disjoint l.leafSet r.leafSet := by
-      rw [Finset.disjoint_left]
-      intro a ha hb
-      exact hlr a (GeneTree.mem_leafSet.1 ha) a (GeneTree.mem_leafSet.1 hb) rfl
-    have hsub : ∀ C ∈ (GeneTree.node l r).clusters, C ⊆ l.leafSet ∪ r.leafSet := fun C hC => by
-      have := GeneTree.subset_leafSet_of_mem_clusters hC
-      rwa [GeneTree.leafSet_node] at this
-    have hA' := hA
-    have hB' := hB
-    simp only [GeneTree.clusters, Finset.mem_insert, Finset.mem_union] at hA hB
-    rcases hA with rfl | hA | hA
-    · exact Or.inr (Or.inl (hsub B hB'))
-    · rcases hB with rfl | hB | hB
-      · exact Or.inl (hsub A hA')
-      · exact ihl hl hA hB
-      · exact Or.inr (Or.inr (hdisj.mono (GeneTree.subset_leafSet_of_mem_clusters hA)
-          (GeneTree.subset_leafSet_of_mem_clusters hB)))
-    · rcases hB with rfl | hB | hB
-      · exact Or.inl (hsub A hA')
-      · exact Or.inr (Or.inr (hdisj.symm.mono (GeneTree.subset_leafSet_of_mem_clusters hA)
-          (GeneTree.subset_leafSet_of_mem_clusters hB)))
-      · exact ihr hr hA hB
+    A ⊆ B ∨ B ⊆ A ∨ Disjoint A B :=
+  GeneTree.laminar_clusters ht A hA B hB
 
 /-- A gene tree with distinct leaf labels does not display both `ab|cd` and `ac|bd`. -/
 theorem delta_mul_delta_eq_zero (G : GeneTreeData (Fin 4)) (hG : G.tree.leaves.Nodup) :
@@ -68,7 +40,7 @@ theorem delta_mul_delta_eq_zero (G : GeneTreeData (Fin 4)) (hG : G.tree.leaves.N
       have ht2 : quartetACBD.taxa = Finset.univ := by decide
       rw [ht1, Finset.inter_univ] at hCq
       rw [ht2, Finset.inter_univ] at hDq
-      have hlam := clusters_laminar_of_nodup hG hC hD
+      have hlam := GeneTree.laminar_clusters hG _ hC _ hD
       have hq1 : quartetABCD.val = {{0, 1}, {2, 3}} := rfl
       have hq2 : quartetACBD.val = {{0, 2}, {1, 3}} := rfl
       rw [hq1] at hCq

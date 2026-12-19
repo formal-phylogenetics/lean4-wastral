@@ -237,10 +237,10 @@ end Lists
 variable (σ : SpeciesTree X) (e : Fin 4 ↪ X)
 
 /-- The law of the forest of the lineages of the quartet leaving the population of `A`, relabelled
-`0, 1, 2, 3`, heights measured from `c`. -/
-def quartetForestLaw (c : ℝ) (A : Finset X) : Measure (ForestObs (Fin 4)) :=
-  (Measure.pi fun _ : Finset X => popLaw (Fintype.card X)).map fun η =>
-    forestObs (restrictLineages (quartetLabel e) c (mscLineages σ (ofPopSources η) A))
+`0, 1, 2, 3`, heights measured from `c`: the law `Phylogenetics.restrictedForestLaw` of
+lean4-phylogenetics, for the relabelling `quartetLabel e`. -/
+abbrev quartetForestLaw (c : ℝ) (A : Finset X) : Measure (ForestObs (Fin 4)) :=
+  restrictedForestLaw σ (quartetLabel e) c A
 
 /-- **The forest of the quartet leaving the population of a cluster** (`msc-times:marginal`,
 step 3): it has the law of the forest of the taxa of the quartet in the cluster on the quartet
@@ -268,7 +268,7 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
       have hent : enteringLineages σ ω {x} = [TimedTree.leaf x (speciesHeight σ {x})] := by
         simp [enteringLineages, σ.isHierarchy.childClusters_singleton x]
       rw [hent, popRun_of_length_le_one _ _ (by simp)]
-    unfold quartetForestLaw
+    unfold quartetForestLaw restrictedForestLaw
     simp_rw [hout]
     rw [Measure.map_const, measure_univ, one_smul]
     by_cases hx : ∃ i, e i = x
@@ -309,7 +309,7 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
     have hstep : quartetForestLaw σ e c A = (μ.map fun η => forestObs (restrictLineages
         (quartetLabel e) c (enteringLineages σ (ofPopSources η) A))).bind
         (kingmanLaw (speciesHeight σ A - c) (shiftTop (populationTop σ A) c)) := by
-      unfold quartetForestLaw
+      unfold quartetForestLaw restrictedForestLaw
       simp_rw [mscLineages_eq_popRun σ _ A, popSources_ofPopSources]
       refine pi_map_forestObs_restrictLineages_popRun A (goodForest_mscLineages σ _ rfl hA).1
         (fun η d => enteringLineages_congr σ fun B _ hBA => ?_)
@@ -377,7 +377,7 @@ theorem quartetForestLaw_eq {S : QuartetSpeciesTree} (hS : S.IsInducedBy σ e) :
         exact hne this
       have hlaw : (μ.map fun η => forestObs (restrictLineages (quartetLabel e) c
           (enteringLineages σ (ofPopSources η) A))) = quartetForestLaw σ e c B := by
-        unfold quartetForestLaw
+        unfold quartetForestLaw restrictedForestLaw
         congr 1
         funext η
         rw [hent]

@@ -121,43 +121,8 @@ If each quartet tree of a binary tree `S` has a larger weight than either of its
 then `S` has a larger quartet support than every other binary tree. -/
 theorem quartetSupport_lt_of_condition6 {c : QuartetTree X → ℝ} {S : Finset (Finset X)}
     (hS : IsBinaryTree S) (hc : Condition6 c S) {T : Finset (Finset X)} (hT : IsBinaryTree T)
-    (hne : T ≠ S) : quartetSupport c T < quartetSupport c S := by
-  classical
-  have hUs := hS.isUnrootedTree
-  have hU := hT.isUnrootedTree
-  -- the quartet tree of `S` on the four taxa of `q`
-  let star : QuartetTree X → QuartetTree X := fun q => (hS.exists_displays q.card_taxa).choose
-  have hstar : ∀ q, star q ∈ treesOn q.taxa ∧ Displays S (star q) := fun q =>
-    (hS.exists_displays q.card_taxa).choose_spec
-  have hlt : ∀ q, q ≠ star q → c q < c (star q) := fun q h =>
-    hc (star q) (hstar q).2 q (QuartetTree.mem_alternatives.2
-      ⟨(mem_treesOn.1 (hstar q).1).symm, h⟩)
-  have hle : ∀ q, c q ≤ c (star q) := fun q => by
-    by_cases h : q = star q
-    · rw [← h]
-    · exact (hlt q h).le
-  -- `T` displays a quartet tree that `S` does not
-  obtain ⟨q₀, hq₀, hq₀'⟩ : ∃ q, Displays T q ∧ ¬ Displays S q := by
-    by_contra hno
-    push Not at hno
-    exact hne (Astral.eq_of_forall_displays hT hS hno)
-  have hq₀s : q₀ ≠ star q₀ := fun h => hq₀' (h ▸ (hstar q₀).2)
-  unfold quartetSupport
-  rw [← sum_filter, ← sum_filter]
-  calc ∑ q ∈ univ.filter (fun q => Displays T q), c q
-      < ∑ q ∈ univ.filter (fun q => Displays T q), c (star q) :=
-        sum_lt_sum (fun q _ => hle q) ⟨q₀, mem_filter.2 ⟨mem_univ _, hq₀⟩, hlt q₀ hq₀s⟩
-    _ = ∑ q ∈ univ.filter (fun q => Displays S q), c q := by
-        refine sum_bij (fun q _ => star q) (fun q _ => mem_filter.2 ⟨mem_univ _, (hstar q).2⟩)
-          (fun q hq q' hq' h => ?_) (fun q' hq' => ?_) (fun _ _ => rfl)
-        · have ht : q.taxa = q'.taxa := by
-            rw [← mem_treesOn.1 (hstar q).1, ← mem_treesOn.1 (hstar q').1, h]
-          exact hU.displays_unique (mem_filter.1 hq).2 (mem_filter.1 hq').2 ht
-        · obtain ⟨q, hq, hdq⟩ := hT.exists_displays q'.card_taxa
-          refine ⟨q, mem_filter.2 ⟨mem_univ _, hdq⟩, ?_⟩
-          have ht : (star q).taxa = q'.taxa := by
-            rw [mem_treesOn.1 (hstar q).1, mem_treesOn.1 hq]
-          exact hUs.displays_unique (hstar q).2 (mem_filter.1 hq').2 ht
+    (hne : T ≠ S) : quartetSupport c T < quartetSupport c S :=
+  PhyloAstral.quartetSupport_lt_of_dominates hS hc hT hne
 
 /-- A binary tree satisfying condition (6) for the weights `c` is their unique optimum. -/
 theorem isUniqueOptimum_of_condition6 {c : QuartetTree X → ℝ} {S : Finset (Finset X)}
@@ -204,9 +169,8 @@ theorem consistent_of_gap {P : Measure Ω} [IsProbabilityMeasure P]
 /-! ### Four taxa -/
 
 /-- On four taxa, every quartet tree has all the taxa. -/
-theorem QuartetTree.taxa_eq_univ (hX : Fintype.card X = 4) (s : QuartetTree X) :
-    s.taxa = univ :=
-  eq_univ_of_card _ (by rw [s.card_taxa, hX])
+@[deprecated (since := "2026-12-14")] alias QuartetTree.taxa_eq_univ :=
+  Phylogenetics.QuartetTree.taxa_eq_univ
 
 /-- On four taxa, the quartet support of a tree displaying `s` is the weight of `s`. -/
 theorem quartetSupport_eq_of_card_four (hX : Fintype.card X = 4) {T : Finset (Finset X)}
@@ -215,7 +179,7 @@ theorem quartetSupport_eq_of_card_four (hX : Fintype.card X = 4) {T : Finset (Fi
   classical
   unfold quartetSupport
   rw [sum_eq_single s (fun q _ hq => ite_eq_right_iff.2 fun hdq => absurd (hT.displays_unique hdq hs
-    (by rw [QuartetTree.taxa_eq_univ hX, QuartetTree.taxa_eq_univ hX])) hq)
+    (by rw [q.taxa_eq_univ hX, s.taxa_eq_univ hX])) hq)
     (fun h => absurd (mem_univ s) h)]
   exact ite_eq_left_iff.2 fun h => absurd hs h
 
@@ -442,13 +406,15 @@ theorem displays_speciesTree4_iff {s : QuartetTree (Fin 4)} :
     Displays speciesTree4 s ↔ s = quartet4 0 := by
   refine ⟨fun h => isBinaryTree_speciesTree4.isUnrootedTree.displays_unique h
     displays_speciesTree4 ?_, fun h => h ▸ displays_speciesTree4⟩
-  rw [QuartetTree.taxa_eq_univ (Fintype.card_fin 4), QuartetTree.taxa_eq_univ (Fintype.card_fin 4)]
+  rw [Phylogenetics.QuartetTree.taxa_eq_univ (Fintype.card_fin 4),
+    Phylogenetics.QuartetTree.taxa_eq_univ (Fintype.card_fin 4)]
 
 /-- `02|13` and `03|12` are alternatives of `01|23`. -/
 theorem quartet4_mem_alternatives {j : Fin 3} (hj : j ≠ 0) :
     quartet4 j ∈ (quartet4 0).alternatives := by
   refine QuartetTree.mem_alternatives.2 ⟨?_, fun h => hj (quartet4_injective h)⟩
-  rw [QuartetTree.taxa_eq_univ (Fintype.card_fin 4), QuartetTree.taxa_eq_univ (Fintype.card_fin 4)]
+  rw [Phylogenetics.QuartetTree.taxa_eq_univ (Fintype.card_fin 4),
+    Phylogenetics.QuartetTree.taxa_eq_univ (Fintype.card_fin 4)]
 
 /-- The alternatives of `01|23` are `02|13` and `03|12`. -/
 theorem alternatives_quartet4 : (quartet4 0).alternatives = {quartet4 1, quartet4 2} :=

@@ -50,13 +50,13 @@ Status of the formalization:
 
 ## 2. Results from prior work and how the paper uses them
 
-### Proved in `External/`
+### Proved in `External/` and in the required libraries
 
-| Result | Where the paper uses it | Source | Theorem in `External/` | Argument |
+| Result | Where the paper uses it | Source | Theorem | Argument |
 | --- | --- | --- | --- | --- |
-| Under the multispecies coalescent, a gene tree displays the quartet topology `ab\|cd` of the species tree with probability `(1 + 2θ_Q)/3`, each other topology with probability `(1 - θ_Q)/3` (`msc-quartet`) | "Common Notations"; Tables 1-2, Lemma 1 and Proposition 1 (the law of the true topology); Theorem 2 (the moments of `Y_G`) | Degnan (2013) | [`External.Degnan2013.displayCF_matching`](../../Wastral/External/Degnan2013/FourTaxa.lean#L40), [`External.Degnan2013.displayCF_other`](../../Wastral/External/Degnan2013/FourTaxa.lean#L52) | from lean4-allman2011's four-taxon unrooted gene tree probabilities ([`Allman2011.four_unrootedDist_of_mem`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/23a7a2c97e4ed486efd8b64a05c6a9097352b8ef/Allman2011/FourTaxa/Analysis.lean#L299), Allman, Degnan, Rhodes 2011, Section 4.1), through lean4-astral's reduction of a display probability to one unrooted gene tree ([`Astral.four_sum_displays`](https://github.com/formal-phylogenetics/lean4-astral/blob/d68d0b0231e9543312c152d9680689a1b6442fc6/Astral/Approach/Coalescent.lean#L229)). The support model's law of the true topology is tied to it by [`Wastral.mscProb_eq_displayCF`](../../Wastral/Support/Model.lean#L130). For the length models the formalization computes the same probabilities from its construction of the coalescent with times ([`Wastral.QuartetSpeciesTree.prob_displays_abcd`](../../Wastral/Length/Coalescent.lean#L1565)), which [`Wastral.QuartetSpeciesTree.geneTree_rootedDist`](../../Wastral/Length/Coalescent.lean#L1538) ties to the collection's multispecies coalescent |
+| Under the multispecies coalescent, a gene tree displays the quartet topology `ab\|cd` of the species tree with probability `(1 + 2θ_Q)/3`, each other topology with probability `(1 - θ_Q)/3` (`msc-quartet`) | "Common Notations"; Tables 1-2, Lemma 1 and Proposition 1 (the law of the true topology); Theorem 2 (the moments of `Y_G`) | Degnan (2013) | [`External.Degnan2013.displayCF_matching`](../../Wastral/External/Degnan2013/FourTaxa.lean#L40), [`External.Degnan2013.displayCF_other`](../../Wastral/External/Degnan2013/FourTaxa.lean#L52) | from lean4-allman2011's four-taxon unrooted gene tree probabilities ([`Allman2011.four_unrootedDist_of_mem`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/8341cf2f2d091844533c8b948ea62e132c064640/Allman2011/FourTaxa/Analysis.lean#L299), Allman, Degnan, Rhodes 2011, Section 4.1), through lean4-astral's reduction of a display probability to one unrooted gene tree ([`Astral.four_sum_displays`](https://github.com/formal-phylogenetics/lean4-astral/blob/318df7cf88593066f667bf8f1f00092baa461201/Astral/Approach/Coalescent.lean#L229)). The support model's law of the true topology is tied to it by [`Wastral.mscProb_eq_displayCF`](../../Wastral/Support/Model.lean#L130). For the length models the formalization computes the same probabilities from its construction of the coalescent with times ([`Wastral.QuartetSpeciesTree.prob_displays_abcd`](../../Wastral/Length/Coalescent.lean#L1565)), which [`Wastral.QuartetSpeciesTree.geneTree_rootedDist`](../../Wastral/Length/Coalescent.lean#L1538) ties to the collection's multispecies coalescent |
 | The Berry–Esseen theorem: for i.i.d. variables with mean `m`, variance `σ² > 0` and `ρ = E\|Y - m\|³`, `sup_x \|P((S_n - nm)/(σ√n) ≤ x) - Φ(x)\| ≤ C ρ/(σ³√n)` (`berry-esseen`) | Theorem 2 (supp. p. 42) | Berry (1941), Esseen (1942) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) (with `C = 30`), [`External.BerryEsseen.berryEsseen_exists_const`](../../Wastral/External/BerryEsseen/Statement.lean#L125) | Stein's method with a concentration inequality (Chen, Goldstein, Shao 2011, Chapter 3), for independent, not necessarily identically distributed summands (`uniformBerryEsseen_thirdMoment`), adapted from the Lean library ProbabilityApproximation |
-| The maximum quartet support species tree problem (MQSST) is NP-hard (`astral:np-hard`) | Discussion: DAC "is also a heuristic method addressing an NP-hard problem" | ASTRAL (Mirarab et al. 2014), the proof by Lafond and Scornavacca (2019) | [`External.Mirarab2014.mqsst_npHard`](../../Wastral/External/Mirarab2014/NPHard.lean#L24) | from lean4-astral ([`Astral.mqsst_npHard`](https://github.com/formal-phylogenetics/lean4-astral/blob/d68d0b0231e9543312c152d9680689a1b6442fc6/Astral/Approach/NPHard.lean#L375)): the reduction of Lafond and Scornavacca from Cyclic Ordering, NP-complete by Galil and Megiddo (1977) |
+| The maximum quartet support species tree problem (MQSST) is NP-hard (`astral:np-hard`) | Discussion: DAC "is also a heuristic method addressing an NP-hard problem" | ASTRAL (Mirarab et al. 2014), the proof by Lafond and Scornavacca (2019) | [`Astral.mqsst_npHard`](https://github.com/formal-phylogenetics/lean4-astral/blob/318df7cf88593066f667bf8f1f00092baa461201/Astral/Approach/NPHard.lean#L375), in lean4-astral | the reduction of Lafond and Scornavacca from Cyclic Ordering, NP-complete by Galil and Megiddo (1977) |
 
 The paper uses only the statements of these results.
 
@@ -68,13 +68,13 @@ None.
 
 | Fact | Where | In the formalization |
 | --- | --- | --- |
-| The strong law of large numbers | (9), Theorem 1, Remark 1: the sample score of each quartet tree converges | `ProbabilityTheory.strong_law_ae_real`, in [`Wastral.consistent_of_gap`](../../Wastral/Support/Consistency.lean#L174) |
+| The strong law of large numbers | (9), Theorem 1, Remark 1: the sample score of each quartet tree converges | `ProbabilityTheory.strong_law_ae_real`, in [`Wastral.consistent_of_gap`](../../Wastral/Support/Consistency.lean#L139) |
 | Kingman's coalescent: with `i` lineages in a population the waiting time to the next coalescence is exponential with rate `C(i, 2)`, and the pair that coalesces is uniform and independent of it (equation (10)) | Propositions 2-3, the densities of the supplement; Remark 1 on `n` taxa | the construction itself ([`Wastral.sourcesLaw`](../../Wastral/Length/Coalescent.lean#L391) on four taxa, [`Phylogenetics.mscSourcesLaw`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Defs.lean#L81) of lean4-phylogenetics on any number), with the laws proved: [`Wastral.sourcesLaw_clock`](../../Wastral/Length/Coalescent.lean#L537), [`Wastral.sourcesLaw_pick3`](../../Wastral/Length/Coalescent.lean#L547), [`Wastral.sourcesLaw_pick4`](../../Wastral/Length/Coalescent.lean#L557), [`Wastral.indepFun_clocks_picks`](../../Wastral/Length/Coalescent.lean#L568), [`Phylogenetics.mscSourcesLaw_clock`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Defs.lean#L129), [`Phylogenetics.mscSourcesLaw_pair`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Defs.lean#L142) |
 | The marginalization of the multispecies coalescent with coalescence times: the gene tree restricted to four taxa follows the coalescent on the induced species tree (`msc-times:marginal`) | Remark 1 for wASTRAL-bl on `n` taxa, which applies the four-taxon analysis to every quartet | [`Wastral.marginal_quartet`](../../Wastral/Length/MSCTimes/Marginal.lean#L50), by the consistency of Kingman's coalescent under sampling, population by population (Section 7) |
 | Jensen's inequality for `e^{-y}` | Proposition 3 (supp. pp. 37, 40) | [`ProbabilityTheory.exp_neg_integral_le`](../../Wastral/Basic/Probability/Moments/ExpNeg.lean#L62) |
 | Chebyshev's inequality and the comonotone (Fréchet) bound on a joint distribution function | Proposition 3 (supp. p. 38) | not used: Section 7 |
 | The moments of the Beta(1/2, 1/2) law | Figure 1c-d (`fig1:beta`) | [`Wastral/Basic/Probability/Distributions/Beta.lean`](../../Wastral/Basic/Probability/Distributions/Beta.lean) |
-| The size of a binomial sample, and a union bound | Theorem 5, Proposition 8 | proved for the law of the subsamples: Markov's inequality ([`Wastral.subsampleProb_card_ge_le`](../../Wastral/Algorithm/DAC.lean#L3276)) and the union bound over pairs of nodes ([`Wastral.subsampleProb_exists_pathSpecies_le`](../../Wastral/Algorithm/DAC.lean#L2810)) |
+| The size of a binomial sample, and a union bound | Theorem 5, Proposition 8 | proved for the law of the subsamples: Markov's inequality ([`Wastral.subsampleProb_card_ge_le`](../../Wastral/Algorithm/DAC.lean#L3278)) and the union bound over pairs of nodes ([`Wastral.subsampleProb_exists_pathSpecies_le`](../../Wastral/Algorithm/DAC.lean#L2812)) |
 
 ### Does the paper use each cited result correctly?
 
@@ -82,7 +82,7 @@ None.
 | --- | --- | --- |
 | Degnan (2013) | Common Notations, Tables 1-2, Theorem 2 | correct |
 | Berry–Esseen | Theorem 2 | applied correctly to i.i.d. bounded variables; the standardized mean (15) to which it is applied has a wrong sign and a constant that matches neither Proposition 2 nor Proposition 3 (E9) |
-| The dynamic program of ASTRAL-II (Mirarab and Warnow 2015) | Theorem 3: OptimalTreeDP is "similar" to it | correct, with the gap E10: the search space of this dynamic program is the trees whose node tripartitions are in the table, which the proof does not relate to the placements; the formalization proves the correctness of this dynamic program ([`Wastral.optimalTreeDP_spec`](../../Wastral/Algorithm/DP.lean#L377), `dp:correct`) |
+| The dynamic program of ASTRAL-II (Mirarab and Warnow 2015) | Theorem 3: OptimalTreeDP is "similar" to it | correct, with the gap E10: the search space of this dynamic program is the trees whose node tripartitions are in the table, which the proof does not relate to the placements; the formalization proves the correctness of this dynamic program ([`Wastral.optimalTreeDP_spec`](../../Wastral/Algorithm/DP.lean#L348), `dp:correct`) |
 | NP-hardness of MQSST | Discussion | correct: with the weights (2) and complete gene trees, wASTRAL's score is ASTRAL's ([`Wastral.score_unweighted_eq_astral`](../../Wastral/Algorithm/Hardness.lean#L61)), so the weighted problem contains MQSST |
 
 Shekhar et al. (2017; IEEE/ACM TCBB 15(5), 2018) is cited for the regime `k = Θ(f^{-2})` of Theorem 2 and Sayyari and Mirarab
@@ -119,7 +119,7 @@ The Discussion says that the handling of missing data in equation (8) changes lo
 can be easily shown that, all else being equal, this change will decrease the localPP"; no argument
 is given. Read with every gene having the same quartet frequencies around the branch, equation (8)
 multiplies the three counts `x₁, x₂, x₃` of Sayyari and Mirarab (2016) by the same factor
-`c = (∑_g N_g/sqrt(mean N_g²))/|𝒢| ≤ 1` ([`Wastral.totalVote_le_card`](../../Wastral/BranchSupport/Defs.lean#L732)), so the claim is
+`c = (∑_g N_g/sqrt(mean N_g²))/|𝒢| ≤ 1` ([`Wastral.totalVote_le_card`](../../Wastral/BranchSupport/Defs.lean#L665)), so the claim is
 `localPP(c x) ≤ localPP(x)`. It is false when the branch's own count is not the largest: with the
 default `λ = 1/2`, `localPP(1, 2, 1) = 7/30 > 145/816 = localPP(2, 4, 2)`, and eight genes with
 frequencies `(1/4, 1/2, 1/4)` and `N_g = 140, 44, 4, 4, 4, 4, 4, 4` give exactly these counts
@@ -136,7 +136,7 @@ topology and each alternative is `θ_Q ᾱ_Q` ([`Wastral.unbiased_gap`](../../Wa
 `θ_Q > 0` and `ᾱ_Q > 0` ([`Wastral.unbiased_gap_pos_iff`](../../Wastral/Support/Model.lean#L793)); with `ᾱ_Q = 0` every estimated gene tree
 is drawn uniformly and the three topologies tie. `θ_Q > 0` holds for a species tree with positive
 branch lengths, so the missing condition is `ᾱ_Q > 0`. With it the claim follows from the positive
-gap ([`Wastral.consistent_of_gap`](../../Wastral/Support/Consistency.lean#L174)). With `p_i = 1/3` the support model is the unbiased error model
+gap ([`Wastral.consistent_of_gap`](../../Wastral/Support/Consistency.lean#L139)). With `p_i = 1/3` the support model is the unbiased error model
 of Shekhar, Roch and Mirarab (2018, Section 4.1), with error probability `e₀ = (2/3)(1 - ᾱ_Q)`; their
 remark there concerns the sample complexity (Section 10).
 
@@ -156,10 +156,10 @@ bounds hold for every `β`.
 "For consistency of unweighted ASTRAL and wASTRAL-s, we need `E[δ_G(ab|cd) - δ_G(ac|bd)] ≥ 0` and
 `E[w_G(ab|cd) - w_G(ac|bd)] ≥ 0`", and the proof of Theorem 1 defines the sets `D′` and `D` of
 parameters by these weak inequalities. The weak inequalities are necessary (on four taxa,
-[`Wastral.inconsistent_of_reversed_gap`](../../Wastral/Support/Consistency.lean#L280)), but with a zero expected gap the species tree ties with an
+[`Wastral.inconsistent_of_reversed_gap`](../../Wastral/Support/Consistency.lean#L244)), but with a zero expected gap the species tree ties with an
 alternative and the probability that it has the strictly largest score need not tend to `1`.
-Consistency follows from strict inequalities ([`Wastral.consistent_of_gap`](../../Wastral/Support/Consistency.lean#L174),
-[`Wastral.consistent_of_DStrict`](../../Wastral/Support/Consistency.lean#L655)), and the strict sets nest as the weak ones do
+Consistency follows from strict inequalities ([`Wastral.consistent_of_gap`](../../Wastral/Support/Consistency.lean#L139),
+[`Wastral.consistent_of_DStrict`](../../Wastral/Support/Consistency.lean#L621)), and the strict sets nest as the weak ones do
 ([`Wastral.theorem1_strict`](../../Wastral/Support/Theorem1.lean#L140)). Theorem 1 itself holds as printed ([`Wastral.theorem1`](../../Wastral/Support/Theorem1.lean#L129)), and its witness
 point has strict gaps.
 
@@ -240,7 +240,7 @@ Remark 1 sets `ε′ = 1 - (1 - ε)^{1/C(n, 4)}` for each quartet and invokes a 
 fits independent events; for a union bound over `C(n, 4)` quartets, `ε′ = ε/C(n, 4)` is needed, and
 `1 - (1 - ε)^{1/C(n,4)} ≥ ε/C(n, 4)` (for `n = 5`, `ε = 1/2`, the union bound gives only
 `0.647 > ε`). The conclusion holds. The formal proof applies the union bound to the null sets on
-which the sample scores fail to converge ([`Wastral.consistent_of_gap`](../../Wastral/Support/Consistency.lean#L174)).
+which the sample scores fail to converge ([`Wastral.consistent_of_gap`](../../Wastral/Support/Consistency.lean#L139)).
 
 ### E14. The backbone of the DAC algorithm (Methods, "DAC Algorithm"; Algorithm S3)
 
@@ -255,7 +255,7 @@ E15 does not arise.
 Theorem 6 and Remark 2 apply Theorem 4 to each subsample `T_i`, which needs `|T_i| ≥ 4`: with three
 species the loop of NaivePlacement is empty and its final dynamic program has no table. Under
 Algorithm S3's sampling, `P(|T_i| < 4) > 0` for each fixed `n`
-([`Wastral.subsampleProb_card_lt_four_pos`](../../Wastral/Algorithm/DAC.lean#L2736)), so Remark 2 holds on the event that every subsample has
+([`Wastral.subsampleProb_card_lt_four_pos`](../../Wastral/Algorithm/DAC.lean#L2738)), so Remark 2 holds on the event that every subsample has
 at least four species ([`Wastral.twoStepPlacement_consistent`](../../Wastral/Algorithm/Consistency.lean#L69)). The probability of the other event
 tends to `0` as `n` grows: the formal proof of Theorem 5, which needs no such hypothesis, bounds it
 by `4(1 - 1/√n)^{⌊n/4⌋}`.
@@ -271,7 +271,7 @@ the formalization makes one ([`Wastral.recursiveUpdate`](../../Wastral/Algorithm
 
 After (9), the proof says that the per-quartet inequalities, for every quartet "where the internal
 branch of `S*|Q` corresponds to only one branch in `S*`", are "necessary to prove (9)". On four taxa
-they are ([`Wastral.inconsistent_of_reversed_gap`](../../Wastral/Support/Consistency.lean#L280)). On five taxa they are not, when the quartets have
+they are ([`Wastral.inconsistent_of_reversed_gap`](../../Wastral/Support/Consistency.lean#L244)). On five taxa they are not, when the quartets have
 different parameters: take `S*` with the splits `ab|cde` and `abc|de`, a small negative gap for
 `ac|bd` on the quartet `abcd` (whose internal path is the branch `ab|cde`) and large positive gaps
 for every other alternative of every quartet. A binary tree on five taxa other than `S*` differs
@@ -310,9 +310,9 @@ changes is necessary. The proof of Theorem 1 does not use the necessity, and The
 | Discussion, localPP (E3) | the branch's count `x₁` is the largest | `localPP(1, 2, 1) > localPP(2, 4, 2)` | hypotheses of [`Wastral.localPP_scale_le`](../../Wastral/BranchSupport/LocalPP.lean#L879); [`Wastral.localPP_decrease_false`](../../Wastral/BranchSupport/LocalPP.lean#L125) |
 | No bias (E4) | `ᾱ_Q > 0` | `ᾱ_Q = 0`: all three topologies tie | [`Wastral.unbiased_gap_pos_iff`](../../Wastral/Support/Model.lean#L793) |
 | Table 2, Lemma 1, Proposition 1, weighted (E5) | `β ≤ 1` | `α = 0`, `p = (0, (1 + β)/3, (2 - β)/3)` | hypotheses of [`Wastral.prop1_weighted`](../../Wastral/Support/Model.lean#L722); [`Wastral.prop1_weighted_false`](../../Wastral/Support/Model.lean#L750) |
-| (9), Theorem 1 (E6) | strict inequalities | a zero gap: a tie | [`Wastral.consistent_of_DStrict`](../../Wastral/Support/Consistency.lean#L655), [`Wastral.theorem1_strict`](../../Wastral/Support/Theorem1.lean#L140) |
+| (9), Theorem 1 (E6) | strict inequalities | a zero gap: a tie | [`Wastral.consistent_of_DStrict`](../../Wastral/Support/Consistency.lean#L621), [`Wastral.theorem1_strict`](../../Wastral/Support/Theorem1.lean#L140) |
 | Propositions 4-6, Theorem 3, Corollary 1 (E11) | every species is a leaf of some gene tree | a species in no gene tree: no table entry | the hypothesis `hcov` |
-| Theorem 6, Remark 2 (E15) | every subsample has at least four species | `\|T_i\| = 3` | hypotheses of [`Wastral.twoStepPlacement_eq`](../../Wastral/Algorithm/DAC.lean#L2634) |
+| Theorem 6, Remark 2 (E15) | every subsample has at least four species | `\|T_i\| = 3` | hypotheses of [`Wastral.twoStepPlacement_eq`](../../Wastral/Algorithm/DAC.lean#L2636) |
 
 ## 5. Redundant hypotheses
 
@@ -352,8 +352,8 @@ changes is necessary. The proof of Theorem 1 does not use the necessity, and The
   parameters of the proof ([`Wastral.theorem1`](../../Wastral/Support/Theorem1.lean#L129)). What it means for estimators is proved too: on four
   taxa at the proof's point, the probability that the species tree has the strictly largest support
   score tends to `1` and that it has the largest unweighted score tends to `0`
-  ([`Wastral.theorem1_four_taxa`](../../Wastral/Support/Consistency.lean#L493)), and on any number of taxa, parameters in the strict `D′` or `D`
-  make the corresponding estimator consistent ([`Wastral.theorem1_consistency`](../../Wastral/Support/Consistency.lean#L713)).
+  ([`Wastral.theorem1_four_taxa`](../../Wastral/Support/Consistency.lean#L459)), and on any number of taxa, parameters in the strict `D′` or `D`
+  make the corresponding estimator consistent ([`Wastral.theorem1_consistency`](../../Wastral/Support/Consistency.lean#L679)).
 - **The coalescent with coalescence times** is built on each of the two rooted shapes of a quartet
   species tree (caterpillar and balanced) from independent sources: for each population and each
   number of lineages an exponential clock of the right rate and a uniform choice of the pair
@@ -376,8 +376,8 @@ changes is necessary. The proof of Theorem 1 does not use the necessity, and The
   ([`Wastral.remark1_support`](../../Wastral/Support/Remark1.lean#L65), [`Wastral.remark2_support`](../../Wastral/Support/Remark1.lean#L87)), with the assumptions of Theorem 1 read as
   the strict `D` (E6): independent gene trees whose support weights follow the support model on
   every quartet. For the length weights they hold on any number of taxa too
-  ([`Wastral.remark1_mscNaive`](../../Wastral/Length/MSCTimes/Remark1.lean#L134), [`Wastral.remark2_mscNaive`](../../Wastral/Length/MSCTimes/Remark1.lean#L156), [`Wastral.remark1_mscVariable`](../../Wastral/Length/MSCTimes/Remark1.lean#L204),
-  [`Wastral.remark2_mscVariable`](../../Wastral/Length/MSCTimes/Remark1.lean#L226)), under the multispecies coalescent with coalescence times on a
+  ([`Wastral.remark1_mscNaive`](../../Wastral/Length/MSCTimes/Remark1.lean#L133), [`Wastral.remark2_mscNaive`](../../Wastral/Length/MSCTimes/Remark1.lean#L156), [`Wastral.remark1_mscVariable`](../../Wastral/Length/MSCTimes/Remark1.lean#L205),
+  [`Wastral.remark2_mscVariable`](../../Wastral/Length/MSCTimes/Remark1.lean#L228)), under the multispecies coalescent with coalescence times on a
   binary species tree (the root library's [`Phylogenetics.SpeciesTree`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/Hierarchy/SpeciesTree.lean#L57), whose pendant branches have
   positive length), that of lean4-phylogenetics, built population by population from independent
   sources as on four taxa ([`Phylogenetics.mscGeneTree`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Defs.lean#L304), [`Phylogenetics.mscSourcesLaw`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Defs.lean#L81)); restricted
@@ -391,7 +391,11 @@ changes is necessary. The proof of Theorem 1 does not use the necessity, and The
   `rootedDist` ([`Phylogenetics.SpeciesTree.map_clusters_mscGeneTree`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/20f36114cc17a2e4a40c12185693c7ceef19c1ce/Phylogenetics/MSC/Times/Topology.lean#L308)), and that of the four-taxon
   one is too ([`Wastral.QuartetSpeciesTree.geneTree_rootedDist`](../../Wastral/Length/Coalescent.lean#L1538)).
 - **localPP** is the formula of Sayyari and Mirarab (2016) with the counts of equation (8), the
-  regularized incomplete beta function defined by its integral ([`Wastral.incBetaReg`](../../Wastral/BranchSupport/Defs.lean#L785)).
+  regularized incomplete beta function defined by its integral
+  ([`External.SayyariMirarab2016.incBetaReg`](https://github.com/formal-phylogenetics/lean4-phylo-astral/blob/9f4fce8967142ce568d8c8abc0f677708145a2fe/PhyloAstral/External/SayyariMirarab2016/LocalPP.lean#L60), in lean4-phylo-astral). The paper writes the factors
+  `2^(xⱼ)` inside `h`; with them divided by `2^(x₁)`, it is the local posterior probability of
+  lean4-phylo-astral, [`External.SayyariMirarab2016.localPP`](https://github.com/formal-phylogenetics/lean4-phylo-astral/blob/9f4fce8967142ce568d8c8abc0f677708145a2fe/PhyloAstral/External/SayyariMirarab2016/LocalPP.lean#L108), for `x₁ + x₂ + x₃` gene trees
+  ([`Wastral.localPP_eq_sayyariMirarab2016`](../../Wastral/BranchSupport/Defs.lean#L751)).
 
 ## 7. Departures from the paper's proofs
 
@@ -456,7 +460,7 @@ These claims have no proof in the paper, and the formalization proves them by ar
 
 - Corollary 1 (a placement compatible with `S*` under (6)), stated after Theorem 3 without proof:
   from Theorem 3 and the fact that a binary tree is determined by its quartet trees
-  ([`Wastral.placeSpecies_agrees`](../../Wastral/Algorithm/NaivePlacement.lean#L924));
+  ([`Wastral.placeSpecies_agrees`](../../Wastral/Algorithm/NaivePlacement.lean#L815));
 - `length:shorter` (gene trees that match the species tree have shorter terminal branches on
   average), by the derivative at `0` of the Laplace transform of the cherry lengths
   ([`Wastral.length_shorter`](../../Wastral/Length/Moments.lean#L2217));
@@ -484,11 +488,11 @@ does every declaration of the library; [`scripts/Audit.lean`](../../scripts/Audi
 | msc-quartet: prob_displays_adbc | [`Wastral.QuartetSpeciesTree.prob_displays_adbc`](../../Wastral/Length/Coalescent.lean#L1629) | none |
 | msc-quartet: mscProb_eq_displayCF | [`Wastral.mscProb_eq_displayCF`](../../Wastral/Support/Model.lean#L130) | [`External.Degnan2013.displayCF_matching`](../../Wastral/External/Degnan2013/FourTaxa.lean#L40), [`External.Degnan2013.displayCF_other`](../../Wastral/External/Degnan2013/FourTaxa.lean#L52) |
 | intro:quartets: card_quartets | [`Wastral.card_quartets`](../../Wastral/Score/Quartets.lean#L23) | none |
-| hybrid:special: weightHybrid_withLengthZero | [`Wastral.GeneTreeData.weightHybrid_withLengthZero`](../../Wastral/Score/Bridge.lean#L482) | none |
-| hybrid:special: weightHybrid_withSupportOne | [`Wastral.GeneTreeData.weightHybrid_withSupportOne`](../../Wastral/Score/Bridge.lean#L498) | none |
-| hybrid:special: weightHybrid_withLengthZero_withSupportOne | [`Wastral.GeneTreeData.weightHybrid_withLengthZero_withSupportOne`](../../Wastral/Score/Bridge.lean#L513) | none |
-| eq:W-tri: tripartitionWeight_eq_half_sum | [`Wastral.tripartitionWeight_eq_half_sum`](../../Wastral/Score/Bridge.lean#L750) | none |
-| eq:W-tri: two_mul_score_eq_sum_tripartitionWeight | [`Wastral.two_mul_score_eq_sum_tripartitionWeight`](../../Wastral/Score/Bridge.lean#L807) | none |
+| hybrid:special: weightHybrid_withLengthZero | [`Wastral.GeneTreeData.weightHybrid_withLengthZero`](../../Wastral/Score/Bridge.lean#L451) | none |
+| hybrid:special: weightHybrid_withSupportOne | [`Wastral.GeneTreeData.weightHybrid_withSupportOne`](../../Wastral/Score/Bridge.lean#L467) | none |
+| hybrid:special: weightHybrid_withLengthZero_withSupportOne | [`Wastral.GeneTreeData.weightHybrid_withLengthZero_withSupportOne`](../../Wastral/Score/Bridge.lean#L482) | none |
+| eq:W-tri: tripartitionWeight_eq_half_sum | [`Wastral.tripartitionWeight_eq_half_sum`](../../Wastral/Score/Bridge.lean#L719) | none |
+| eq:W-tri: two_mul_score_eq_sum_tripartitionWeight | [`Wastral.two_mul_score_eq_sum_tripartitionWeight`](../../Wastral/Score/Bridge.lean#L776) | none |
 | model:alpha1: estLaw_one | [`Wastral.estLaw_one`](../../Wastral/Support/Model.lean#L410) | none |
 | model:alpha1: estLaw_zero_of_unbiased | [`Wastral.estLaw_zero_of_unbiased`](../../Wastral/Support/Model.lean#L416) | none |
 | model:worst: estLaw_worst | [`Wastral.estLaw_worst`](../../Wastral/Support/Model.lean#L430) | none |
@@ -506,11 +510,11 @@ does every declaration of the library; [`scripts/Audit.lean`](../../scripts/Audi
 | prop:1: prop1_unweighted | [`Wastral.prop1_unweighted`](../../Wastral/Support/Model.lean#L696) | none |
 | prop:1: prop1_weighted | [`Wastral.prop1_weighted`](../../Wastral/Support/Model.lean#L722) | none |
 | prop:1: prop1_weighted_false | [`Wastral.prop1_weighted_false`](../../Wastral/Support/Model.lean#L750) | none |
-| eq:9: consistent_of_gap | [`Wastral.consistent_of_gap`](../../Wastral/Support/Consistency.lean#L174) | none |
-| eq:9: inconsistent_of_reversed_gap | [`Wastral.inconsistent_of_reversed_gap`](../../Wastral/Support/Consistency.lean#L280) | none |
-| thm:1: theorem1_four_taxa | [`Wastral.theorem1_four_taxa`](../../Wastral/Support/Consistency.lean#L493) | none |
-| thm:1: consistent_of_DStrict | [`Wastral.consistent_of_DStrict`](../../Wastral/Support/Consistency.lean#L655) | none |
-| thm:1: theorem1_consistency | [`Wastral.theorem1_consistency`](../../Wastral/Support/Consistency.lean#L713) | none |
+| eq:9: consistent_of_gap | [`Wastral.consistent_of_gap`](../../Wastral/Support/Consistency.lean#L139) | none |
+| eq:9: inconsistent_of_reversed_gap | [`Wastral.inconsistent_of_reversed_gap`](../../Wastral/Support/Consistency.lean#L244) | none |
+| thm:1: theorem1_four_taxa | [`Wastral.theorem1_four_taxa`](../../Wastral/Support/Consistency.lean#L459) | none |
+| thm:1: consistent_of_DStrict | [`Wastral.consistent_of_DStrict`](../../Wastral/Support/Consistency.lean#L621) | none |
+| thm:1: theorem1_consistency | [`Wastral.theorem1_consistency`](../../Wastral/Support/Consistency.lean#L679) | none |
 | thm:1: theorem1_identity | [`Wastral.theorem1_identity`](../../Wastral/Support/Theorem1.lean#L73) | none |
 | thm:1: theorem1_point | [`Wastral.theorem1_point`](../../Wastral/Support/Theorem1.lean#L83) | none |
 | thm:1: theorem1 | [`Wastral.theorem1`](../../Wastral/Support/Theorem1.lean#L129) | none |
@@ -561,32 +565,32 @@ does every declaration of the library; [`scripts/Audit.lean`](../../scripts/Audi
 | thm:2: theorem2_segment | [`Wastral.theorem2_segment`](../../Wastral/Length/Theorem2.lean#L664) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
 | thm:2: theorem2_printed_false | [`Wastral.theorem2_printed_false`](../../Wastral/Length/Theorem2.lean#L684) | [`External.BerryEsseen.berryEsseen`](../../Wastral/External/BerryEsseen/Statement.lean#L42) |
 | length:shorter: length_shorter | [`Wastral.length_shorter`](../../Wastral/Length/Moments.lean#L2217) | none |
-| tab:S1: counterOne_leaf | [`Wastral.counterOne_leaf`](../../Wastral/Algorithm/Counters.lean#L1241) | none |
-| tab:S1: counterOne_node | [`Wastral.counterOne_node`](../../Wastral/Algorithm/Counters.lean#L1269) | none |
-| tab:S1: counterPlus_node_self | [`Wastral.counterPlus_node_self`](../../Wastral/Algorithm/Counters.lean#L1286) | none |
-| tab:S1: counterPlus_node_ne | [`Wastral.counterPlus_node_ne`](../../Wastral/Algorithm/Counters.lean#L1300) | none |
-| tab:S1: counterMinus_node_self | [`Wastral.counterMinus_node_self`](../../Wastral/Algorithm/Counters.lean#L1320) | none |
-| tab:S1: counterMinus_node_ne | [`Wastral.counterMinus_node_ne`](../../Wastral/Algorithm/Counters.lean#L1347) | none |
-| tab:S1: counterThree_node_self | [`Wastral.counterThree_node_self`](../../Wastral/Algorithm/Counters.lean#L1384) | none |
-| tab:S1: counterThree_node_ne | [`Wastral.counterThree_node_ne`](../../Wastral/Algorithm/Counters.lean#L1409) | none |
-| tab:S1: counterFour_node | [`Wastral.counterFour_node`](../../Wastral/Algorithm/Counters.lean#L1438) | none |
-| tab:S1: counterQ_eq_sum_counterFour | [`Wastral.counterQ_eq_sum_counterFour`](../../Wastral/Algorithm/Counters.lean#L1489) | none |
-| supp:prop5: colorLeafSet_W_eq | [`Wastral.colorLeafSet_W_eq`](../../Wastral/Algorithm/Counters.lean#L2545) | none |
+| tab:S1: counterOne_leaf | [`Wastral.counterOne_leaf`](../../Wastral/Algorithm/Counters.lean#L1239) | none |
+| tab:S1: counterOne_node | [`Wastral.counterOne_node`](../../Wastral/Algorithm/Counters.lean#L1267) | none |
+| tab:S1: counterPlus_node_self | [`Wastral.counterPlus_node_self`](../../Wastral/Algorithm/Counters.lean#L1284) | none |
+| tab:S1: counterPlus_node_ne | [`Wastral.counterPlus_node_ne`](../../Wastral/Algorithm/Counters.lean#L1298) | none |
+| tab:S1: counterMinus_node_self | [`Wastral.counterMinus_node_self`](../../Wastral/Algorithm/Counters.lean#L1318) | none |
+| tab:S1: counterMinus_node_ne | [`Wastral.counterMinus_node_ne`](../../Wastral/Algorithm/Counters.lean#L1345) | none |
+| tab:S1: counterThree_node_self | [`Wastral.counterThree_node_self`](../../Wastral/Algorithm/Counters.lean#L1382) | none |
+| tab:S1: counterThree_node_ne | [`Wastral.counterThree_node_ne`](../../Wastral/Algorithm/Counters.lean#L1407) | none |
+| tab:S1: counterFour_node | [`Wastral.counterFour_node`](../../Wastral/Algorithm/Counters.lean#L1436) | none |
+| tab:S1: counterQ_eq_sum_counterFour | [`Wastral.counterQ_eq_sum_counterFour`](../../Wastral/Algorithm/Counters.lean#L1487) | none |
+| supp:prop5: colorLeafSet_W_eq | [`Wastral.colorLeafSet_W_eq`](../../Wastral/Algorithm/Counters.lean#L2543) | none |
 | supp:prop5: placeState_W_eq | [`Wastral.placeState_W_eq`](../../Wastral/Algorithm/Place.lean#L1394) | none |
 | supp:prop6: placeState_W_isSome_of_mem_placements | [`Wastral.placeState_W_isSome_of_mem_placements`](../../Wastral/Algorithm/Place.lean#L1416) | none |
 | supp:prop6: isTableTree_of_mem_placements | [`Wastral.isTableTree_of_mem_placements`](../../Wastral/Algorithm/Place.lean#L1266) | none |
-| dp:correct: nodeTrace_spec | [`Wastral.AstralPro2.nodeTrace_spec`](../../Wastral/Algorithm/AstralPro2Bridge.lean#L572) | none |
-| dp:correct: dynamicProgram | [`Wastral.AstralPro2.dynamicProgram`](../../Wastral/Algorithm/AstralPro2Bridge.lean#L607) | none |
-| dp:correct: optimalTreeDP_spec | [`Wastral.optimalTreeDP_spec`](../../Wastral/Algorithm/DP.lean#L377) | none |
-| thm:3: theorem3 | [`Wastral.AstralPro2.theorem3`](../../Wastral/Algorithm/AstralPro2Bridge.lean#L589) | none |
+| dp:correct: nodeTrace_spec | [`PhyloAstral.nodeTrace_spec`](https://github.com/formal-phylogenetics/lean4-phylo-astral/blob/9f4fce8967142ce568d8c8abc0f677708145a2fe/PhyloAstral/NodeDP.lean#L1331) | none |
+| dp:correct: dynamicProgram | [`PhyloAstral.dynamicProgram`](https://github.com/formal-phylogenetics/lean4-phylo-astral/blob/9f4fce8967142ce568d8c8abc0f677708145a2fe/PhyloAstral/NodeDP.lean#L1367) | none |
+| dp:correct: optimalTreeDP_spec | [`Wastral.optimalTreeDP_spec`](../../Wastral/Algorithm/DP.lean#L348) | none |
+| thm:3: theorem3 | [`PhyloAstral.theorem3`](https://github.com/formal-phylogenetics/lean4-phylo-astral/blob/9f4fce8967142ce568d8c8abc0f677708145a2fe/PhyloAstral/NodeDP.lean#L1349) | none |
 | thm:3: optimalTreeDP_optimal_of_placeEntries | [`Wastral.optimalTreeDP_optimal_of_placeEntries`](../../Wastral/Algorithm/Place.lean#L1447) | none |
 | thm:3: placeSpecies_optimal | [`Wastral.placeSpecies_optimal`](../../Wastral/Algorithm/Place.lean#L1489) | none |
 | thm:3: isTableTree_iff_mem_placements | [`Wastral.isTableTree_iff_mem_placements`](../../Wastral/Algorithm/Place.lean#L1428) | none |
 | thm:3: placeState_dpScore_eq_bot | [`Wastral.placeState_dpScore_eq_bot`](../../Wastral/Algorithm/Place.lean#L1513) | none |
-| supp:cor1: placeSpecies_agrees | [`Wastral.placeSpecies_agrees`](../../Wastral/Algorithm/NaivePlacement.lean#L924) | none |
-| thm:4: naivePlacement_agrees | [`Wastral.naivePlacement_agrees`](../../Wastral/Algorithm/NaivePlacement.lean#L1272) | none |
-| thm:4: naivePlacement_eq | [`Wastral.naivePlacement_eq`](../../Wastral/Algorithm/NaivePlacement.lean#L1316) | none |
-| thm:4: naivePlacement_eq_of_weighting | [`Wastral.naivePlacement_eq_of_weighting`](../../Wastral/Algorithm/NaivePlacement.lean#L1333) | none |
+| supp:cor1: placeSpecies_agrees | [`Wastral.placeSpecies_agrees`](../../Wastral/Algorithm/NaivePlacement.lean#L815) | none |
+| thm:4: naivePlacement_agrees | [`Wastral.naivePlacement_agrees`](../../Wastral/Algorithm/NaivePlacement.lean#L1163) | none |
+| thm:4: naivePlacement_eq | [`Wastral.naivePlacement_eq`](../../Wastral/Algorithm/NaivePlacement.lean#L1207) | none |
+| thm:4: naivePlacement_eq_of_weighting | [`Wastral.naivePlacement_eq_of_weighting`](../../Wastral/Algorithm/NaivePlacement.lean#L1224) | none |
 | rem:1: naivePlacement_consistent | [`Wastral.naivePlacement_consistent`](../../Wastral/Algorithm/Consistency.lean#L49) | none |
 | rem:1: remark1_support | [`Wastral.remark1_support`](../../Wastral/Support/Remark1.lean#L65) | none |
 | rem:1: remark1_naive | [`Wastral.remark1_naive`](../../Wastral/Length/Remark1.lean#L156) | none |
@@ -600,31 +604,31 @@ does every declaration of the library; [`scripts/Audit.lean`](../../scripts/Audi
 | prop:4: naivePlacement_cost_le | [`Wastral.naivePlacement_cost_le`](../../Wastral/Algorithm/Cost.lean#L792) | none |
 | prop4:worst: naivePlacement_cost_le_of_height_le | [`Wastral.naivePlacement_cost_le_of_height_le`](../../Wastral/Algorithm/Cost.lean#L851) | none |
 | prop4:worst: naivePlacement_cost_le_of_nodup | [`Wastral.naivePlacement_cost_le_of_nodup`](../../Wastral/Algorithm/Cost.lean#L871) | none |
-| dac:2m-3: card_edgesOf | [`Wastral.card_edgesOf`](../../Wastral/Algorithm/DAC.lean#L208) | none |
-| dac:merge: exists_merge | [`Wastral.exists_merge`](../../Wastral/Algorithm/DAC.lean#L1193) | none |
-| supp:Ce: dacRound_orphans_eq_nil | [`Wastral.dacRound_orphans_eq_nil`](../../Wastral/Algorithm/DAC.lean#L2098) | none |
-| supp:Ce: dacRound_groups_eq_pathSpecies | [`Wastral.dacRound_groups_eq_pathSpecies`](../../Wastral/Algorithm/DAC.lean#L2112) | none |
-| thm:6: twoStepPlacement_eq | [`Wastral.twoStepPlacement_eq`](../../Wastral/Algorithm/DAC.lean#L2634) | none |
-| thm:6: subsampleProb_card_lt_four_pos | [`Wastral.subsampleProb_card_lt_four_pos`](../../Wastral/Algorithm/DAC.lean#L2736) | none |
-| supp:prop8: subsampleProb_exists_pathSpecies_le | [`Wastral.subsampleProb_exists_pathSpecies_le`](../../Wastral/Algorithm/DAC.lean#L2810) | none |
-| supp:prop8: pathSpecies_prob_tendsto | [`Wastral.pathSpecies_prob_tendsto`](../../Wastral/Algorithm/DAC.lean#L2884) | none |
-| thm:5: twoStepPlacement_cost | [`Wastral.twoStepPlacement_cost`](../../Wastral/Algorithm/DAC.lean#L3505) | none |
-| thm:5: subsampleProb_card_lt_four_le | [`Wastral.subsampleProb_card_lt_four_le`](../../Wastral/Algorithm/DAC.lean#L3306) | none |
-| opt:2.5: twoStepPlacement_cost_rpow | [`Wastral.twoStepPlacement_cost_rpow`](../../Wastral/Algorithm/DAC.lean#L3796) | none |
+| dac:2m-3: card_edgesOf | [`Wastral.card_edgesOf`](../../Wastral/Algorithm/DAC.lean#L210) | none |
+| dac:merge: exists_merge | [`Wastral.exists_merge`](../../Wastral/Algorithm/DAC.lean#L1195) | none |
+| supp:Ce: dacRound_orphans_eq_nil | [`Wastral.dacRound_orphans_eq_nil`](../../Wastral/Algorithm/DAC.lean#L2100) | none |
+| supp:Ce: dacRound_groups_eq_pathSpecies | [`Wastral.dacRound_groups_eq_pathSpecies`](../../Wastral/Algorithm/DAC.lean#L2114) | none |
+| thm:6: twoStepPlacement_eq | [`Wastral.twoStepPlacement_eq`](../../Wastral/Algorithm/DAC.lean#L2636) | none |
+| thm:6: subsampleProb_card_lt_four_pos | [`Wastral.subsampleProb_card_lt_four_pos`](../../Wastral/Algorithm/DAC.lean#L2738) | none |
+| supp:prop8: subsampleProb_exists_pathSpecies_le | [`Wastral.subsampleProb_exists_pathSpecies_le`](../../Wastral/Algorithm/DAC.lean#L2812) | none |
+| supp:prop8: pathSpecies_prob_tendsto | [`Wastral.pathSpecies_prob_tendsto`](../../Wastral/Algorithm/DAC.lean#L2886) | none |
+| thm:5: twoStepPlacement_cost | [`Wastral.twoStepPlacement_cost`](../../Wastral/Algorithm/DAC.lean#L3507) | none |
+| thm:5: subsampleProb_card_lt_four_le | [`Wastral.subsampleProb_card_lt_four_le`](../../Wastral/Algorithm/DAC.lean#L3308) | none |
+| opt:2.5: twoStepPlacement_cost_rpow | [`Wastral.twoStepPlacement_cost_rpow`](../../Wastral/Algorithm/DAC.lean#L3798) | none |
 | rem:2: twoStepPlacement_consistent | [`Wastral.twoStepPlacement_consistent`](../../Wastral/Algorithm/Consistency.lean#L69) | none |
 | rem:2: remark2_support | [`Wastral.remark2_support`](../../Wastral/Support/Remark1.lean#L87) | none |
 | rem:2: remark2_naive | [`Wastral.remark2_naive`](../../Wastral/Length/Remark1.lean#L178) | none |
 | rem:2: remark2_variable | [`Wastral.remark2_variable`](../../Wastral/Length/Remark1.lean#L238) | none |
 | disc:nphard: score_unweighted_eq_astral | [`Wastral.score_unweighted_eq_astral`](../../Wastral/Algorithm/Hardness.lean#L61) | none |
-| disc:nphard: npHard | [`Wastral.npHard`](../../Wastral/Algorithm/Hardness.lean#L79) | [`External.Mirarab2014.mqsst_npHard`](../../Wastral/External/Mirarab2014/NPHard.lean#L24) |
-| bs:quadripartition: quadripartition_quartet | [`Wastral.quadripartition_quartet`](../../Wastral/BranchSupport/Defs.lean#L232) | none |
-| bs:reduce: x1_unweighted | [`Wastral.x1_unweighted`](../../Wastral/BranchSupport/Defs.lean#L568) | none |
-| bs:identical: normalizedCount_eq_perGene_of_const | [`Wastral.normalizedCount_eq_perGene_of_const`](../../Wastral/BranchSupport/Defs.lean#L617) | none |
-| bs:identical: x1_unweighted_eq_perGene | [`Wastral.x1_unweighted_eq_perGene`](../../Wastral/BranchSupport/Defs.lean#L634) | none |
-| bs:only-when: normalizedCount_eq_perGene_iff | [`Wastral.normalizedCount_eq_perGene_iff`](../../Wastral/BranchSupport/Defs.lean#L671) | none |
-| bs:old-votes: perGeneNormalizedCount_votes | [`Wastral.perGeneNormalizedCount_votes`](../../Wastral/BranchSupport/Defs.lean#L707) | none |
-| bs:new-votes: normalizedCount_votes | [`Wastral.normalizedCount_votes`](../../Wastral/BranchSupport/Defs.lean#L719) | none |
-| disc:localpp-decrease: totalVote_le_card | [`Wastral.totalVote_le_card`](../../Wastral/BranchSupport/Defs.lean#L732) | none |
+| disc:nphard: npHard | [`Wastral.npHard`](../../Wastral/Algorithm/Hardness.lean#L79) | [`Astral.mqsst_npHard`](https://github.com/formal-phylogenetics/lean4-astral/blob/318df7cf88593066f667bf8f1f00092baa461201/Astral/Approach/NPHard.lean#L375) |
+| bs:quadripartition: quadripartition_quartet | [`Wastral.quadripartition_quartet`](../../Wastral/BranchSupport/Defs.lean#L238) | none |
+| bs:reduce: x1_unweighted | [`Wastral.x1_unweighted`](../../Wastral/BranchSupport/Defs.lean#L501) | none |
+| bs:identical: normalizedCount_eq_perGene_of_const | [`Wastral.normalizedCount_eq_perGene_of_const`](../../Wastral/BranchSupport/Defs.lean#L550) | none |
+| bs:identical: x1_unweighted_eq_perGene | [`Wastral.x1_unweighted_eq_perGene`](../../Wastral/BranchSupport/Defs.lean#L567) | none |
+| bs:only-when: normalizedCount_eq_perGene_iff | [`Wastral.normalizedCount_eq_perGene_iff`](../../Wastral/BranchSupport/Defs.lean#L604) | none |
+| bs:old-votes: perGeneNormalizedCount_votes | [`Wastral.perGeneNormalizedCount_votes`](../../Wastral/BranchSupport/Defs.lean#L640) | none |
+| bs:new-votes: normalizedCount_votes | [`Wastral.normalizedCount_votes`](../../Wastral/BranchSupport/Defs.lean#L652) | none |
+| disc:localpp-decrease: totalVote_le_card | [`Wastral.totalVote_le_card`](../../Wastral/BranchSupport/Defs.lean#L665) | none |
 | disc:localpp-decrease: localPP_scale_le | [`Wastral.localPP_scale_le`](../../Wastral/BranchSupport/LocalPP.lean#L879) | none |
 | disc:localpp-decrease: localPP_normalizedCount_le | [`Wastral.localPP_normalizedCount_le`](../../Wastral/BranchSupport/LocalPP.lean#L914) | none |
 | disc:localpp-decrease: localPP_decrease_false | [`Wastral.localPP_decrease_false`](../../Wastral/BranchSupport/LocalPP.lean#L125) | none |
@@ -985,7 +989,7 @@ search for wASTRAL in Lean, and web search). What exists for the results it uses
 
 - **This formalization** takes the four-taxon probabilities (Degnan 2013, as the paper cites them)
   from lean4-allman2011 through lean4-astral's reduction of a display probability on four taxa, and the
-  NP-hardness of MQSST from lean4-astral ([`Astral.mqsst_npHard`](https://github.com/formal-phylogenetics/lean4-astral/blob/d68d0b0231e9543312c152d9680689a1b6442fc6/Astral/Approach/NPHard.lean#L375)). It builds Kingman's coalescent with
+  NP-hardness of MQSST from lean4-astral ([`Astral.mqsst_npHard`](https://github.com/formal-phylogenetics/lean4-astral/blob/318df7cf88593066f667bf8f1f00092baa461201/Astral/Approach/NPHard.lean#L375)). It builds Kingman's coalescent with
   coalescence times on the two rooted four-taxon shapes ([`Wastral/Length/Coalescent.lean`](../../Wastral/Length/Coalescent.lean)). It proves
   the Berry–Esseen bound with constant `30` by Chen, Goldstein and Shao's Stein-method argument,
   adapted from ProbabilityApproximation (below) ([`Wastral/External/BerryEsseen/README.md`](../../Wastral/External/BerryEsseen/README.md)).
@@ -997,8 +1001,8 @@ search for wASTRAL in Lean, and web search). What exists for the results it uses
   lean4-complexity on the CSLib frontier library.
 - **lean4-allman2011** ([formal-phylogenetics/lean4-allman2011](https://github.com/formal-phylogenetics/lean4-allman2011),
   published) describes itself as an unconditional formalization of Allman, Degnan, Rhodes 2011,
-  including the four-taxon formulas of Section 4.1 ([`Allman2011.fourTaxa_balanced`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/23a7a2c97e4ed486efd8b64a05c6a9097352b8ef/Allman2011/FourTaxa/Formulas.lean#L81),
-  [`Allman2011.fourTaxa_caterpillar`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/23a7a2c97e4ed486efd8b64a05c6a9097352b8ef/Allman2011/FourTaxa/Formulas.lean#L97), [`Allman2011.n4_unrootedDist_of_mem`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/23a7a2c97e4ed486efd8b64a05c6a9097352b8ef/Allman2011/Nonbinary/FourTaxa.lean#L186)). It rests on the root
+  including the four-taxon formulas of Section 4.1 ([`Allman2011.fourTaxa_balanced`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/8341cf2f2d091844533c8b948ea62e132c064640/Allman2011/FourTaxa/Formulas.lean#L81),
+  [`Allman2011.fourTaxa_caterpillar`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/8341cf2f2d091844533c8b948ea62e132c064640/Allman2011/FourTaxa/Formulas.lean#L97), [`Allman2011.n4_unrootedDist_of_mem`](https://github.com/formal-phylogenetics/lean4-allman2011/blob/8341cf2f2d091844533c8b948ea62e132c064640/Allman2011/Nonbinary/FourTaxa.lean#L186)). It rests on the root
   library [lean4-phylogenetics](https://github.com/formal-phylogenetics/lean4-phylogenetics), whose
   README lists Kingman's coalescent on forests (jump chain, Tavaré's formula for the number of
   lineages), the multispecies coalescent with marginalization, and ASTRAL's dynamic program.

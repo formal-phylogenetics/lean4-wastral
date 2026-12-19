@@ -244,7 +244,7 @@ theorem exists_node_le_height (σ : SpeciesTree X) {T : TimedTree X} (hT : T.Bui
         (speciesHeight σ (({0, 1} : Finset (Fin 4)).map e))).height C := by
   set c := speciesHeight σ (({0, 1} : Finset (Fin 4)).map e)
   obtain ⟨hRb, -, -, hRm⟩ := TimedTree.Built.restrictQuartet_spec hT hl e c
-  have hCne : C.Nonempty := GeneTree.nonempty_of_mem_clusters hC
+  have hCne : C.Nonempty := Phylogenetics.GeneTree.nonempty_of_mem_clusters hC
   have hne : (C.map e).Nonempty := hCne.map
   set B := lca σ.clusters (C.map e)
   have hB : B ∈ σ.clusters := σ.isHierarchy.lca_mem hne

@@ -9,7 +9,8 @@ Lemmas on the rooted binary trees of the algorithms (`IsBinaryClusterTree univ C
 analysis of Algorithm S3 (`Wastral.Algorithm.DAC`).
 
 * `displays_quartetTree_iff`: a family of clusters displays `ab|cd` when one of its clusters
-  contains `a, b` and not `c, d`, or `c, d` and not `a, b`.
+  contains `a, b` and not `c, d`, or `c, d` and not `a, b`; `QSep` is this condition, the test
+  `Phylogenetics.geneTreeDisplays` as a proposition (`qSep_iff_geneTreeDisplays`).
 * `exists_hasSplit_of_forall_displays`: a rooted binary tree whose quartet trees on `Y` include all
   the quartet trees `ab|cd` with `a, b ∈ S` and `c, d ∈ Y - S` has a cluster restricting to `S` or
   to `Y - S` on `Y`.
@@ -30,12 +31,8 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 
 /-! ### Quartet trees as memberships -/
 
-omit [Fintype X] in
 /-- Four pairwise distinct taxa form a set of four. -/
-theorem card_insert_four_of_ne {a b c d : X} (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c)
-    (hbd : b ≠ d) (hcd : c ≠ d) : ({a, b, c, d} : Finset X).card = 4 := by
-  rw [card_insert_of_notMem (by simp [hab, hac, had]), card_insert_of_notMem (by simp [hbc, hbd]),
-    card_pair hcd]
+@[deprecated (since := "2026-12-14")] alias card_insert_four_of_ne := Finset.card_four_of_ne
 
 omit [Fintype X] in
 /-- A family of clusters displays `ab|cd` when one of its clusters contains `a, b` and not `c, d`,
@@ -94,6 +91,14 @@ theorem displays_quartetTree_iff {F : Finset (Finset X)} {a b c d : X}
 /-- `a, b ∈ S` and `c, d` outside `S` are separated by a cluster in the family `F`. -/
 def QSep (F : Finset (Finset X)) (a b c d : X) : Prop :=
   ∃ E ∈ F, (a ∈ E ∧ b ∈ E ∧ c ∉ E ∧ d ∉ E) ∨ (c ∈ E ∧ d ∈ E ∧ a ∉ E ∧ b ∉ E)
+
+omit [Fintype X] in
+/-- `QSep` is the test `Phylogenetics.geneTreeDisplays` of lean4-phylogenetics, whether the family
+of clusters `F` displays `ab|cd`, as a proposition. -/
+theorem qSep_iff_geneTreeDisplays {F : Finset (Finset X)} {a b c d : X} :
+    QSep F a b c d ↔ geneTreeDisplays F a b c d = true := by
+  rw [geneTreeDisplays, decide_eq_true_iff]
+  rfl
 
 omit [Fintype X] [DecidableEq X] in
 theorem QSep.symm {F : Finset (Finset X)} {a b c d : X} (h : QSep F a b c d) : QSep F c d a b := by
@@ -275,7 +280,7 @@ theorem exists_hasSplit_of_forall_displays {𝒞 R : Finset (Finset X)} {C Y S :
   have had : a ≠ d := fun h => (mem_sdiff.1 hd).2 (h ▸ ha)
   have hbc : b ≠ c := fun h => (mem_sdiff.1 hc).2 (h ▸ hb)
   have hbd : b ≠ d := fun h => (mem_sdiff.1 hd).2 (h ▸ hb)
-  have h4 := card_insert_four_of_ne hab hac had hbc hbd hcd
+  have h4 := Finset.card_four_of_ne hab hac had hbc hbd hcd
   exact (displays_quartetTree_iff h4).1 (hq a b c d h4 ha hb hc hd)
 
 omit [Fintype X] in

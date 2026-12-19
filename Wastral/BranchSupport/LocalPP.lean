@@ -75,7 +75,7 @@ theorem localPPWeight_eq_integral {lam s x : ℝ} (hlam : 0 < lam) (hx : 0 ≤ x
   have hint' := hint.mono_set (by
     rw [Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1 / 3), Set.uIcc_of_le zero_le_one]
     exact Set.Icc_subset_Icc le_rfl (by norm_num))
-  unfold localPPWeight incBetaReg
+  unfold localPPWeight External.SayyariMirarab2016.incBetaReg
   rw [add_sub_cancel_right, mul_assoc, mul_one_sub, mul_div_cancel₀ _ hBpos.ne', ← hB,
     intervalIntegral.integral_interval_sub_left hint hint']
 

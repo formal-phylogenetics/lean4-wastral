@@ -1,6 +1,7 @@
 module
 
 public import Wastral.Algorithm.Quartets
+public import Phylogenetics.Coalescent.Trace
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
@@ -113,9 +114,10 @@ restricted to `C₀ ∪ {x}` has the splits `U ∪ {x} | C₀ \ U` and `U | (C�
 def AttachesOn (A : Finset (Finset X)) (C₀ : Finset X) (x : X) (e : Finset (Finset X)) : Prop :=
   ∃ U ∈ e, HasSplitOn A (insert x C₀) (insert x U) ∧ HasSplitOn A (insert x C₀) U
 
-/-- The restriction of the rooted tree `H` to the species `Y`: `{U ∩ Y | U ∈ H, U ∩ Y ≠ ∅}`. -/
-def restrictTree (H : Finset (Finset X)) (Y : Finset X) : Finset (Finset X) :=
-  (H.filter fun U => (U ∩ Y).Nonempty).image (· ∩ Y)
+/-- The restriction of the rooted tree `H` to the species `Y`: `{U ∩ Y | U ∈ H, U ∩ Y ≠ ∅}`, the
+trace of `H` on `Y` (`Phylogenetics.traceForest`). -/
+abbrev restrictTree (H : Finset (Finset X)) (Y : Finset X) : Finset (Finset X) :=
+  traceForest Y H
 
 /-- Two rooted binary trees on `C` display the same quartet trees on `C` exactly when their
 unrooted trees have the same edges. -/
@@ -959,7 +961,7 @@ theorem exists_isMergeOf {A B : Finset (Finset X)} {LA LB : Finset X}
       rwa [inter_eq_left.2 hPZ] at this
     obtain ⟨V, hV, hVZ⟩ := hBZ.transfer hM hZY (fun s hs hd => (hMB s hs).2 hd) hPZ hPne hPne'
     have hyV : y ∉ V := fun h => hyY (hM.subset V hV h)
-    have hM' := isBinaryClusterTree_place_insert hM hV hyY
+    have hM' := hM.place hyY hV
     have hVZ' : (V ∩ (LA ∩ LB ∪ D)).Nonempty ∧ ((LA ∩ LB ∪ D) \ (V ∩ (LA ∩ LB ∪ D))).Nonempty ∧
         (P = V ∩ (LA ∩ LB ∪ D) ∨ P = (LA ∩ LB ∪ D) \ (V ∩ (LA ∩ LB ∪ D))) := by
       rcases hVZ with h | h <;> rw [h]
@@ -2030,7 +2032,7 @@ omit [Fintype X] in
 theorem hasSplitOn_restrictTree_iff {H : Finset (Finset X)} {Y S : Finset X} (hS : S.Nonempty)
     (hS' : (Y \ S).Nonempty) :
     HasSplitOn (restrictTree H Y) Y S ↔ ∃ K ∈ H, K ∩ Y = S ∨ K ∩ Y = Y \ S := by
-  unfold HasSplitOn restrictTree
+  unfold HasSplitOn restrictTree traceForest
   constructor
   · rintro ⟨D, hD, hDS⟩
     obtain ⟨K, hK, rfl⟩ := mem_image.1 hD
@@ -2668,7 +2670,7 @@ theorem twoStepPlacement_eq (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : IsBin
       fun _ _ h h' e => displays_eq_of_nested_or_disjoint hbin.laminar h h' e
     obtain ⟨s, hsT, hds, hnds⟩ := exists_of_not_agrees hS hu hnot
     have hlt := (quartetSupport_restrictWeight_lt (c := fun s => ∑ g, (𝒢 g).weightHybrid s)
-      (fun q hq h4 => exists_displays_of_isBinaryClusterTree hbin hq h4) hu
+      (fun q hq h4 => hbin.exists_displays hq h4) hu
       (fun q _ h4 => hS.exists_displays h4)
       (fun s s' h h' e => hS.isUnrootedTree.displays_unique h h' e)
       (fun s _ hs r hr => h6 s hs r hr)).2 ⟨s, hsT, hds, hnds⟩

@@ -164,9 +164,8 @@ theorem pairLength_eq (t : RootedTree X) (len : Finset X → ℝ) (P : Finset X)
   rfl
 
 /-- The four taxa of the quartet tree with cherries `P`, `Q`. -/
-theorem taxa_eq_union {s : Phylogenetics.QuartetTree X} {P Q : Finset X} (hs : s.val = {P, Q}) :
-    s.taxa = P ∪ Q := by
-  simp [Phylogenetics.QuartetTree.taxa, hs]
+@[deprecated (since := "2026-12-14")] alias taxa_eq_union :=
+  Phylogenetics.QuartetTree.taxa_eq_union
 
 /-- The tree displays the quartet tree with cherries `P`, `Q` exactly when a gene tree of the
 library with the same shape displays it. -/
@@ -174,7 +173,8 @@ theorem displays_iff {t : RootedTree X} {G : Wastral.GeneTreeData X} (hG : G.tre
     {s : Phylogenetics.QuartetTree X} {P Q : Finset X} (hs : s.val = {P, Q}) :
     t.Displays P Q ↔ G.Displays s := by
   simp only [Displays, Wastral.GeneTreeData.Displays, Wastral.GeneTreeData.leafSet, hG,
-    toGeneTree_leafSet, toGeneTree_clusters, taxa_eq_union hs, hs, mem_insert, mem_singleton]
+    toGeneTree_leafSet, toGeneTree_clusters, Phylogenetics.QuartetTree.taxa_eq_union hs, hs,
+    mem_insert, mem_singleton]
 
 /-- `δ_G(PQ)` is the library's `δ_G` of the quartet tree with cherries `P`, `Q`. -/
 theorem delta_eq {t : RootedTree X} {G : Wastral.GeneTreeData X} (hG : G.tree = t.toGeneTree)
@@ -508,8 +508,8 @@ theorem exists_eq_quartet4 (s : Phylogenetics.QuartetTree (Fin 4)) : ∃ j, s = 
   by_cases h : s = quartet4 0
   · exact ⟨0, h⟩
   · have hs : s ∈ (quartet4 0).alternatives := Phylogenetics.QuartetTree.mem_alternatives.2
-      ⟨by rw [Wastral.QuartetTree.taxa_eq_univ (Fintype.card_fin 4),
-        Wastral.QuartetTree.taxa_eq_univ (Fintype.card_fin 4)], h⟩
+      ⟨by rw [Phylogenetics.QuartetTree.taxa_eq_univ (Fintype.card_fin 4),
+        Phylogenetics.QuartetTree.taxa_eq_univ (Fintype.card_fin 4)], h⟩
     rw [alternatives_quartet4, mem_insert, mem_singleton] at hs
     rcases hs with h1 | h2
     exacts [⟨1, h1⟩, ⟨2, h2⟩]

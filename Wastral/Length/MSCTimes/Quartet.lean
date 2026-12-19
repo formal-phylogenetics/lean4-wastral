@@ -3,6 +3,7 @@ module
 public import Wastral.Length.MSCTimes.Valid
 public import Wastral.Length.MSCTimes.Restrict
 public import Wastral.Support.Consistency
+public import Phylogenetics.ForMathlib.Data.Fin.VecNotation
 
 /-!
 # The quartet species trees induced by a species tree
@@ -238,12 +239,8 @@ theorem QuartetSpeciesTree.IsInducedBy.isValid {σ : SpeciesTree X} {e : Fin 4 �
 
 /-! ### Every displayed quartet tree has an induced quartet species tree -/
 
-omit [Fintype X] [DecidableEq X] in
 /-- Four distinct taxa, as a vector. -/
-theorem injective_vecFour {a b c d : X} (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c)
-    (hbd : b ≠ d) (hcd : c ≠ d) : Function.Injective ![a, b, c, d] := by
-  intro i j h
-  fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
+@[deprecated (since := "2026-12-14")] alias injective_vecFour := Matrix.injective_vecFour
 
 omit [Fintype X] in
 /-- The trace on four taxa of a set containing exactly three of them. -/
@@ -304,9 +301,9 @@ theorem exists_isInducedBy (σ : SpeciesTree X) (hσ : σ.IsBinary) {s : Quartet
   have hcA₁ : c ∉ A₁ := fun h => by rcases hnot₁ c h hc.1 with h | h <;> tauto
   have hdA₁ : d ∉ A₁ := fun h => by rcases hnot₁ d h hd.1 with h | h <;> tauto
   -- the two orderings of the other cherry
-  have hinj₁ := injective_vecFour hab (Ne.symm hc.2.1) (Ne.symm hd.2.1) (Ne.symm hc.2.2)
+  have hinj₁ := Matrix.injective_vecFour hab (Ne.symm hc.2.1) (Ne.symm hd.2.1) (Ne.symm hc.2.2)
     (Ne.symm hd.2.2) hcd
-  have hinj₂ := injective_vecFour hab (Ne.symm hd.2.1) (Ne.symm hc.2.1) (Ne.symm hd.2.2)
+  have hinj₂ := Matrix.injective_vecFour hab (Ne.symm hd.2.1) (Ne.symm hc.2.1) (Ne.symm hd.2.2)
     (Ne.symm hc.2.2) (Ne.symm hcd)
   let e₁ : Fin 4 ↪ X := ⟨![a, b, c, d], hinj₁⟩
   let e₂ : Fin 4 ↪ X := ⟨![a, b, d, c], hinj₂⟩
@@ -430,7 +427,7 @@ theorem alternatives_map_quartetABCD (e : Fin 4 ↪ X) :
     (quartetABCD.map e.injective).alternatives =
       {quartetACBD.map e.injective, quartetADBC.map e.injective} := by
   have htaxa : ∀ q : QuartetTree (Fin 4), q.taxa = univ :=
-    QuartetTree.taxa_eq_univ (Fintype.card_fin 4)
+    Phylogenetics.QuartetTree.taxa_eq_univ (Fintype.card_fin 4)
   have hinj := QuartetTree.map_injective (X := X) e.injective
   refine QuartetTree.alternatives_eq_pair (QuartetTree.mem_alternatives.2 ⟨?_, ?_⟩)
     (QuartetTree.mem_alternatives.2 ⟨?_, ?_⟩) ?_

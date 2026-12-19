@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Tactic
+public import Phylogenetics.ForMathlib.Probability.Distributions.Gaussian
 
 /-!
 # Indicator Stein solution (definitions, Stein equation, and bounds)
@@ -40,8 +41,8 @@ namespace External.BerryEsseen
 /-- Standard normal density. -/
 def φ (x : ℝ) : ℝ := gaussianPDFReal 0 1 x
 
-private lemma φ_eq (x : ℝ) : φ x = (√(2 * π))⁻¹ * exp (-x ^ 2 / 2) := by
-  simp [φ, gaussianPDFReal, NNReal.coe_one]
+private lemma φ_eq (x : ℝ) : φ x = (√(2 * π))⁻¹ * exp (-x ^ 2 / 2) :=
+  gaussianPDFReal_zero_one x
 
 private lemma φ_pos (x : ℝ) : 0 < φ x := gaussianPDFReal_pos 0 1 x one_ne_zero
 
@@ -370,99 +371,13 @@ lemma hasDerivAt_steinSolutionDeriv (z w : ℝ) (hw : w ≠ z) :
 
 /-! ### Mills ratios and related Stein bounds -/
 
-private lemma hasDerivAt_neg_exp_neg_half_sq (t : ℝ) :
-    HasDerivAt (fun u : ℝ => -exp (-u ^ 2 / 2)) (t * exp (-t ^ 2 / 2)) t := by
-  have hsq : HasDerivAt (fun u : ℝ => u ^ 2) ((2 : ℝ) * t ^ (2 - 1)) t :=
-    hasDerivAt_pow 2 t
-  have hsq' : HasDerivAt (fun u : ℝ => u ^ 2) (2 * t) t := by
-    convert hsq using 1; norm_num
-  have hhalf : HasDerivAt (fun u : ℝ => u ^ 2 / 2) ((2 * t) / 2) t :=
-    hsq'.div_const 2
-  have hhalf' : HasDerivAt (fun u : ℝ => u ^ 2 / 2) t t := by
-    convert hhalf using 1; ring
-  have hneg : HasDerivAt (fun u : ℝ => -u ^ 2 / 2) (-t) t := by
-    refine hhalf'.neg.congr_of_eventuallyEq ?_
-    filter_upwards with u
-    simp; ring
-  have hexp : HasDerivAt (fun u : ℝ => exp (-u ^ 2 / 2))
-      (exp (-t ^ 2 / 2) * (-t)) t := hneg.exp
-  refine hexp.neg.congr_deriv ?_
-  ring
-
-private lemma tendsto_exp_neg_half_sq_atTop :
-    Tendsto (fun b : ℝ => exp (-b ^ 2 / 2)) atTop (𝓝 0) := by
-  have hsq : Tendsto (fun b : ℝ => b ^ 2) atTop atTop := by
-    simpa [pow_two] using (tendsto_mul_self_atTop (α := ℝ))
-  have hhalf : Tendsto (fun b : ℝ => b ^ 2 / 2) atTop atTop :=
-    hsq.atTop_div_const (by positivity : (0 : ℝ) < 2)
-  have hbot : Tendsto (fun b : ℝ => -b ^ 2 / 2) atTop atBot := by
-    refine (tendsto_neg_atTop_atBot.comp hhalf).congr ?_
-    intro b; simp; ring
-  exact tendsto_exp_atBot.comp hbot
-
 /-- For `x ≥ 0`, `∫_{x}^∞ t e^{-t²/2} dt = e^{-x²/2}`. -/
-lemma integral_t_mul_exp_neg_half_sq_Ioi {x : ℝ} (hx : 0 ≤ x) :
-    ∫ t in Ioi x, t * exp (-t ^ 2 / 2) = exp (-x ^ 2 / 2) := by
-  have hderiv : ∀ t ∈ Ici x,
-      HasDerivAt (fun u : ℝ => -exp (-u ^ 2 / 2)) (t * exp (-t ^ 2 / 2)) t :=
-    fun t _ => hasDerivAt_neg_exp_neg_half_sq t
-  have hpos : ∀ t ∈ Ioi x, 0 ≤ t * exp (-t ^ 2 / 2) := fun t ht =>
-    mul_nonneg (le_trans hx (le_of_lt ht)) (exp_nonneg _)
-  have htend : Tendsto (fun b : ℝ => -exp (-b ^ 2 / 2)) atTop (𝓝 0) := by
-    simpa using tendsto_exp_neg_half_sq_atTop.neg
-  have h := integral_Ioi_of_hasDerivAt_of_nonneg' hderiv hpos htend
-  linarith
-
-/-- Upper Mills bound: for `x > 0`, `∫_{x}^∞ e^{-t²/2} dt ≤ e^{-x²/2}/x`. -/
-lemma integral_exp_neg_half_sq_Ioi_le {x : ℝ} (hx : 0 < x) :
-    ∫ t in Ioi x, exp (-t ^ 2 / 2) ≤ exp (-x ^ 2 / 2) / x := by
-  have hx0 : 0 ≤ x := hx.le
-  have hInt_exp : IntegrableOn (fun t : ℝ => exp (-t ^ 2 / 2)) (Ioi x) :=
-    integrable_exp_neg_half_sq.integrableOn
-  have hderiv : ∀ t ∈ Ici x,
-      HasDerivAt (fun u : ℝ => -exp (-u ^ 2 / 2)) (t * exp (-t ^ 2 / 2)) t :=
-    fun t _ => hasDerivAt_neg_exp_neg_half_sq t
-  have hpos : ∀ t ∈ Ioi x, 0 ≤ t * exp (-t ^ 2 / 2) := fun t ht =>
-    mul_nonneg (le_trans hx0 (le_of_lt ht)) (exp_nonneg _)
-  have htend : Tendsto (fun b : ℝ => -exp (-b ^ 2 / 2)) atTop (𝓝 0) := by
-    simpa using tendsto_exp_neg_half_sq_atTop.neg
-  have hInt_t : IntegrableOn (fun t : ℝ => t * exp (-t ^ 2 / 2)) (Ioi x) :=
-    integrableOn_Ioi_deriv_of_nonneg' hderiv hpos htend
-  have hle_on : ∀ t ∈ Ioi x,
-      exp (-t ^ 2 / 2) ≤ (1 / x) * (t * exp (-t ^ 2 / 2)) := by
-    intro t ht
-    have : exp (-t ^ 2 / 2) ≤ (t / x) * exp (-t ^ 2 / 2) :=
-      le_mul_of_one_le_left (exp_nonneg _) ((one_le_div hx).mpr ht.le)
-    convert this using 1
-    field_simp
-  have hmono :=
-    setIntegral_mono_on hInt_exp (hInt_t.const_mul (1 / x)) measurableSet_Ioi hle_on
-  have hrhs : ∫ t in Ioi x, (1 / x) * (t * exp (-t ^ 2 / 2)) =
-      (1 / x) * exp (-x ^ 2 / 2) := by
-    rw [integral_const_mul, integral_t_mul_exp_neg_half_sq_Ioi hx0]
-  have : ∫ t in Ioi x, exp (-t ^ 2 / 2) ≤ (1 / x) * exp (-x ^ 2 / 2) := by
-    rwa [hrhs] at hmono
-  convert this using 1
-  field_simp
+@[deprecated (since := "2026-12-14")]
+alias integral_t_mul_exp_neg_half_sq_Ioi := integral_Ioi_mul_exp_neg_sq_div_two
 
 /-- Upper Mills inequality: for `x > 0`, `1 - Φ(x) ≤ φ(x) / x`. -/
-lemma one_sub_Φ_le_φ_div {x : ℝ} (hx : 0 < x) : 1 - Φ x ≤ φ x / x := by
-  have hIoi := integral_φ_Ioi x
-  have hrewrite :
-      ∫ t in Ioi x, φ t = (√(2 * π))⁻¹ * ∫ t in Ioi x, exp (-t ^ 2 / 2) := by
-    calc
-      ∫ t in Ioi x, φ t = ∫ t in Ioi x, (√(2 * π))⁻¹ * exp (-t ^ 2 / 2) := by
-        refine setIntegral_congr_fun measurableSet_Ioi fun t _ => φ_eq t
-      _ = (√(2 * π))⁻¹ * ∫ t in Ioi x, exp (-t ^ 2 / 2) := integral_const_mul _ _
-  have hMills := integral_exp_neg_half_sq_Ioi_le hx
-  have hφ : φ x / x = (√(2 * π))⁻¹ * (exp (-x ^ 2 / 2) / x) := by
-    rw [φ_eq]; ring
-  have hinv0 : 0 ≤ (√(2 * π))⁻¹ := inv_nonneg.mpr (sqrt_nonneg _)
-  calc
-    1 - Φ x = ∫ t in Ioi x, φ t := hIoi.symm
-    _ = (√(2 * π))⁻¹ * ∫ t in Ioi x, exp (-t ^ 2 / 2) := hrewrite
-    _ ≤ (√(2 * π))⁻¹ * (exp (-x ^ 2 / 2) / x) := by gcongr
-    _ = φ x / x := hφ.symm
+lemma one_sub_Φ_le_φ_div {x : ℝ} (hx : 0 < x) : 1 - Φ x ≤ φ x / x :=
+  ProbabilityTheory.one_sub_cdf_gaussian_le_pdf_div hx
 
 /-- For `w ≥ z` and `w > 0`, `|w f_z(w)| ≤ 1`. -/
 lemma abs_mul_steinSolution_le_one_of_pos_ge {z w : ℝ} (hwz : z ≤ w) (hw : 0 < w) :
@@ -994,9 +909,8 @@ lemma steinSolution_sub_eq_integral_deriv_shift (z w ξ : ℝ) :
 /-! ### Public CDF/PDF forms of private mills helpers -/
 
 /-- Public form of `one_sub_Φ_le_φ_div`. -/
-lemma one_sub_cdf_gaussian_le_pdf_div {x : ℝ} (hx : 0 < x) :
-    1 - cdf (gaussianReal 0 1) x ≤ gaussianPDFReal 0 1 x / x := by
-  simpa [Φ, φ, φ_eq] using one_sub_Φ_le_φ_div hx
+@[deprecated (since := "2026-12-14")]
+alias one_sub_cdf_gaussian_le_pdf_div := ProbabilityTheory.one_sub_cdf_gaussian_le_pdf_div
 
 /-- Public form of `Φ_neg`. -/
 lemma cdf_gaussian_neg (x : ℝ) :

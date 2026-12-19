@@ -43,9 +43,8 @@ theorem GeneTreeData.weightLength_nonneg' (G : GeneTreeData X) (q : QuartetTree 
   mul_nonneg (Real.exp_pos _).le (G.delta_mem_unit q).1
 
 /-- The unrooted tree of a binary species tree is a binary tree. -/
-theorem SpeciesTree.isBinaryTree_unroot {σ : SpeciesTree X} (hσ : σ.IsBinary) :
-    IsBinaryTree (unroot σ.clusters) :=
-  ⟨σ.clusters, σ.isHierarchy, rfl, (σ.isBinary_iff_card_childClusters).1 hσ⟩
+@[deprecated (since := "2026-12-14")] alias SpeciesTree.isBinaryTree_unroot :=
+  Phylogenetics.SpeciesTree.isBinaryTree_unroot
 
 /-- **Condition (6) holds with probability tending to `1`** (`rem:1`, by `eq:9`). Let the genes be
 independent with the law `μ` of a random gene tree `G e` whose length weights are measurable and
@@ -122,7 +121,7 @@ theorem tendsto_geneCondition6_mscNaive {lam : ℝ} (hlam : 0 ≤ lam) (σ : Spe
   tendsto_geneCondition6_weightLength_of_gap (mscSourcesLaw X) (mscNaiveGeneTree lam σ)
     (measurable_mscNaiveWeight lam σ)
     (fun q => (ae_mscNaiveWeight_mem_unit hlam σ q).mono fun _ h => h.2)
-    (SpeciesTree.isBinaryTree_unroot hσ)
+    (Phylogenetics.SpeciesTree.isBinaryTree_unroot hσ)
     fun _ hs _ hr => integral_mscNaiveWeight_lt hlam σ hσ hs hr
 
 /-- **Remark 1 for wASTRAL-bl under the naive model, on `n` taxa** (`rem:1`). Let `σ` be a binary
@@ -147,7 +146,8 @@ theorem remark1_mscNaive {lam : ℝ} (hlam : 0 ≤ lam) (σ : SpeciesTree X) (h�
   exact ⟨h6, naivePlacement_consistent (Measure.infinitePi fun _ : ℕ => mscSourcesLaw X)
     (fun ω g => mscNaiveGeneTree lam σ (ω g)) (fun ω g => mscNaiveGeneTree_nodup lam σ (ω g))
     GeneTreeData.weightLength GeneTreeData.withSupportOne
-    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩) (SpeciesTree.isBinaryTree_unroot hσ) hX h6⟩
+    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩)
+    (Phylogenetics.SpeciesTree.isBinaryTree_unroot hσ) hX h6⟩
 
 /-- **Remark 2 for wASTRAL-bl under the naive model, on `n` taxa** (`rem:2`). Under the hypotheses
 of `remark1_mscNaive` (without the bound on the number of taxa), the probability that Algorithm
@@ -163,7 +163,8 @@ theorem remark2_mscNaive {lam : ℝ} (hlam : 0 ≤ lam) (σ : SpeciesTree X) (h�
   twoStepPlacement_consistent (Measure.infinitePi fun _ : ℕ => mscSourcesLaw X)
     (fun ω g => mscNaiveGeneTree lam σ (ω g)) (fun ω g => mscNaiveGeneTree_nodup lam σ (ω g))
     GeneTreeData.weightLength GeneTreeData.withSupportOne
-    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩) (SpeciesTree.isBinaryTree_unroot hσ)
+    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩)
+    (Phylogenetics.SpeciesTree.isBinaryTree_unroot hσ)
     (tendsto_geneCondition6_mscNaive hlam σ hσ)
 
 /-! ### The variable-rate model -/
@@ -184,7 +185,7 @@ theorem tendsto_geneCondition6_mscVariable (hlam : 0 ≤ lam) (σ : SpeciesTree 
   tendsto_geneCondition6_weightLength_of_gap ((mscSourcesLaw X).prod ν)
     (mscVariableGeneTree σ ρ) (fun q => measurable_mscVariableWeight σ q hρ.measurable)
     (fun q => (ae_mscVariableWeight_mem_unit σ hρ.nonneg q).mono fun _ h => h.2)
-    (SpeciesTree.isBinaryTree_unroot hσ)
+    (Phylogenetics.SpeciesTree.isBinaryTree_unroot hσ)
     fun _ hs _ hr => integral_mscVariableWeight_lt hlam σ hσ hρ hs hr
 
 omit [MeasurableSpace Ω'] [IsProbabilityMeasure ν] in
@@ -217,7 +218,8 @@ theorem remark1_mscVariable (hlam : 0 ≤ lam) (σ : SpeciesTree X) (hσ : σ.Is
   exact ⟨h6, naivePlacement_consistent (Measure.infinitePi fun _ : ℕ => (mscSourcesLaw X).prod ν)
     (fun ω g => mscVariableGeneTree σ ρ (ω g)) (fun ω g => mscVariableGeneTree_nodup σ (ω g))
     GeneTreeData.weightLength GeneTreeData.withSupportOne
-    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩) (SpeciesTree.isBinaryTree_unroot hσ) hX h6⟩
+    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩)
+    (Phylogenetics.SpeciesTree.isBinaryTree_unroot hσ) hX h6⟩
 
 /-- **Remark 2 for wASTRAL-bl under the variable-rate model, on `n` taxa** (`rem:2`). Under the
 hypotheses of `remark1_mscVariable` (without the bound on the number of taxa), the probability
@@ -234,7 +236,8 @@ theorem remark2_mscVariable (hlam : 0 ≤ lam) (σ : SpeciesTree X) (hσ : σ.Is
   twoStepPlacement_consistent (Measure.infinitePi fun _ : ℕ => (mscSourcesLaw X).prod ν)
     (fun ω g => mscVariableGeneTree σ ρ (ω g)) (fun ω g => mscVariableGeneTree_nodup σ (ω g))
     GeneTreeData.weightLength GeneTreeData.withSupportOne
-    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩) (SpeciesTree.isBinaryTree_unroot hσ)
+    (fun G => ⟨G.weightHybrid_withSupportOne, rfl⟩)
+    (Phylogenetics.SpeciesTree.isBinaryTree_unroot hσ)
     (tendsto_geneCondition6_mscVariable hlam σ hσ hρ)
 
 end Variable

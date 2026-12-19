@@ -707,18 +707,16 @@ theorem fourTerm_comm (U P Q : Finset X) : fourTerm G U P Q = fourTerm G U Q P :
   rw [fourTerm, fourTerm, union_comm, pairWeight_comm]
 
 /-- The taxa of the quartet tree with cherries `P`, `Q` are `P ∪ Q`. -/
-theorem QuartetTree.taxa_of_val_eq {s : QuartetTree X} {P Q : Finset X} (hs : s.val = {P, Q}) :
-    s.taxa = P ∪ Q := by
-  rw [QuartetTree.taxa, hs, sup_insert, sup_singleton]
-  rfl
+@[deprecated (since := "2026-12-14")] alias QuartetTree.taxa_of_val_eq :=
+  Phylogenetics.QuartetTree.taxa_eq_union
 
 /-- The hybrid weight of the quartet tree with cherries `P`, `Q` is `pairWeight G P Q`. -/
 theorem weightHybrid_eq_pairWeight {s : QuartetTree X} {P Q : Finset X} (hs : s.val = {P, Q})
     (hPQ : P ≠ Q) : G.weightHybrid s = pairWeight G P Q := by
   simp only [GeneTreeData.weightHybrid, GeneTreeData.quartetSupportValue,
     GeneTreeData.anchorPath, GeneTreeData.cherryLength, GeneTreeData.delta,
-    GeneTreeData.Displays, QuartetTree.taxa_of_val_eq hs, hs, mem_insert, mem_singleton,
-    sum_pair hPQ, pairWeight]
+    GeneTreeData.Displays, Phylogenetics.QuartetTree.taxa_eq_union hs, hs, mem_insert,
+    mem_singleton, sum_pair hPQ, pairWeight]
 
 /-- `X ≠ X + 1` for the colors. -/
 theorem Color.ne_add_one (x : Color) : x ≠ x + 1 := by fin_cases x <;> decide
@@ -795,11 +793,11 @@ theorem counterFour_eq_sum_pairs [Fintype X] (G : GeneTreeData X) (U : Finset X)
     rw [mem_filter]
     refine ⟨mem_univ _, ⟨P, mem_insert_self _ _, fun a ha => ?_, ⟨j, ?_, hcj⟩, ⟨k, ?_, hck⟩⟩, ?_⟩
     · rcases color_of_mem_colorPairs hP ha with h | h <;> exact h
-    · rw [QuartetTree.taxa_of_val_eq rfl, mem_sdiff]
+    · rw [Phylogenetics.QuartetTree.taxa_eq_union rfl, mem_sdiff]
       exact ⟨mem_union_right _ hj, disjoint_right.1 hd hj⟩
-    · rw [QuartetTree.taxa_of_val_eq rfl, mem_sdiff]
+    · rw [Phylogenetics.QuartetTree.taxa_eq_union rfl, mem_sdiff]
       exact ⟨mem_union_right _ hk, disjoint_right.1 hd hk⟩
-    · rw [QuartetTree.taxa_of_val_eq rfl]
+    · rw [Phylogenetics.QuartetTree.taxa_eq_union rfl]
       exact union_subset (subset_of_mem_colorPairs hP) hQU
   · rintro ⟨P, Q⟩ hp ⟨P', Q'⟩ hp' e
     obtain ⟨hP, hQ⟩ := mem_product.1 hp
@@ -839,7 +837,7 @@ theorem counterFour_eq_sum_pairs [Fintype X] (G : GeneTreeData X) (U : Finset X)
       rintro rfl
       obtain ⟨a, ha⟩ := nonempty_of_mem_colorPairs hP
       exact disjoint_left.1 (disjoint_of_mem_colorPairs col hP hQ) ha ha
-    rw [fourTerm, QuartetTree.taxa_of_val_eq (s := ⟨{P, Q}, _⟩) rfl,
+    rw [fourTerm, Phylogenetics.QuartetTree.taxa_eq_union (s := ⟨{P, Q}, _⟩) rfl,
       weightHybrid_eq_pairWeight (s := ⟨{P, Q}, _⟩) rfl hne]
 
 end Pairs
@@ -1188,7 +1186,7 @@ theorem exists_isMRCA (hG : G.tree.leaves.Nodup) {S : Finset X} (hS : S.Nonempty
   obtain ⟨U, hU, hmin⟩ := exists_min_image _ card hne
   rw [mem_filter] at hU
   refine ⟨U, hU.1, hU.2, fun V hV hSV => ?_⟩
-  rcases clusters_laminar hG hU.1 hV with h | h | h
+  rcases GeneTree.laminar_clusters hG _ hU.1 _ hV with h | h | h
   · exact h
   · exact (eq_of_subset_of_card_le h (hmin V (mem_filter.2 ⟨hV, hSV⟩))) ▸ subset_rfl
   · obtain ⟨x, hx⟩ := hS
@@ -2268,7 +2266,7 @@ theorem Inv.updateCounters {𝒢 : Fin k → GeneTreeData X} (hG : ∀ g, (𝒢 
     · obtain ⟨rfl, rfl⟩ := h
       rw [hctrj]
     · rw [hctrne g' U (not_and_or.1 h)]
-  have hjU : {j} ∈ (𝒢 g).tree.clusters := singleton_mem_clusters hj
+  have hjU : {j} ∈ (𝒢 g).tree.clusters := GeneTree.singleton_mem_clusters hj
   have hpre : ∀ U ∈ (𝒢 g).tree.clusters, (j ∉ U ∨ U = {j}) →
       NodeCorrect (𝒢 g) (σ₁.color g) U (σ₁.ctr g U) := by
     rintro U hU (hjU' | rfl)
@@ -2466,8 +2464,8 @@ theorem colorLeafSet_W_self (𝒢 : Fin k → GeneTreeData X) {L : Finset X} (x 
   have hpres : ∀ (g : Fin k) (σ' : State X k), σ'.W t = some σ'.Q →
       ((L ∩ (𝒢 g).leafSet).toList.foldl (colorStep 𝒢 x (some t) g) σ').W t =
         some ((L ∩ (𝒢 g).leafSet).toList.foldl (colorStep 𝒢 x (some t) g) σ').Q :=
-    fun g σ' hσ' => List.foldl_invariant (fun σ'' : State X k => σ''.W t = some σ''.Q) _ _ _ hσ'
-      fun σ'' j _ _ => colorStep_W_self 𝒢 x t g σ'' j
+    fun g σ' hσ' => List.foldlRecOn (motive := fun σ'' : State X k => σ''.W t = some σ''.Q) _ _
+      hσ' fun σ'' _ j _ => colorStep_W_self 𝒢 x t g σ'' j
   obtain ⟨g, hg⟩ := hmeet
   refine List.foldl_of_exists (fun σ' : State X k => σ'.W t = some σ'.Q) _ _ _
     ⟨g, List.mem_finRange g, fun σ' => ?_⟩ fun σ' g _ hσ' => hpres g σ' hσ'
@@ -2483,8 +2481,8 @@ theorem Inv.colorLeafSet {𝒢 : Fin k → GeneTreeData X} (hG : ∀ g, (𝒢 g)
     {σ : State X k} (hσ : Inv 𝒢 σ) (L : Finset X) (x : Color) (T : Option (Tripartition X)) :
     Inv 𝒢 (colorLeafSet 𝒢 L x T σ) := by
   rw [colorLeafSet_eq]
-  refine List.foldl_invariant _ _ _ _ hσ fun σ' g _ hσ' => ?_
-  refine List.foldl_invariant _ _ _ _ hσ' fun σ'' j hj hσ'' => ?_
+  refine List.foldlRecOn (motive := Inv 𝒢) _ _ hσ fun σ' hσ' g _ => ?_
+  refine List.foldlRecOn (motive := Inv 𝒢) _ _ hσ' fun σ'' hσ'' j hj => ?_
   exact hσ''.colorStep hG x T (mem_inter.1 (mem_toList.1 hj)).2
 
 /-- Under the invariant, `Q = Σ_G Σ_{h,i,j,k} w_G(hi|jk)` (Table S1) for the current coloring. -/
@@ -2518,10 +2516,10 @@ theorem colorLeafSet_W_of_ne (𝒢 : Fin k → GeneTreeData X) (L : Finset X) (x
     (T : Option (Tripartition X)) (σ : State X k) {t : Tripartition X} (ht : T ≠ some t) :
     (colorLeafSet 𝒢 L x T σ).W t = σ.W t := by
   rw [colorLeafSet_eq]
-  refine List.foldl_invariant (fun σ' : State X k => σ'.W t = σ.W t) _ _ _ rfl
-    fun σ' g _ hσ' => ?_
-  refine List.foldl_invariant (fun σ'' : State X k => σ''.W t = σ.W t) _ _ _ hσ'
-    fun σ'' j _ hσ'' => ?_
+  refine List.foldlRecOn (motive := fun σ' : State X k => σ'.W t = σ.W t) _ _ rfl
+    fun σ' hσ' g _ => ?_
+  refine List.foldlRecOn (motive := fun σ'' : State X k => σ''.W t = σ.W t) _ _ hσ'
+    fun σ'' hσ'' j _ => ?_
   exact (colorStep_W_of_ne 𝒢 x ht g σ'' j).trans hσ''
 
 set_option linter.unusedSectionVars false in
@@ -2532,8 +2530,8 @@ theorem colorLeafSet_W_of_forall_disjoint (𝒢 : Fin k → GeneTreeData X) {L :
     (hL : ∀ g, Disjoint L (𝒢 g).leafSet) (x : Color) (T : Option (Tripartition X))
     (σ : State X k) : (colorLeafSet 𝒢 L x T σ).W = σ.W := by
   rw [colorLeafSet_eq]
-  refine List.foldl_invariant (fun σ' : State X k => σ'.W = σ.W) _ _ _ rfl
-    fun σ' g _ hσ' => ?_
+  refine List.foldlRecOn (motive := fun σ' : State X k => σ'.W = σ.W) _ _ rfl
+    fun σ' hσ' g _ => ?_
   rw [disjoint_iff_inter_eq_empty.1 (hL g), toList_empty, List.foldl_nil]
   exact hσ'
 

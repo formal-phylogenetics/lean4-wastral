@@ -22,24 +22,12 @@ open scoped Classical
 namespace Wastral
 
 /-- The set of taxa of a gene tree is nonempty. -/
-theorem GeneTree.leafSet_nonempty {X : Type*} [DecidableEq X] (t : GeneTree X) :
-    t.leafSet.Nonempty := by
-  obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _ t.leaves_ne_nil
-  exact ⟨x, GeneTree.mem_leafSet.2 hx⟩
+@[deprecated (since := "2026-12-14")] alias GeneTree.leafSet_nonempty :=
+  Phylogenetics.GeneTree.leafSet_nonempty
 
 /-- The clusters of a gene tree are nonempty. -/
-theorem GeneTree.nonempty_of_mem_clusters {X : Type*} [DecidableEq X] {t : GeneTree X}
-    {C : Finset X} (hC : C ∈ t.clusters) : C.Nonempty := by
-  induction t generalizing C with
-  | leaf x =>
-    simp only [GeneTree.clusters, Finset.mem_singleton] at hC
-    subst hC; simp
-  | node l r ihl ihr =>
-    simp only [GeneTree.clusters, Finset.mem_insert, Finset.mem_union] at hC
-    rcases hC with rfl | hC | hC
-    · exact (GeneTree.leafSet_nonempty l).mono Finset.subset_union_left
-    · exact ihl hC
-    · exact ihr hC
+@[deprecated (since := "2026-12-14")] alias GeneTree.nonempty_of_mem_clusters :=
+  Phylogenetics.GeneTree.nonempty_of_mem_clusters
 
 /-- A subset that is not equal is a strict subset. -/
 theorem ssubset_of_subset_of_ne' {X : Type*} {A B : Finset X} (h : A ⊆ B) (hne : A ≠ B) :
@@ -77,7 +65,7 @@ theorem parentHeight_join_left (hu : u.rootHeight ≤ t) {C : Finset X}
     (hC : C ∈ u.tree.clusters) (hCu : C ≠ u.tree.leafSet) :
     (u.join v t).parentHeight C = u.parentHeight C := by
   unfold parentHeight
-  have hCne := GeneTree.nonempty_of_mem_clusters hC
+  have hCne := Phylogenetics.GeneTree.nonempty_of_mem_clusters hC
   have hset : {D | D ∈ (u.join v t).tree.clusters ∧ C ⊂ D} =
       insert (u.tree.leafSet ∪ v.tree.leafSet) {D | D ∈ u.tree.clusters ∧ C ⊂ D} := by
     ext D
@@ -127,13 +115,13 @@ theorem parentHeight_join_root_left :
       · exact hD
       · exact absurd hCD (not_ssubset_of_subset (GeneTree.subset_leafSet_of_mem_clusters hD))
       · exfalso
-        obtain ⟨x, hx⟩ := GeneTree.leafSet_nonempty u.tree
+        obtain ⟨x, hx⟩ := u.tree.leafSet_nonempty
         exact Finset.disjoint_left.1 hd hx
           (GeneTree.subset_leafSet_of_mem_clusters hD (hCD.1 hx))
     · rintro rfl
       refine ⟨Or.inl rfl, ssubset_of_subset_of_ne' Finset.subset_union_left ?_⟩
       intro h
-      obtain ⟨x, hx⟩ := GeneTree.leafSet_nonempty v.tree
+      obtain ⟨x, hx⟩ := v.tree.leafSet_nonempty
       have : x ∈ u.tree.leafSet := h ▸ Finset.mem_union_right _ hx
       exact Finset.disjoint_left.1 hd this hx
   rw [hset, Set.image_singleton, csInf_singleton]

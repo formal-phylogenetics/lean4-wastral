@@ -8,10 +8,11 @@ public import Wastral.Basic.MeasureTheory.Integral.PiFinThree
 
 * `expMeasure_one_eq_mix`: the exponential law of rate `1` is the mixture, with weights `1/3` and
   `2/3`, of the exponential law of rate `3` and of the law of the sum of independent exponential
-  times of rates `1` and `3`. In the coalescent, it says that among three lineages the time until a
-  given pair coalesces is exponential of rate `1`: the next coalescence comes after an exponential
-  time of rate `3` and is that of the given pair with probability `1/3`; otherwise the pair
-  coalesces after a further exponential time of rate `1`.
+  times of rates `1` and `3` (the thinning `ProbabilityTheory.expMeasure_eq_mix` of
+  lean4-phylogenetics at the rates `1` and `3`). In the coalescent, it says that among three
+  lineages the time until a given pair coalesces is exponential of rate `1`: the next coalescence
+  comes after an exponential time of rate `3` and is that of the given pair with probability
+  `1/3`; otherwise the pair coalesces after a further exponential time of rate `1`.
 * Integrals of `e^{-cx}` over half-lines and intervals.
 -/
 
@@ -50,58 +51,20 @@ theorem expMeasure_one_eq_mix :
       (2 / 3 : ℝ≥0∞) • ((expMeasure 1).prod (expMeasure 3)).map (fun p => p.1 + p.2) := by
   have := isProbabilityMeasure_expMeasure (r := 1) one_pos
   have := isProbabilityMeasure_expMeasure (r := 3) (by norm_num)
-  have hmeas : Measurable fun p : ℝ × ℝ => p.1 + p.2 := measurable_fst.add measurable_snd
-  refine Measure.ext_of_Ici _ _ fun a => ?_
-  rw [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, FunLike.coe_smul, Pi.smul_apply,
-    Pi.smul_apply, Measure.map_apply hmeas measurableSet_Ici, smul_eq_mul, smul_eq_mul]
-  have h1 : (1 / 3 : ℝ≥0∞) * expMeasure 3 (Ici a) ≠ ∞ :=
-    ENNReal.mul_ne_top (by simp) (measure_ne_top _ _)
-  have h2 : (2 / 3 : ℝ≥0∞) * ((expMeasure 1).prod (expMeasure 3))
-      ((fun p : ℝ × ℝ => p.1 + p.2) ⁻¹' Ici a) ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.div_lt_top (by simp) (by simp)).ne (measure_ne_top _ _)
-  rw [← ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (ENNReal.add_ne_top.2 ⟨h1, h2⟩)]
-  rw [ENNReal.toReal_add h1 h2, ENNReal.toReal_mul, ENNReal.toReal_mul, ← measureReal_def,
-    ← measureReal_def, ← measureReal_def]
-  have hsum : ((expMeasure 1).prod (expMeasure 3)).real ((fun p : ℝ × ℝ => p.1 + p.2) ⁻¹' Ici a) =
-      ((expMeasure 1).prod (expMeasure 3)).real ({p : ℝ × ℝ | a ≤ p.1} ∪
-        {p | p.1 < a ∧ a ≤ p.1 + p.2}) := by
-    rw [measureReal_def, measureReal_def]
+  have hswap : ((expMeasure 3).prod (expMeasure 1)).map (fun p : ℝ × ℝ => p.1 + p.2) =
+      ((expMeasure 1).prod (expMeasure 3)).map (fun p : ℝ × ℝ => p.1 + p.2) := by
+    have hm : Measurable fun p : ℝ × ℝ => p.1 + p.2 := measurable_fst.add measurable_snd
+    rw [← Measure.prod_swap, Measure.map_map hm measurable_swap]
     congr 1
-    refine measure_congr ?_
-    filter_upwards [ae_nonneg_prod_expMeasure (r := 1) (s := 3) one_pos (by norm_num)] with p hp
-    simp only [mem_preimage, mem_Ici, mem_union, mem_ofPred_eq]
-    constructor
-    · intro h
-      by_cases h1 : a ≤ p.1
-      · exact Or.inl h1
-      · exact Or.inr ⟨not_le.1 h1, h⟩
-    · rintro (h | ⟨-, h⟩)
-      · linarith [hp.2]
-      · exact h
-  by_cases ha : a ≤ 0
-  · rw [expMeasure_real_Ici_of_nonpos one_pos ha, expMeasure_real_Ici_of_nonpos (by norm_num) ha]
-    have : (fun p : ℝ × ℝ => p.1 + p.2) ⁻¹' Ici a =ᵐ[(expMeasure 1).prod (expMeasure 3)]
-        (univ : Set (ℝ × ℝ)) := by
-      filter_upwards [ae_nonneg_prod_expMeasure (r := 1) (s := 3) one_pos (by norm_num)] with p hp
-      simp only [mem_preimage, mem_Ici, mem_univ, iff_true]
-      linarith [hp.1, hp.2]
-    rw [measureReal_def, measure_congr this, measure_univ]
-    norm_num
-  · have ha' : 0 ≤ a := (not_le.1 ha).le
-    have hT : MeasurableSet {p : ℝ × ℝ | p.1 < a ∧ a ≤ p.1 + p.2} :=
-      (measurableSet_lt measurable_fst measurable_const).inter
-        (measurableSet_le measurable_const hmeas)
-    have hdisj : Disjoint {p : ℝ × ℝ | a ≤ p.1} {p | p.1 < a ∧ a ≤ p.1 + p.2} := by
-      rw [Set.disjoint_left]
-      intro p hp hq
-      exact absurd hp (not_le.2 hq.1)
-    rw [hsum, measureReal_union hdisj hT,
-      expMeasure_prod_real_lt_le_add one_pos (by norm_num) (by norm_num) ha',
-      expMeasure_real_Ici one_pos ha', expMeasure_real_Ici (by norm_num) ha']
-    · have : {p : ℝ × ℝ | a ≤ p.1} = Ici a ×ˢ univ := by ext p; simp
-      rw [this, measureReal_prod_prod, expMeasure_real_Ici one_pos ha', probReal_univ]
-      simp only [ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat]
-      ring
+    funext p
+    exact add_comm _ _
+  have h1 : ENNReal.ofReal (1 / 3) = 1 / 3 := by
+    rw [ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_one, ENNReal.ofReal_ofNat]
+  have h2 : ENNReal.ofReal (1 - 1 / 3) = 2 / 3 := by
+    rw [show (1 : ℝ) - 1 / 3 = 2 / 3 by norm_num, ENNReal.ofReal_div_of_pos (by norm_num),
+      ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat]
+  refine (expMeasure_eq_mix one_pos (by norm_num : (1 : ℝ) < 3)).trans ?_
+  rw [hswap, h1, h2]
 
 /-- **Among three lineages, a given pair coalesces after an exponential time of rate `1`**, for
 expectations: for a bounded measurable `φ`,
@@ -141,10 +104,9 @@ theorem integral_expMeasure_one_eq_mix {φ : ℝ → ℝ} (hφ : Measurable φ) 
   simp only [ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat, smul_eq_mul, add_comm]
 
 /-- The exponential law has no atoms. -/
-theorem ae_ne_expMeasure (r t : ℝ) : ∀ᵐ x ∂expMeasure r, x ≠ t := by
-  rw [expMeasure_eq_withDensity]
-  exact (withDensity_absolutelyContinuous _ _).ae_le
-    (compl_mem_ae_iff.2 (Real.volume_singleton (a := t)))
+@[deprecated "use `MeasureTheory.Measure.ae_ne`" (since := "2026-12-14")]
+theorem ae_ne_expMeasure (r t : ℝ) : ∀ᵐ x ∂expMeasure r, x ≠ t :=
+  (expMeasure r).ae_ne t
 
 /-- `x ↦ e^{-cx + k} F(x)` is integrable on `(0, ∞)` for `c > 0` and a bounded measurable `F`. -/
 theorem integrableOn_Ioi_exp_mul_of_abs_le {c : ℝ} (hc : 0 < c) (k : ℝ) {F : ℝ → ℝ}

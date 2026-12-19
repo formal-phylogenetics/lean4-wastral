@@ -80,7 +80,7 @@ sources:
     type: "article"
     location: "Bioinformatics 30(17) (2014) i541-i548, https://doi.org/10.1093/bioinformatics/btu462"
     relationship: "background"
-    note: "The NP-hardness of MQSST, which the Discussion invokes. Stated in Wastral/External/Mirarab2014 and proved from lean4-astral, by the reduction of Lafond and Scornavacca 2019 from Cyclic Ordering."
+    note: "The NP-hardness of MQSST, which the Discussion invokes, proved in lean4-astral by the reduction of Lafond and Scornavacca 2019 from Cyclic Ordering."
 
 related_formalizations:
   - id: "https://github.com/formal-phylogenetics/lean4-phylogenetics"
@@ -91,7 +91,7 @@ related_formalizations:
     note: "The library of the hub of species tree estimation."
   - id: "https://github.com/formal-phylogenetics/lean4-phylo-astral"
     relationship: "dependency"
-    note: "The library of ASTRAL and the methods built on it: the placements of a species on a rooted tree and the weights restricted to a set of species, which Algorithms S1 and S2 use."
+    note: "The library of ASTRAL and the methods built on it: the placements of a species on a rooted tree and the weights restricted to a set of species, which Algorithms S1 and S2 use, the dominance of a tree's quartets (condition (6) of Theorem 4), the dynamic program over rooted nodes with Theorem 3 and the correctness of the final dynamic program, and the local posterior probability of a branch."
   - id: "https://github.com/formal-phylogenetics/lean4-allman2011"
     relationship: "dependency"
     note: "The four-taxon gene tree probabilities of Allman, Degnan and Rhodes 2011, which prove the cited result of Degnan 2013."

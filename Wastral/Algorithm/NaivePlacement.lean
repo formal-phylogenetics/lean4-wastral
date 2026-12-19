@@ -77,78 +77,18 @@ def Agrees (R : Finset (Finset X)) (C : Finset X) (T : Finset (Finset X)) : Prop
 
 /-! ### Rooted binary trees and placements -/
 
-omit [Fintype X] in
 /-- A family of nested or disjoint clusters displays at most one quartet tree on four taxa. -/
-theorem displays_eq_of_nested_or_disjoint {F : Finset (Finset X)}
-    (hF : ∀ A ∈ F, ∀ B ∈ F, A ⊆ B ∨ B ⊆ A ∨ Disjoint A B) {s s' : QuartetTree X}
-    (hs : Displays F s) (hs' : Displays F s') (h : s.taxa = s'.taxa) : s = s' := by
-  obtain ⟨A, hA, hAs⟩ := hs
-  obtain ⟨A', hA', hAs'⟩ := hs'
-  rw [← h] at hAs'
-  have hc := s.card_of_mem hAs
-  have hc' := s'.card_of_mem hAs'
-  have hq := s.card_taxa
-  rcases hF A hA A' hA' with hsub | hsub | hdis
-  · have : A ∩ s.taxa = A' ∩ s.taxa :=
-      eq_of_subset_of_card_le (inter_subset_inter_right hsub) (by omega)
-    exact QuartetTree.eq_of_taxa_eq_of_mem h hAs (this ▸ hAs')
-  · have : A' ∩ s.taxa = A ∩ s.taxa :=
-      eq_of_subset_of_card_le (inter_subset_inter_right hsub) (by omega)
-    exact QuartetTree.eq_of_taxa_eq_of_mem h (this ▸ hAs) hAs'
-  · have hsd := s.sdiff_mem hAs
-    have : A' ∩ s.taxa = s.taxa \ (A ∩ s.taxa) := by
-      apply eq_of_subset_of_card_le
-      · intro x hx
-        obtain ⟨h1, h2⟩ := mem_inter.1 hx
-        exact mem_sdiff.2 ⟨h2, fun h3 => disjoint_left.1 hdis (mem_inter.1 h3).1 h1⟩
-      · rw [card_sdiff_of_subset inter_subset_right]; omega
-    exact QuartetTree.eq_of_taxa_eq_of_mem h (this ▸ hsd) hAs'
+@[deprecated (since := "2026-12-14")] protected alias displays_eq_of_nested_or_disjoint :=
+  Phylogenetics.displays_eq_of_nested_or_disjoint
 
-omit [Fintype X] in
 /-- A binary cluster tree on `C` has a cluster meeting a subset of `C` of two taxa or more in
 two. -/
-theorem exists_card_inter_eq_two {𝒞 : Finset (Finset X)} {C : Finset X} {R : Finset (Finset X)}
-    (hR : IsBinaryClusterTree 𝒞 C R) {t : Finset X} (ht : t ⊆ C) (h2 : 2 ≤ t.card) :
-    ∃ V ∈ R, (V ∩ t).card = 2 := by
-  induction hR generalizing t with
-  | leaf x =>
-    have := card_le_card ht
-    rw [card_singleton] at this
-    omega
-  | @node A B RA RB _ _ hAB hRA hRB ihA ihB =>
-    by_cases hA2 : 2 ≤ (t ∩ A).card
-    · obtain ⟨V, hV, hVt⟩ := ihA inter_subset_right hA2
-      refine ⟨V, mem_insert_of_mem (mem_union_left _ hV), ?_⟩
-      have hVA := hRA.subset V hV
-      rw [← hVt]
-      congr 1
-      ext x
-      simp only [mem_inter]
-      exact ⟨fun h => ⟨h.1, h.2, hVA h.1⟩, fun h => ⟨h.1, h.2.1⟩⟩
-    by_cases hB2 : 2 ≤ (t ∩ B).card
-    · obtain ⟨V, hV, hVt⟩ := ihB inter_subset_right hB2
-      refine ⟨V, mem_insert_of_mem (mem_union_right _ hV), ?_⟩
-      have hVB := hRB.subset V hV
-      rw [← hVt]
-      congr 1
-      ext x
-      simp only [mem_inter]
-      exact ⟨fun h => ⟨h.1, h.2, hVB h.1⟩, fun h => ⟨h.1, h.2.1⟩⟩
-    · refine ⟨A ∪ B, mem_insert_self _ _, ?_⟩
-      have h1 : (A ∪ B) ∩ t = t := inter_eq_right.2 ht
-      have h3 : t ∩ A ∪ t ∩ B = t := by rw [← inter_union_distrib_left, inter_eq_left.2 ht]
-      have := card_union_le (t ∩ A) (t ∩ B)
-      rw [h3] at this
-      rw [h1]
-      omega
+@[deprecated (since := "2026-12-14")] alias exists_card_inter_eq_two :=
+  Phylogenetics.IsBinaryClusterTree.exists_card_inter_eq_two
 
 /-- A binary cluster tree on `C` displays a quartet tree on every set of four taxa of `C`. -/
-theorem exists_displays_of_isBinaryClusterTree {𝒞 : Finset (Finset X)} {C : Finset X}
-    {R : Finset (Finset X)} (hR : IsBinaryClusterTree 𝒞 C R) {q : Finset X} (hq : q ⊆ C)
-    (h4 : q.card = 4) : ∃ s ∈ treesOn q, Displays R s := by
-  obtain ⟨V, hV, hV2⟩ := exists_card_inter_eq_two hR hq (by omega)
-  exact ⟨quartetOfCherry q (V ∩ q) h4 inter_subset_right hV2, by simp [mem_treesOn],
-    displays_quartetOfCherry hV h4 hV2⟩
+@[deprecated (since := "2026-12-14")] alias exists_displays_of_isBinaryClusterTree :=
+  Phylogenetics.IsBinaryClusterTree.exists_displays
 
 omit [Fintype X] in
 /-- A cluster of two taxa or more of a binary cluster tree is a disjoint union of two clusters. -/
@@ -176,72 +116,24 @@ theorem exists_union_eq_of_isBinaryClusterTree {𝒞 : Finset (Finset X)} {C : F
 
 omit [Fintype X] in
 /-- Clusters that do not contain `U` are unchanged by placing a species above `U`. -/
+@[deprecated "use `PhyloAstral.image_place_of_forall_not_subset`" (since := "2026-12-14")]
 theorem image_place_eq_self {R : Finset (Finset X)} {U : Finset X} (i : X)
-    (h : ∀ V ∈ R, ¬ U ⊆ V) : R.image (fun V => if U ⊆ V then insert i V else V) = R := by
-  ext W
-  simp only [mem_image]
-  constructor
-  · rintro ⟨V, hV, rfl⟩
-    rw [ite_eq_right (h V hV)]
-    exact hV
-  · intro hW
-    exact ⟨W, hW, ite_eq_right (h W hW)⟩
+    (h : ∀ V ∈ R, ¬ U ⊆ V) : R.image (fun V => if U ⊆ V then insert i V else V) = R :=
+  image_place_of_forall_not_subset h
 
 /-- Placing a species above the root of a binary tree gives a binary tree. -/
+@[deprecated "use `Phylogenetics.IsBinaryClusterTree.place_self`" (since := "2026-12-14")]
 theorem isBinaryClusterTree_place_self {Y : Finset X} {R : Finset (Finset X)} {i : X}
     (hR : IsBinaryClusterTree univ Y R) (hi : i ∉ Y) :
-    IsBinaryClusterTree univ (insert i Y) (place R Y i) := by
-  have h := IsBinaryClusterTree.node (mem_univ Y) (mem_univ {i}) (disjoint_singleton_right.2 hi)
-    hR (.leaf i)
-  rw [union_comm Y, ← insert_eq, union_comm R, ← insert_eq] at h
-  convert h using 1
-  have hY := hR.self_mem
-  have h' : ∀ V ∈ R.erase Y, ¬ Y ⊆ V := fun V hV hYV =>
-    (mem_erase.1 hV).1 (Subset.antisymm (hR.subset V (mem_erase.1 hV).2) hYV)
-  unfold place
-  conv_lhs => rw [← insert_erase hY, image_insert, ite_eq_left (Subset.refl Y),
-    image_place_eq_self i h', insert_comm Y (insert i Y), insert_erase hY, insert_comm]
+    IsBinaryClusterTree univ (insert i Y) (place R Y i) :=
+  hR.place_self hi
 
 /-- Placing a new species above a cluster of a binary tree gives a binary tree. -/
+@[deprecated "use `Phylogenetics.IsBinaryClusterTree.place`" (since := "2026-12-14")]
 theorem isBinaryClusterTree_place_insert {Y U : Finset X} {R : Finset (Finset X)} {i : X}
     (hR : IsBinaryClusterTree univ Y R) (hU : U ∈ R) (hi : i ∉ Y) :
-    IsBinaryClusterTree univ (insert i Y) (place R U i) := by
-  induction hR generalizing U with
-  | leaf x =>
-    rw [mem_singleton] at hU
-    subst hU
-    exact isBinaryClusterTree_place_self (IsBinaryClusterTree.leaf x) hi
-  | @node A B RA RB _ _ hAB hRA hRB ihA ihB =>
-    rcases mem_insert.1 hU with rfl | hU
-    · exact isBinaryClusterTree_place_self
-        (IsBinaryClusterTree.node (mem_univ A) (mem_univ B) hAB hRA hRB) hi
-    have hiA : i ∉ A := fun h => hi (mem_union_left _ h)
-    have hiB : i ∉ B := fun h => hi (mem_union_right _ h)
-    rcases mem_union.1 hU with hU | hU
-    · have hUA := hRA.subset U hU
-      obtain ⟨x, hx⟩ := hRA.nonempty U hU
-      have hRB' : ∀ V ∈ RB, ¬ U ⊆ V := fun V hV hUV =>
-        disjoint_left.1 hAB (hUA hx) (hRB.subset V hV (hUV hx))
-      have h := IsBinaryClusterTree.node (mem_univ (insert i A)) (mem_univ B)
-        (disjoint_insert_left.2 ⟨hiB, hAB⟩) (ihA hU hiA) hRB
-      rw [insert_union] at h
-      convert h using 1
-      unfold place
-      rw [image_insert, ite_eq_left (hUA.trans subset_union_left), image_union,
-        image_place_eq_self i hRB',
-        insert_union, insert_union, insert_comm U, insert_comm ({i} : Finset X) (insert i (A ∪ B))]
-    · have hUB := hRB.subset U hU
-      obtain ⟨x, hx⟩ := hRB.nonempty U hU
-      have hRA' : ∀ V ∈ RA, ¬ U ⊆ V := fun V hV hUV =>
-        disjoint_left.1 hAB (hRA.subset V hV (hUV hx)) (hUB hx)
-      have h := IsBinaryClusterTree.node (mem_univ A) (mem_univ (insert i B))
-        (disjoint_insert_right.2 ⟨hiA, hAB⟩) hRA (ihB hU hiB)
-      rw [union_insert] at h
-      convert h using 1
-      unfold place
-      rw [image_insert, ite_eq_left (hUB.trans subset_union_right), image_union,
-        image_place_eq_self i hRA',
-        union_insert, union_insert, insert_comm U, insert_comm ({i} : Finset X) (insert i (A ∪ B))]
+    IsBinaryClusterTree univ (insert i Y) (place R U i) :=
+  hR.place hi hU
 
 
 /-! ### The placement compatible with `S*` -/
@@ -741,8 +633,7 @@ theorem agrees_place_of_traces (hS : IsBinaryTree Sstar) (hR : IsBinaryClusterTr
     rwa [← hBC, inter_assoc, inter_eq_right.2 hs] at hCs
   intro s hs
   refine ⟨hfwd s hs, fun hd => ?_⟩
-  obtain ⟨s', hs', hd'⟩ := exists_displays_of_isBinaryClusterTree
-    (isBinaryClusterTree_place_insert hR hUR hi) hs s.card_taxa
+  obtain ⟨s', hs', hd'⟩ := (hR.place hi hUR).exists_displays hs s.card_taxa
   have hst := mem_treesOn.1 hs'
   have := hT.displays_unique (hfwd s' (hst ▸ hs) hd') hd hst
   exact this ▸ hd'
@@ -936,14 +827,14 @@ theorem placeSpecies_agrees {k : ℕ} {𝒢 : Fin k → GeneTreeData X}
   have hPmem : place R U i ∈ placements R i := mem_image_of_mem _ hUR
   obtain ⟨U', hU'R, hU'e⟩ := mem_image.1 hmem
   have hbin : IsBinaryClusterTree univ (insert i LS) (placeSpecies 𝒢 R LS i).tree :=
-    hU'e ▸ isBinaryClusterTree_place_insert hR hU'R hi
+    hU'e ▸ hR.place hi hU'R
   have hu : ∀ s s', Displays _ s → Displays _ s' → s.taxa = s'.taxa → s = s' :=
     fun _ _ h h' e => displays_eq_of_nested_or_disjoint hbin.laminar h h' e
   rw [hY]
   by_contra hnot
   obtain ⟨s, hsY, hds, hnds⟩ := exists_of_not_agrees hS hu hnot
   have hlt := (quartetSupport_restrictWeight_lt (c := fun s => ∑ g, (𝒢 g).weightHybrid s)
-    (fun q hq h4 => exists_displays_of_isBinaryClusterTree hbin hq h4) hu
+    (fun q hq h4 => hbin.exists_displays hq h4) hu
     (fun q _ h4 => hS.exists_displays h4)
     (fun s s' h h' e => hS.isUnrootedTree.displays_unique h h' e)
     (fun s _ hs r hr => h6 s hs r hr)).2 ⟨s, hsY, hds, hnds⟩
@@ -1161,7 +1052,7 @@ theorem placeSpecies_round_step (hG : ∀ g, (𝒢 g).tree.leaves.Nodup) (hS : I
   obtain ⟨hmem, hagr⟩ := placeSpecies_agrees hG hS h6 hR hj hcov' hRS
   have hY : LS ∪ {j} = insert j LS := union_singleton j LS
   obtain ⟨U, hU, hUe⟩ := mem_image.1 hmem
-  refine ⟨hUe ▸ isBinaryClusterTree_place_insert hR hU hj, hY ▸ hagr, ?_, ?_⟩
+  refine ⟨hUe ▸ hR.place hj hU, hY ▸ hagr, ?_, ?_⟩
   · exact hY ▸ isWeightTable_placeState hG hR hj
   · intro V hV A hA
     exact hY ▸ placeState_W_isSome_of_mem_placements hR hj hcov' hmem hV hA
@@ -1300,7 +1191,7 @@ theorem naivePlacement_agrees {k : ℕ} {𝒢 : Fin k → GeneTreeData X}
     fun _ _ h h' e => displays_eq_of_nested_or_disjoint hbin.laminar h h' e
   obtain ⟨s, hsT, hds, hnds⟩ := exists_of_not_agrees hS hu hnot
   have hlt := (quartetSupport_restrictWeight_lt (c := fun s => ∑ g, (𝒢 g).weightHybrid s)
-    (fun q hq h4 => exists_displays_of_isBinaryClusterTree hbin hq h4) hu
+    (fun q hq h4 => hbin.exists_displays hq h4) hu
     (fun q _ h4 => hS.exists_displays h4)
     (fun s s' h h' e => hS.isUnrootedTree.displays_unique h h' e)
     (fun s _ hs r hr => h6 s hs r hr)).2 ⟨s, hsT, hds, hnds⟩

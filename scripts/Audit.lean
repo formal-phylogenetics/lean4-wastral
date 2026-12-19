@@ -50,7 +50,6 @@ import all Wastral.External.BerryEsseen.Leaves
 import all Wastral.External.BerryEsseen.Statement
 import all Wastral.External.BerryEsseen.Uniform
 import all Wastral.External.Degnan2013.FourTaxa
-import all Wastral.External.Mirarab2014.NPHard
 import all Wastral.Length.Coalescent
 import all Wastral.Length.Densities
 import all Wastral.Length.Evaluation
@@ -413,7 +412,7 @@ meta def externalResults : List (String × Name) :=
    ("Degnan 2013, other quartets", ``External.Degnan2013.displayCF_other),
    ("Berry-Esseen, iid", ``External.BerryEsseen.berryEsseen),
    ("Berry-Esseen, independent", ``External.BerryEsseen.uniformBerryEsseen_thirdMoment),
-   ("MQSST NP-hard (lean4-astral)", ``External.Mirarab2014.mqsst_npHard)]
+   ("MQSST NP-hard (lean4-astral)", ``Astral.mqsst_npHard)]
 
 /-- The numbered results of the paper, in the order of the paper. -/
 meta def paperResults : List (String × Name) :=
@@ -514,10 +513,10 @@ meta def paperResults : List (String × Name) :=
    ("supp:prop5: placeState_W_eq", ``Wastral.placeState_W_eq),
    ("supp:prop6: placeState_W_isSome_of_mem_placements", ``Wastral.placeState_W_isSome_of_mem_placements),
    ("supp:prop6: isTableTree_of_mem_placements", ``Wastral.isTableTree_of_mem_placements),
-   ("dp:correct: nodeTrace_spec", ``Wastral.AstralPro2.nodeTrace_spec),
-   ("dp:correct: dynamicProgram", ``Wastral.AstralPro2.dynamicProgram),
+   ("dp:correct: nodeTrace_spec", ``PhyloAstral.nodeTrace_spec),
+   ("dp:correct: dynamicProgram", ``PhyloAstral.dynamicProgram),
    ("dp:correct: optimalTreeDP_spec", ``Wastral.optimalTreeDP_spec),
-   ("thm:3: theorem3", ``Wastral.AstralPro2.theorem3),
+   ("thm:3: theorem3", ``PhyloAstral.theorem3),
    ("thm:3: optimalTreeDP_optimal_of_placeEntries", ``Wastral.optimalTreeDP_optimal_of_placeEntries),
    ("thm:3: placeSpecies_optimal", ``Wastral.placeSpecies_optimal),
    ("thm:3: isTableTree_iff_mem_placements", ``Wastral.isTableTree_iff_mem_placements),

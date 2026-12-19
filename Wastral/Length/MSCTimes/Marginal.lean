@@ -73,7 +73,7 @@ theorem marginal_quartet (σ : SpeciesTree X) (e : Fin 4 ↪ X) (S : QuartetSpec
     have h := quartetForestLaw_eq σ e hS _ rfl σ.univ_mem
     rw [quartetTrace_univ, populationTop, ite_eq_left rfl] at h
     simp only [shiftTop, WithTop.map_top] at h
-    rw [← h, quartetForestLaw, Measure.map_map measurable_toProfile
+    rw [← h, quartetForestLaw, restrictedForestLaw, Measure.map_map measurable_toProfile
       (GoodForest.measurable_forestObs_restrictLineages
         (goodForest_mscLineages σ _ rfl σ.univ_mem).2 _ c)]
     rfl

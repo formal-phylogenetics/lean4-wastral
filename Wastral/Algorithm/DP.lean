@@ -111,11 +111,10 @@ inductive IsTableTree (W : Table X) (L : Finset X) : Finset X → Finset (Finset
 /-! ### Binary cluster trees -/
 
 /-- A binary cluster tree with clusters in `𝒞` is one with clusters anywhere. -/
+@[deprecated "use `Phylogenetics.IsBinaryClusterTree.mono`" (since := "2026-12-14")]
 theorem isBinaryClusterTree_univ {𝒞 : Finset (Finset X)} {C : Finset X} {R : Finset (Finset X)}
-    (h : IsBinaryClusterTree 𝒞 C R) : IsBinaryClusterTree univ C R := by
-  induction h with
-  | leaf x => exact .leaf x
-  | node _ _ hAB _ _ ihA ihB => exact .node (mem_univ _) (mem_univ _) hAB ihA ihB
+    (h : IsBinaryClusterTree 𝒞 C R) : IsBinaryClusterTree univ C R :=
+  h.mono (subset_univ 𝒞)
 
 /-- Every nonempty set of taxa carries a binary cluster tree. -/
 theorem exists_isBinaryClusterTree {S : Finset X} (hS : S.Nonempty) :
@@ -156,41 +155,13 @@ theorem subset_or_subset_of_ssubset_union {R : Finset (Finset X)}
     · exact absurd hzC (disjoint_left.1 h hzE)
   exact not_subset_of_ssubset hEBC (union_subset hBE hCE)
 
-/-- In a laminar family of nonempty sets, two disjoint members are the children of their union. -/
+/-- In a laminar family of nonempty sets, two disjoint members are the children of their union
+(`Phylogenetics.childClusters_eq_pair`). -/
 theorem childClusters_eq_pair_of_laminar {R : Finset (Finset X)}
     (hlam : ∀ U ∈ R, ∀ V ∈ R, U ⊆ V ∨ V ⊆ U ∨ Disjoint U V) (hne : ∀ U ∈ R, U.Nonempty)
     {B C : Finset X} (hB : B ∈ R) (hC : C ∈ R) (hBC : Disjoint B C) :
-    childClusters R (B ∪ C) = {B, C} := by
-  have hBs : B ⊂ B ∪ C := by
-    obtain ⟨x, hx⟩ := hne C hC
-    exact (ssubset_iff_of_subset subset_union_left).2
-      ⟨x, mem_union_right _ hx, fun h => disjoint_left.1 hBC h hx⟩
-  have hCs : C ⊂ B ∪ C := by
-    obtain ⟨x, hx⟩ := hne B hB
-    exact (ssubset_iff_of_subset subset_union_right).2
-      ⟨x, mem_union_left _ hx, fun h => disjoint_left.1 hBC hx h⟩
-  ext V
-  simp only [mem_childClusters, mem_insert, mem_singleton]
-  constructor
-  · rintro ⟨hV, hVs, hmax⟩
-    rcases subset_or_subset_of_ssubset_union hlam hB hC hV hBC hVs with h | h
-    · left
-      by_contra hVB
-      exact hmax B hB (ssubset_of_subset_of_ne h hVB) hBs
-    · right
-      by_contra hVC
-      exact hmax C hC (ssubset_of_subset_of_ne h hVC) hCs
-  · rintro (h | h) <;> rw [h]
-    · refine ⟨hB, hBs, fun D hD hVD hDs => ?_⟩
-      rcases subset_or_subset_of_ssubset_union hlam hB hC hD hBC hDs with h | h
-      · exact not_subset_of_ssubset hVD h
-      · obtain ⟨x, hx⟩ := hne B hB
-        exact disjoint_left.1 hBC hx (h (hVD.subset hx))
-    · refine ⟨hC, hCs, fun D hD hVD hDs => ?_⟩
-      rcases subset_or_subset_of_ssubset_union hlam hB hC hD hBC hDs with h | h
-      · obtain ⟨x, hx⟩ := hne C hC
-        exact disjoint_left.1 hBC (h (hVD.subset hx)) hx
-      · exact not_subset_of_ssubset hVD h
+    childClusters R (B ∪ C) = {B, C} :=
+  childClusters_eq_pair hlam hB hC hBC (hne B hB) (hne C hC)
 
 /-- A singleton has no children in a family of nonempty sets. -/
 theorem childClusters_singleton_eq_empty {R : Finset (Finset X)} (hne : ∀ U ∈ R, U.Nonempty)
@@ -413,31 +384,21 @@ theorem isAnchoredAt_congr {A B C A' B' C' : Finset X} {s : QuartetTree X}
   unfold IsAnchoredAt
   rw [isSplitBy_congr hA hB hC, isSplitBy_congr hB hC hA, isSplitBy_congr hC hA hB]
 
-omit [Fintype X] in
 /-- The taxa of a quartet tree split by a tripartition lie in its parts. -/
-theorem IsSplitBy.taxa_subset {A B C : Finset X} {s : QuartetTree X} (h : IsSplitBy A B C s) :
-    s.taxa ⊆ A ∪ B ∪ C := by
-  obtain ⟨a, ha, b, hb, -, hsub⟩ := h
-  intro x hx
-  by_cases hxab : x ∈ ({a, b} : Finset X)
-  · rcases mem_insert.1 hxab with rfl | h
-    · exact mem_union_left _ (mem_union_left _ ha)
-    · rw [mem_singleton] at h
-      subst h
-      exact mem_union_left _ (mem_union_right _ hb)
-  · exact mem_union_right _ (hsub (mem_sdiff.2 ⟨hx, hxab⟩))
+@[deprecated (since := "2026-12-14")] alias IsSplitBy.taxa_subset :=
+  Phylogenetics.IsSplitBy.taxa_subset
 
 omit [Fintype X] in
 /-- The taxa of a quartet tree anchored at a tripartition lie in its parts. -/
 theorem IsAnchoredAt.taxa_subset {A B C : Finset X} {s : QuartetTree X}
     (h : IsAnchoredAt A B C s) : s.taxa ⊆ A ∪ B ∪ C := by
   rcases h with h | h | h
-  · exact IsSplitBy.taxa_subset h
-  · refine (IsSplitBy.taxa_subset h).trans ?_
+  · exact h.taxa_subset
+  · refine h.taxa_subset.trans ?_
     intro x hx
     simp only [mem_union] at hx ⊢
     tauto
-  · refine (IsSplitBy.taxa_subset h).trans ?_
+  · refine h.taxa_subset.trans ?_
     intro x hx
     simp only [mem_union] at hx ⊢
     tauto
@@ -474,31 +435,12 @@ theorem tripartitionWeight_restrictWeight_congr (w : QuartetTree X → ℝ)
   · simp [restrictWeight, hs]
 
 /-- A tree and its unrooted tree display the same quartet trees. -/
-theorem displays_unroot_iff {H : Finset (Finset X)} {s : QuartetTree X} :
-    Displays (unroot H) s ↔ Displays H s := by
-  constructor
-  · rintro ⟨A, hA, hAs⟩
-    rcases mem_unroot.1 hA with ⟨hA, -⟩ | ⟨hA, -⟩
-    · exact ⟨A, hA, hAs⟩
-    · refine ⟨Aᶜ, hA, ?_⟩
-      have : Aᶜ ∩ s.taxa = s.taxa \ (A ∩ s.taxa) := by
-        ext x
-        simp only [mem_inter, mem_compl, mem_sdiff]
-        tauto
-      rw [this]
-      exact s.sdiff_mem hAs
-  · rintro ⟨A, hA, hAs⟩
-    refine ⟨A, mem_unroot.2 (Or.inl ⟨hA, ?_⟩), hAs⟩
-    rintro rfl
-    have h1 := s.card_of_mem hAs
-    rw [univ_inter, s.card_taxa] at h1
-    omega
+@[deprecated (since := "2026-12-14")] protected alias displays_unroot_iff :=
+  Phylogenetics.displays_unroot_iff
 
 /-- A tree and its unrooted tree have the same quartet score. -/
-theorem quartetSupport_unroot (w : QuartetTree X → ℝ) (H : Finset (Finset X)) :
-    quartetSupport w (unroot H) = quartetSupport w H := by
-  unfold quartetSupport
-  simp only [displays_unroot_iff]
+@[deprecated (since := "2026-12-14")] protected alias quartetSupport_unroot :=
+  Phylogenetics.quartetSupport_unroot
 
 /-- On a table of true weights, the value of a tree of the search space on `P` is its weight, the
 sum of the weights of its nodes. -/

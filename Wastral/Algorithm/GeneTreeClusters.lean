@@ -7,10 +7,11 @@ public import Wastral.Score.Defs
 
 Facts on the clusters of a rooted binary gene tree (`Phylogenetics.GeneTree`) with distinct leaf
 labels, for the counters of Algorithm S1 (`Wastral.Algorithm.Counters`), in the namespace
-`Wastral.GeneTreeClusters`: the clusters are nonempty and form a laminar family
-(`clusters_laminar`), and the subtrees `l`, `r` below an internal node have disjoint clusters `L`,
-`R` such that every cluster of the tree lies in `L`, lies in `R`, contains `L ∪ R` or is disjoint
-from it (`IsChildPair`, `isChildPair_of_mem_internalNodes`).
+`Wastral.GeneTreeClusters`: the subtrees `l`, `r` below an internal node have disjoint clusters
+`L`, `R` such that every cluster of the tree lies in `L`, lies in `R`, contains `L ∪ R` or is
+disjoint from it (`IsChildPair`, `isChildPair_of_mem_internalNodes`). That the clusters are
+nonempty and form a laminar family is in lean4-phylogenetics
+(`Phylogenetics.GeneTree.nonempty_of_mem_clusters`, `Phylogenetics.GeneTree.laminar_clusters`).
 -/
 
 @[expose] public section
@@ -24,71 +25,28 @@ namespace GeneTreeClusters
 variable {X : Type*} [DecidableEq X]
 
 /-- The leaf set of a gene tree is nonempty. -/
-theorem leafSet_nonempty (t : GeneTree X) : t.leafSet.Nonempty := by
-  obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _ t.leaves_ne_nil
-  exact ⟨x, GeneTree.mem_leafSet.2 hx⟩
+@[deprecated (since := "2026-12-14")] protected alias leafSet_nonempty :=
+  Phylogenetics.GeneTree.leafSet_nonempty
 
 /-- The clusters of a gene tree are nonempty. -/
-theorem nonempty_of_mem_clusters {t : GeneTree X} {C : Finset X} (hC : C ∈ t.clusters) :
-    C.Nonempty := by
-  induction t with
-  | leaf x =>
-    rw [GeneTree.clusters, mem_singleton] at hC
-    exact hC ▸ singleton_nonempty x
-  | node l r ihl ihr =>
-    rw [GeneTree.clusters, mem_insert, mem_union] at hC
-    rcases hC with rfl | hC | hC
-    · exact (leafSet_nonempty l).mono subset_union_left
-    · exact ihl hC
-    · exact ihr hC
+@[deprecated (since := "2026-12-14")] protected alias nonempty_of_mem_clusters :=
+  Phylogenetics.GeneTree.nonempty_of_mem_clusters
 
 /-- The leaf of each taxon of a gene tree is a node: its singleton is a cluster. -/
-theorem singleton_mem_clusters {t : GeneTree X} {x : X} (hx : x ∈ t.leafSet) :
-    {x} ∈ t.clusters := by
-  induction t with
-  | leaf y =>
-    rw [GeneTree.leafSet_leaf, mem_singleton] at hx
-    rw [hx, GeneTree.clusters]
-    exact mem_singleton_self _
-  | node l r ihl ihr =>
-    rw [GeneTree.leafSet_node, mem_union] at hx
-    rw [GeneTree.clusters, mem_insert, mem_union]
-    rcases hx with hx | hx
-    · exact Or.inr (Or.inl (ihl hx))
-    · exact Or.inr (Or.inr (ihr hx))
+@[deprecated (since := "2026-12-14")] protected alias singleton_mem_clusters :=
+  Phylogenetics.GeneTree.singleton_mem_clusters
 
 /-- The two subtrees below the root of a gene tree with distinct leaf labels have disjoint leaf
 sets. -/
-theorem disjoint_leafSet_of_nodup {l r : GeneTree X} (h : (GeneTree.node l r).leaves.Nodup) :
-    Disjoint l.leafSet r.leafSet := by
-  simp only [GeneTree.leaves, List.nodup_append] at h
-  rw [disjoint_left]
-  intro a ha hb
-  exact h.2.2 a (GeneTree.mem_leafSet.1 ha) a (GeneTree.mem_leafSet.1 hb) rfl
+@[deprecated (since := "2026-12-14")] protected alias disjoint_leafSet_of_nodup :=
+  Phylogenetics.GeneTree.disjoint_leafSet
 
 /-- The clusters of a gene tree with distinct leaf labels form a laminar family: two clusters are
 nested or disjoint. -/
+@[deprecated "use `Phylogenetics.GeneTree.laminar_clusters`" (since := "2026-12-14")]
 theorem clusters_laminar {t : GeneTree X} (ht : t.leaves.Nodup) {U V : Finset X}
-    (hU : U ∈ t.clusters) (hV : V ∈ t.clusters) : U ⊆ V ∨ V ⊆ U ∨ Disjoint U V := by
-  induction t with
-  | leaf x =>
-    rw [GeneTree.clusters, mem_singleton] at hU hV
-    exact Or.inl (hU ▸ hV ▸ subset_rfl)
-  | node l r ihl ihr =>
-    have hd := disjoint_leafSet_of_nodup ht
-    simp only [GeneTree.leaves, List.nodup_append] at ht
-    rw [GeneTree.clusters, mem_insert, mem_union] at hU hV
-    have sub := @GeneTree.subset_leafSet_of_mem_clusters X _
-    rcases hU with rfl | hU | hU <;> rcases hV with rfl | hV | hV
-    · exact Or.inl subset_rfl
-    · exact Or.inr (Or.inl ((sub hV).trans subset_union_left))
-    · exact Or.inr (Or.inl ((sub hV).trans subset_union_right))
-    · exact Or.inl ((sub hU).trans subset_union_left)
-    · exact ihl ht.1 hU hV
-    · exact Or.inr (Or.inr (hd.mono (sub hU) (sub hV)))
-    · exact Or.inl ((sub hU).trans subset_union_right)
-    · exact Or.inr (Or.inr (hd.mono (sub hV) (sub hU)).symm)
-    · exact ihr ht.2.1 hU hV
+    (hU : U ∈ t.clusters) (hV : V ∈ t.clusters) : U ⊆ V ∨ V ⊆ U ∨ Disjoint U V :=
+  GeneTree.laminar_clusters ht U hU V hV
 
 /-- The clusters and the internal nodes of the subtree `node l r` at an internal node `(l, r)` of a
 gene tree are clusters and internal nodes of the gene tree. -/
@@ -155,10 +113,10 @@ theorem symm (h : IsChildPair G L R) : IsChildPair G R L where
     · exact Or.inr (Or.inr (Or.inr (union_comm L R ▸ h1)))
 
 theorem left_nonempty (h : IsChildPair G L R) : L.Nonempty :=
-  nonempty_of_mem_clusters (mem_clusters_of_mem_edges h.left_mem)
+  Phylogenetics.GeneTree.nonempty_of_mem_clusters (mem_clusters_of_mem_edges h.left_mem)
 
 theorem right_nonempty (h : IsChildPair G L R) : R.Nonempty :=
-  nonempty_of_mem_clusters (mem_clusters_of_mem_edges h.right_mem)
+  Phylogenetics.GeneTree.nonempty_of_mem_clusters (mem_clusters_of_mem_edges h.right_mem)
 
 /-- A cluster that meets `L` but does not contain `L ∪ R` lies in `L`. -/
 theorem subset_left (h : IsChildPair G L R) {V : Finset X} (hV : V ∈ G.tree.clusters) {a : X}
@@ -189,7 +147,7 @@ theorem isChildPair_of_mem_internalNodes {G : GeneTreeData X} (hG : G.tree.leave
     {l r : GeneTree X} (hn : (l, r) ∈ G.tree.internalNodes) :
     IsChildPair G l.leafSet r.leafSet := by
   have hsub := (subtree_of_mem_internalNodes hn).1
-  have hd := disjoint_leafSet_of_nodup (nodup_of_mem_internalNodes hG hn)
+  have hd := GeneTree.disjoint_leafSet (nodup_of_mem_internalNodes hG hn)
   have hU : l.leafSet ∪ r.leafSet ∈ G.tree.clusters := by
     apply hsub
     rw [GeneTree.clusters]
@@ -203,16 +161,16 @@ theorem isChildPair_of_mem_internalNodes {G : GeneTreeData X} (hG : G.tree.leave
     rw [GeneTree.clusters, mem_insert, mem_union]
     exact Or.inr (Or.inr (GeneTree.leafSet_mem_clusters r))
   have hUG := GeneTree.subset_leafSet_of_mem_clusters hU
-  obtain ⟨a, ha⟩ := leafSet_nonempty l
-  obtain ⟨b, hb⟩ := leafSet_nonempty r
+  obtain ⟨a, ha⟩ := l.leafSet_nonempty
+  obtain ⟨b, hb⟩ := r.leafSet_nonempty
   refine ⟨hd, mem_erase.2 ⟨fun e => ?_, hL⟩, mem_erase.2 ⟨fun e => ?_, hR⟩, hU, ?_⟩
   · exact disjoint_left.1 hd (e ▸ hUG (mem_union_right _ hb)) hb
   · exact disjoint_left.1 hd ha (e ▸ hUG (mem_union_left _ ha))
   · intro V hV
-    rcases clusters_laminar hG hV hU with h1 | h1 | h1
-    · rcases clusters_laminar hG hV hL with h2 | h2 | h2
+    rcases GeneTree.laminar_clusters hG V hV _ hU with h1 | h1 | h1
+    · rcases GeneTree.laminar_clusters hG V hV _ hL with h2 | h2 | h2
       · exact Or.inl h2
-      · rcases clusters_laminar hG hV hR with h3 | h3 | h3
+      · rcases GeneTree.laminar_clusters hG V hV _ hR with h3 | h3 | h3
         · exact absurd (h3 (h2 ha)) (disjoint_left.1 hd ha)
         · exact Or.inr (Or.inr (Or.inl (union_subset h2 h3)))
         · refine Or.inl fun y hy => ?_

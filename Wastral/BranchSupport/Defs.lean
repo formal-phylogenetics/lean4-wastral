@@ -3,6 +3,7 @@ module
 public import Wastral.Score.Defs
 public import Phylogenetics.Tree.Splits
 public import Mathlib.Probability.Distributions.Beta
+public import PhyloAstral.External.SayyariMirarab2016.LocalPP
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -25,8 +26,11 @@ are the counts of `(A ∪ C)|(B ∪ D)` and `(A ∪ D)|(B ∪ C)`. The definitio
 (2016) is `∑_G n_G / N_G` (`perGeneNormalizedCount`). The localPP support of `e` is
 `h(x₁) / (h(x₁) + h(x₂) + h(x₃))` with
 `h(x) = 2^x B(x + 1, x₁ + x₂ + x₃ - x + 2λ)(1 - I_{1/3}(x + 1, x₁ + x₂ + x₃ - x + 2λ))`
-(`localPP`), `B` the beta function, `I` the regularized incomplete beta function and `λ` the birth
-rate of the Yule prior (default `1/2`).
+(`localPP`), `B` the beta function, `I` the regularized incomplete beta function
+(`External.SayyariMirarab2016.incBetaReg`) and `λ` the birth rate of the Yule prior (default
+`1/2`). It is the local posterior probability of Sayyari and Mirarab (2016), Theorem 1, as the
+library lean4-phylo-astral states it (`External.SayyariMirarab2016.localPP`), for
+`x₁ + x₂ + x₃` gene trees (`localPP_eq_sayyariMirarab2016`).
 
 ## Main statements
 
@@ -38,6 +42,8 @@ rate of the Yule prior (default `1/2`).
 * `perGeneNormalizedCount_votes` (`bs:old-votes`), `normalizedCount_votes` (`bs:new-votes`).
 * `totalVote_le_card` (`disc:localpp-decrease`, the part about counts; the localPP itself is in
   `Wastral.BranchSupport.LocalPP`).
+* `localPP_eq_sayyariMirarab2016` (`localpp`): `localPP` is the local posterior probability of
+  Sayyari and Mirarab (2016).
 -/
 
 @[expose] public noncomputable section
@@ -329,37 +335,10 @@ def presentCount (G : GeneTreeData X) (A B C D : Finset X) : ℕ :=
 
 omit [Fintype X] in
 /-- The clusters of a gene tree with distinct leaf labels are nested or disjoint. -/
+@[deprecated "use `Phylogenetics.GeneTree.laminar_clusters`" (since := "2026-12-14")]
 theorem geneTree_clusters_laminar (t : GeneTree X) (ht : t.leaves.Nodup) :
-    ∀ C ∈ t.clusters, ∀ D ∈ t.clusters, C ⊆ D ∨ D ⊆ C ∨ Disjoint C D := by
-  induction t with
-  | leaf x =>
-    intro C hC D hD
-    simp only [GeneTree.clusters, mem_singleton] at hC hD
-    subst hC hD
-    exact Or.inl (Subset.refl _)
-  | node l r ihl ihr =>
-    simp only [GeneTree.leaves, List.nodup_append] at ht
-    obtain ⟨hl, hr, hlr⟩ := ht
-    have hdis : Disjoint l.leafSet r.leafSet := disjoint_left.2 fun x hxl hxr =>
-      hlr x (GeneTree.mem_leafSet.1 hxl) x (GeneTree.mem_leafSet.1 hxr) rfl
-    have hsub : ∀ C ∈ (GeneTree.node l r).clusters, C ⊆ l.leafSet ∪ r.leafSet := fun C hC =>
-      GeneTree.leafSet_node l r ▸ GeneTree.subset_leafSet_of_mem_clusters hC
-    intro C hC D hD
-    have hD' := hsub D hD
-    have hC' := hsub C hC
-    simp only [GeneTree.clusters, mem_insert, mem_union] at hC hD
-    rcases hC with rfl | hCl | hCr
-    · exact Or.inr (Or.inl hD')
-    · rcases hD with rfl | hDl | hDr
-      · exact Or.inl hC'
-      · exact ihl hl C hCl D hDl
-      · exact Or.inr (Or.inr (hdis.mono (GeneTree.subset_leafSet_of_mem_clusters hCl)
-          (GeneTree.subset_leafSet_of_mem_clusters hDr)))
-    · rcases hD with rfl | hDl | hDr
-      · exact Or.inl hC'
-      · exact Or.inr (Or.inr (hdis.symm.mono (GeneTree.subset_leafSet_of_mem_clusters hCr)
-          (GeneTree.subset_leafSet_of_mem_clusters hDl)))
-      · exact ihr hr C hCr D hDr
+    ∀ C ∈ t.clusters, ∀ D ∈ t.clusters, C ⊆ D ∨ D ⊆ C ∨ Disjoint C D :=
+  GeneTree.laminar_clusters ht
 
 omit [Fintype X] in
 /-- A set with at least two taxa of a gene tree meets some cluster in exactly two taxa. -/
@@ -399,7 +378,7 @@ theorem GeneTreeData.displays_unique {G : GeneTreeData X} (hG : G.tree.leaves.No
   have hc := s.card_of_mem hAs
   have hc' := s'.card_of_mem hAs'
   have hq := s.card_taxa
-  rcases geneTree_clusters_laminar G.tree hG A hA A' hA' with hsub | hsub | hdis
+  rcases GeneTree.laminar_clusters hG A hA A' hA' with hsub | hsub | hdis
   · have : A ∩ s.taxa = A' ∩ s.taxa :=
       eq_of_subset_of_card_le (inter_subset_inter_right hsub) (by omega)
     exact QuartetTree.eq_of_taxa_eq_of_mem h hAs (this ▸ hAs')
@@ -425,57 +404,15 @@ theorem GeneTreeData.exists_displays (G : GeneTreeData X) {q : Finset X} (hq : #
     exact hqL
   · simp
 
-omit [Fintype X] in
 /-- The quartet trees with cherries `{a, b}`, `{a, c}`, `{a, d}` on four distinct taxa
 `a, b, c, d` are distinct. -/
-theorem quartetTree_three_ne {a b c d : X} (h1 : #({a, b, c, d} : Finset X) = 4)
-    (h2 : #({a, c, b, d} : Finset X) = 4) (h3 : #({a, d, b, c} : Finset X) = 4) :
-    quartetTree a b c d h1 ≠ quartetTree a c b d h2 ∧
-      quartetTree a b c d h1 ≠ quartetTree a d b c h3 ∧
-        quartetTree a c b d h2 ≠ quartetTree a d b c h3 := by
-  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := Finset.ne_of_card_four h1
-  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
-  · have h1' : ({a, b} : Finset X) ∈ (quartetTree a c b d h2).val := h ▸ (by simp)
-    simp only [quartetTree_val, mem_insert, mem_singleton] at h1'
-    rcases h1' with h1' | h1'
-    · have : b ∈ ({a, c} : Finset X) := h1' ▸ (by simp)
-      simp [Ne.symm hab, hbc] at this
-    · have : a ∈ ({b, d} : Finset X) := h1' ▸ (by simp)
-      simp [hab, had] at this
-  · have h1' : ({a, b} : Finset X) ∈ (quartetTree a d b c h3).val := h ▸ (by simp)
-    simp only [quartetTree_val, mem_insert, mem_singleton] at h1'
-    rcases h1' with h1' | h1'
-    · have : b ∈ ({a, d} : Finset X) := h1' ▸ (by simp)
-      simp [Ne.symm hab, hbd] at this
-    · have : a ∈ ({b, c} : Finset X) := h1' ▸ (by simp)
-      simp [hab, hac] at this
-  · have h1' : ({a, c} : Finset X) ∈ (quartetTree a d b c h3).val := h ▸ (by simp)
-    simp only [quartetTree_val, mem_insert, mem_singleton] at h1'
-    rcases h1' with h1' | h1'
-    · have : c ∈ ({a, d} : Finset X) := h1' ▸ (by simp)
-      simp [Ne.symm hac, hcd] at this
-    · have : a ∈ ({b, c} : Finset X) := h1' ▸ (by simp)
-      simp [hab, hac] at this
+@[deprecated (since := "2026-12-14")] protected alias quartetTree_three_ne :=
+  Phylogenetics.quartetTree_three_ne
 
 /-- The quartet trees with cherries `{a, b}`, `{a, c}`, `{a, d}` are the three quartet trees on
 four distinct taxa `a, b, c, d`. -/
-theorem treesOn_eq_three {a b c d : X} (h1 : #({a, b, c, d} : Finset X) = 4)
-    (h2 : #({a, c, b, d} : Finset X) = 4) (h3 : #({a, d, b, c} : Finset X) = 4) :
-    treesOn {a, b, c, d} =
-      {quartetTree a b c d h1, quartetTree a c b d h2, quartetTree a d b c h3} := by
-  obtain ⟨n12, n13, n23⟩ := quartetTree_three_ne h1 h2 h3
-  have e2 : ({a, c, b, d} : Finset X) = {a, b, c, d} := by
-    ext x; simp only [mem_insert, mem_singleton]; tauto
-  have e3 : ({a, d, b, c} : Finset X) = {a, b, c, d} := by
-    ext x; simp only [mem_insert, mem_singleton]; tauto
-  refine (eq_of_subset_of_card_le (fun r hr => ?_) ?_).symm
-  · rw [mem_treesOn]
-    simp only [mem_insert, mem_singleton] at hr
-    rcases hr with rfl | rfl | rfl
-    · exact quartetTree_taxa _ _ _ _ _
-    · rw [quartetTree_taxa, e2]
-    · rw [quartetTree_taxa, e3]
-  · rw [card_treesOn h1, card_insert_of_notMem (by simp [n12, n13]), card_pair n23]
+@[deprecated (since := "2026-12-14")] protected alias treesOn_eq_three :=
+  Phylogenetics.treesOn_eq_three
 
 /-- **One topology per quartet**: a gene tree with distinct leaf labels displays exactly one of
 `ab|cd`, `ac|bd`, `ad|bc` when `a, b, c, d` are taxa of it, and none otherwise. -/
@@ -506,12 +443,8 @@ theorem GeneTreeData.delta_add_delta_add_delta {G : GeneTreeData X} (hG : G.tree
     · have : ¬ G.Displays s := fun h => hL (mem_treesOn.1 hs ▸ h.1)
       simp [GeneTreeData.delta, this]
 
-omit [Fintype X] in
 /-- Four pairwise distinct taxa form a set of four taxa. -/
-theorem card_four_of_ne {a b c d : X} (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c)
-    (hbd : b ≠ d) (hcd : c ≠ d) : #({a, b, c, d} : Finset X) = 4 := by
-  rw [card_insert_of_notMem (by simp [hab, hac, had]), card_insert_of_notMem (by simp [hbc, hbd]),
-    card_pair hcd]
+@[deprecated (since := "2026-12-14")] protected alias card_four_of_ne := Finset.card_four_of_ne
 
 /-- On four distinct taxa, `pairWeight w a b c d` is the weight of the quartet tree `ab|cd`. -/
 theorem pairWeight_eq (w : QuartetTree X → ℝ) {a b c d : X}
@@ -782,48 +715,18 @@ theorem totalVote_le_card {ι : Type*} (𝒢 : Finset ι) (N : ι → ℝ) (hN :
 
 /-- The regularized incomplete beta function
 `I_x(a, b) = (1 / B(a, b)) ∫_0^x t^{a-1} (1 - t)^{b-1} dt`. -/
-def incBetaReg (x a b : ℝ) : ℝ :=
-  (∫ t in (0 : ℝ)..x, t ^ (a - 1) * (1 - t) ^ (b - 1)) / ProbabilityTheory.beta a b
+@[deprecated (since := "2026-12-14")] alias incBetaReg := External.SayyariMirarab2016.incBetaReg
 
-open MeasureTheory in
 /-- For `a, b > 0` and `x ∈ [0, 1]`, `I_x(a, b)` is the distribution function of the beta law
 `Beta(a, b)` at `x`. -/
-theorem incBetaReg_eq_betaMeasure {a b x : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (hx : x ∈ Set.Icc (0 : ℝ) 1) :
-    incBetaReg x a b = (ProbabilityTheory.betaMeasure a b (Set.Iic x)).toReal := by
-  obtain ⟨hx0, hx1⟩ := hx
-  have hB := ProbabilityTheory.beta_pos ha hb
-  have hpdf : ∀ t, 0 ≤ ProbabilityTheory.betaPDFReal a b t := by
-    intro t
-    unfold ProbabilityTheory.betaPDFReal
-    split_ifs with h
-    · exact mul_nonneg (mul_nonneg (by positivity) (Real.rpow_nonneg h.1.le _))
-        (Real.rpow_nonneg (by linarith [h.2]) _)
-    · exact le_rfl
-  -- the measure of `(-∞, x]` is the integral of the density over it
-  have hmeas : (ProbabilityTheory.betaMeasure a b (Set.Iic x)).toReal =
-      ∫ t in Set.Iic x, ProbabilityTheory.betaPDFReal a b t := by
-    rw [ProbabilityTheory.betaMeasure, withDensity_apply _ measurableSet_Iic,
-      integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hpdf)
-        (ProbabilityTheory.measurable_betaPDFReal a b).aestronglyMeasurable]
-    rfl
-  rw [hmeas, setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Iic
-    Set.Ioc_subset_Iic_self (fun t ht => ?_), integral_Ioc_eq_integral_Ioo]
-  · unfold incBetaReg
-    rw [intervalIntegral.integral_of_le hx0, integral_Ioc_eq_integral_Ioo, ← integral_div]
-    refine setIntegral_congr_fun measurableSet_Ioo fun t ht => ?_
-    simp only [ProbabilityTheory.betaPDFReal, ht.1, ht.2.trans_le hx1, and_self, ↓reduceIte]
-    ring
-  · -- the density vanishes on `(-∞, 0]`
-    obtain ⟨htx, ht0⟩ := ht
-    have : ¬ 0 < t := fun h => ht0 ⟨h, htx⟩
-    simp [ProbabilityTheory.betaPDFReal, this]
+@[deprecated (since := "2026-12-14")] alias incBetaReg_eq_betaMeasure :=
+  External.SayyariMirarab2016.incBetaReg_eq_betaMeasure
 
 /-- The function `h(x) = 2^x B(x + 1, s - x + 2λ)(1 - I_{1/3}(x + 1, s - x + 2λ))` of localPP, with
 `s = x₁ + x₂ + x₃` and `λ` the birth rate of the Yule prior. -/
 def localPPWeight (lam s x : ℝ) : ℝ :=
   (2 : ℝ) ^ x * ProbabilityTheory.beta (x + 1) (s - x + 2 * lam) *
-    (1 - incBetaReg (1 / 3) (x + 1) (s - x + 2 * lam))
+    (1 - External.SayyariMirarab2016.incBetaReg (1 / 3) (x + 1) (s - x + 2 * lam))
 
 /-- **localPP** (`localpp`): the support `h(x₁) / (h(x₁) + h(x₂) + h(x₃))` of the branch whose
 quartet counts are `x₁` (its own topology), `x₂`, `x₃`, for the Yule birth rate `λ = lam`. -/
@@ -834,5 +737,21 @@ def localPP (lam x₁ x₂ x₃ : ℝ) : ℝ :=
 
 /-- localPP with the default birth rate `λ = 1/2`. -/
 def localPPDefault (x₁ x₂ x₃ : ℝ) : ℝ := localPP (1 / 2) x₁ x₂ x₃
+
+/-- `h(x)` is `2^x` times the function `h` of Theorem 1 of Sayyari and Mirarab (2016)
+(`External.SayyariMirarab2016.localPPh`), for `s` gene trees. -/
+theorem localPPWeight_eq_mul_localPPh (lam s x : ℝ) :
+    localPPWeight lam s x = (2 : ℝ) ^ x * External.SayyariMirarab2016.localPPh lam s x := by
+  rw [localPPWeight, External.SayyariMirarab2016.localPPh, mul_assoc]
+
+/-- **localPP is the local posterior probability of Sayyari and Mirarab (2016)**
+(`External.SayyariMirarab2016.localPP`, their eq:ppf), for `x₁ + x₂ + x₃` gene trees:
+`h(x₁) / (h(x₁) + 2^(x₂ - x₁) h(x₂) + 2^(x₃ - x₁) h(x₃))`, where the factors `2^(xⱼ)` of
+`localPPWeight` are divided by `2^(x₁)`. -/
+theorem localPP_eq_sayyariMirarab2016 (lam x₁ x₂ x₃ : ℝ) :
+    localPP lam x₁ x₂ x₃ =
+      External.SayyariMirarab2016.localPP lam (x₁ + x₂ + x₃) x₁ x₂ x₃ := by
+  rw [External.SayyariMirarab2016.localPP_eq_div]
+  simp only [localPP, localPPWeight_eq_mul_localPPh]
 
 end Wastral

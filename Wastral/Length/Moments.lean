@@ -270,7 +270,7 @@ theorem integral_density_caterpillar_eq_normal {f y₀ : ℝ} (hf : 0 ≤ f) (hy
     setIntegral_exp_mul_eq_integral_expMeasure (by norm_num : (0 : ℝ) < 6)]
   have e1 : ∫ x, F1 x ∂expMeasure 1 = ∫ a, (if a < f then expAvg h a else 0) ∂expMeasure 1 := by
     refine integral_congr_ae ?_
-    filter_upwards [ae_ne_expMeasure 1 f] with x hx
+    filter_upwards [(expMeasure 1).ae_ne f] with x hx
     simp only [F1, Ψ]
     by_cases h1 : x < f
     · have : x ≤ f + y₀ := by linarith
@@ -282,7 +282,7 @@ theorem integral_density_caterpillar_eq_normal {f y₀ : ℝ} (hf : 0 ≤ f) (hy
     have : ∫ x, F2 x ∂expMeasure 3 = ∫ x, (if f ≤ x then (if x ≤ f + y₀ then Ψ x else 0) else 0)
         ∂expMeasure 3 := by
       refine integral_congr_ae ?_
-      filter_upwards [ae_ne_expMeasure 3 f] with x hx
+      filter_upwards [(expMeasure 3).ae_ne f] with x hx
       simp only [F2]
       by_cases h1 : f < x
       · simp [h1, h1.le]
@@ -291,7 +291,7 @@ theorem integral_density_caterpillar_eq_normal {f y₀ : ℝ} (hf : 0 ≤ f) (hy
     rw [this, integral_expMeasure_ite_le (by norm_num) hf]
     congr 1
     refine integral_congr_ae ?_
-    filter_upwards [ae_ne_expMeasure 3 y₀] with c hc
+    filter_upwards [(expMeasure 3).ae_ne y₀] with c hc
     by_cases h1 : c < y₀
     · have : f + c ≤ f + y₀ := by linarith
       simp [h1, this, Ψ]
@@ -301,7 +301,7 @@ theorem integral_density_caterpillar_eq_normal {f y₀ : ℝ} (hf : 0 ≤ f) (hy
       exp (-(6 * (f + y₀))) * ∫ g, expAvg (shiftedH h (f + y₀)) g ∂expMeasure 6 := by
     have : ∫ x, F3 x ∂expMeasure 6 = ∫ x, (if f + y₀ ≤ x then Ψ x else 0) ∂expMeasure 6 := by
       refine integral_congr_ae ?_
-      filter_upwards [ae_ne_expMeasure 6 (f + y₀)] with x hx
+      filter_upwards [(expMeasure 6).ae_ne (f + y₀)] with x hx
       simp only [F3]
       by_cases h1 : f + y₀ < x
       · simp [h1, h1.le]

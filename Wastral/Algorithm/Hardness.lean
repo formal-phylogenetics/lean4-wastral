@@ -1,7 +1,7 @@
 module
 
 public import Wastral.Score.Defs
-public import Wastral.External.Mirarab2014.NPHard
+public import Astral.Approach.NPHard
 
 /-!
 # The optimization problem is NP-hard
@@ -10,9 +10,9 @@ Zhang, Mirarab 2022, Discussion: "similar to A3, DAC is also a heuristic method 
 NP-hard problem". With the unweighted weights (2) and gene trees on all the species, the score (1)
 of a species tree is ASTRAL's objective (`score_unweighted_eq_astral`): the number of pairs of a
 gene tree and a quartet tree that both display. Its exact maximization over all binary trees is
-ASTRAL's problem MQSST, whose decision version is NP-hard (`External.Mirarab2014.mqsst_npHard`:
-Lafond and Scornavacca 2019, from Galil and Megiddo 1977). The weighted problems contain it: the
-hybrid weights with lengths `0` and supports `1` are the unweighted ones
+ASTRAL's problem MQSST (Mirarab et al. 2014), whose decision version is NP-hard (lean4-astral's
+`Astral.mqsst_npHard`: Lafond and Scornavacca 2019, from Galil and Megiddo 1977). The weighted
+problems contain it: the hybrid weights with lengths `0` and supports `1` are the unweighted ones
 (`Wastral.GeneTreeData.weightHybrid_withLengthZero_withSupportOne`).
 -/
 
@@ -73,9 +73,9 @@ theorem score_unweighted_eq_astral {k : ℕ} (𝒢 : Fin k → GeneTreeData X)
 /-- **The problem is NP-hard** (`disc:nphard`). The decision version of ASTRAL's exact problem,
 MQSST, which is the exact maximization of the score with weights (2) on gene trees with all the
 species (`score_unweighted_eq_astral`), is NP-hard, with polynomial-time reductions on multi-tape
-Turing machines (`External.Mirarab2014.mqsst_npHard`, from lean4-astral). The instances of the
+Turing machines (`Astral.mqsst_npHard`, from lean4-astral). The instances of the
 reduction have binary gene trees on all the species
 (`External.LafondScornavacca2019.isBinaryTree_geneTree`), the input that wASTRAL takes. -/
-theorem npHard : NPHard Astral.encMQSST Astral.mqsst := External.Mirarab2014.mqsst_npHard
+theorem npHard : NPHard Astral.encMQSST Astral.mqsst := Astral.mqsst_npHard
 
 end Wastral

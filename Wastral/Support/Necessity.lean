@@ -166,7 +166,7 @@ theorem eq_speciesTree5_of_displays {T : Finset (Finset (Fin 5))} (hT : IsBinary
     h _ (by rw [speciesTree5, displays_unroot_quartetTree_iff]; decide)
       (by simp only [treeAbCd, quartetTree_taxa]; decide)
   have hcd : Displays T treeAbCd := displays_of_displays_of_displays hU _ _ _ hec hed
-  refine Astral.eq_of_forall_displays hT hS fun r hr => ?_
+  refine hT.eq_of_forall_displays hS fun r hr => ?_
   by_cases hrt : r.taxa = treeAbCd.taxa
   · rw [hU.displays_unique hr hcd hrt]
     exact displays_treeAbCd
