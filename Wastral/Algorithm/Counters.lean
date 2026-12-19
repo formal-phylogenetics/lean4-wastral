@@ -4,6 +4,7 @@ public import Wastral.Score.Bridge
 public import Wastral.Algorithm.GeneTreeClusters
 public import Wastral.Basic.Algebra.BigOperators.PowersetCard
 public import Wastral.Basic.Data.List.Foldl
+public import PhyloAstral.NodeDP
 
 /-!
 # The counters of Algorithm S1 (Table S1, Proposition 5)
@@ -90,8 +91,9 @@ variable {X : Type*}
 /-- The colors `A`, `B`, `C` of Algorithm S1, as `0`, `1`, `2`. -/
 abbrev Color := Fin 3
 
-/-- A tripartition `A|B|C` of species, as the triple of its parts. -/
-abbrev Tripartition (X : Type*) := Finset X × Finset X × Finset X
+/-- A tripartition `A|B|C` of species, as the triple of its parts: lean4-phylo-astral's
+`PhyloAstral.Tripartition`, which indexes the tables of `Place`. -/
+abbrev Tripartition (X : Type*) := PhyloAstral.Tripartition X
 
 /-- The part of a tripartition of the color `c`: `A`, `B`, `C` for `0`, `1`, `2`. -/
 def Tripartition.part (t : Tripartition X) : Color → Finset X := ![t.1, t.2.1, t.2.2]
